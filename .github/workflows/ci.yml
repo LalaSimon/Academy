@@ -1,11 +1,11 @@
 name: CI
 
 on:
-  # Każdy push na dowolny branch — feedback od razu, nie dopiero przy PR.
+  # Tylko `main`: branche testuje `pull_request`, inaczej każdy PR liczył się dwa razy.
   push:
-    branches: ["**"]
-  # PR dodatkowo testuje wynik merge'a z main (wyłapuje konflikty semantyczne,
-  # których sam branch nie pokazuje).
+    branches: [main]
+  # Testuje wynik merge'a z main (wyłapuje konflikty semantyczne, których sam
+  # branch nie pokazuje).
   pull_request:
     branches: [main]
 
@@ -65,11 +65,11 @@ jobs:
       CHECKOUT_THROTTLE_LIMIT: "1000"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -97,11 +97,11 @@ jobs:
 
   # ─── Bezpieczeństwo ───────────────────────────────────────────────────────
   security:
-    name: Security — zależności i skan kodu
+    name: Security — dependencies, code scan
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # Próg `critical`, bo `minio` ciągnie podatności `high` bez dostępnej
       # poprawki; niższe zgłasza Dependabot.
@@ -110,7 +110,7 @@ jobs:
 
       - name: Semgrep
         run: >-
-          docker run --rm -v "$PWD:/src" semgrep/semgrep
+          docker run --rm -v "$PWD:/src" semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
           semgrep scan --error --metrics=off
           --config p/typescript --config p/nodejs --config p/jwt
           apps/api/src apps/web/src
@@ -121,11 +121,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -192,11 +192,11 @@ jobs:
       CHECKOUT_THROTTLE_LIMIT: "1000"
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: npm
 
       - name: Install dependencies
@@ -216,6 +216,16 @@ jobs:
 
       - name: Build API
         run: npm run build --workspace=apps/api
+
+      # `services` nie pozwala podać komendy, a obraz MinIO jej wymaga.
+      - name: Start MinIO
+        run: |
+          docker run -d -p 9000:9000 \
+            -e MINIO_ROOT_USER="$MINIO_ACCESS_KEY" \
+            -e MINIO_ROOT_PASSWORD="$MINIO_SECRET_KEY" \
+            pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372 \
+            server /data
+          npx wait-on http-get://localhost:9000/minio/health/live --timeout 30000
 
       - name: Start API
         run: node apps/api/dist/main.js &
@@ -241,7 +251,7 @@ jobs:
         run: npx playwright test
 
       - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: playwright-report

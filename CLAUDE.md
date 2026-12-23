@@ -111,9 +111,9 @@ Jeśli lint/test/build failuje — napraw przed commitem. Nie commituj "będzie 
 Cztery warstwy (repo jest **publiczne** od 2026-07-31, co odblokowało ochronę `main`):
 
 1. **Pre-push hook** (`.githooks/pre-push`) — blokuje `git push`, jeśli kroki 1-6 nie przechodzą. Włącza się sam przez `prepare` w root `package.json` (`core.hooksPath`), więc po świeżym klonie wystarczy `npm install`. E2E i testy integracyjne są z niego wyłączone, bo wymagają Dockera. Awaryjnie: `git push --no-verify`.
-2. **CI na każdym pushu** (`.github/workflows/ci.yml`) — dowolny branch, nie tylko `main`; PR-y dodatkowo testują wynik merge'a. `concurrency` anuluje poprzedni przebieg tego samego brancha. Repo publiczne = minuty Actions bez limitu.
-3. **Pełne pokrycie w CI** — joby `api` (lint, build, unit, **integracyjne**), `web` (lint, build, unit), `e2e` (Playwright).
-4. **Branch protection na `main`** — merge tylko z zielonymi `API` / `Web` / `E2E`, tryb `strict` (branch musi być zaktualizowany o `main`), zakaz force-pusha i kasowania brancha, `enforce_admins` obejmuje właściciela. **To jedyna warstwa, której nie da się ominąć** — `--no-verify` omija hook, ale nie ominie GitHuba.
+2. **CI na każdym PR-ze** (`.github/workflows/ci.yml`) — testuje wynik merge'a; push uruchamia je tylko na `main`. `concurrency` anuluje poprzedni przebieg tego samego brancha. Repo publiczne = minuty Actions bez limitu.
+3. **Pełne pokrycie w CI** — joby `api` (lint, build, unit, **integracyjne**), `web` (lint, build, unit), `e2e` (Playwright z prawdziwym MinIO; test niestabilny = błąd), `security` (`npm audit`, Semgrep) i `pr-title`.
+4. **Branch protection na `main`** — merge tylko z zielonymi `API` / `Web` / `E2E` / `Security` / `PR title`, tryb `strict` (branch musi być zaktualizowany o `main`), zakaz force-pusha i kasowania brancha, `enforce_admins` obejmuje właściciela. **To jedyna warstwa, której nie da się ominąć** — `--no-verify` omija hook, ale nie ominie GitHuba.
 
 Dodatkowo aktywne: **secret scanning z push protection** (push zawierający klucz API zostanie odrzucony) i **Dependabot** (alerty + automatyczne poprawki bezpieczeństwa).
 
@@ -127,6 +127,7 @@ gh api -X DELETE repos/LalaSimon/Academy/branches/main/protection/enforce_admins
 - **Nigdy nie commitujemy bezpośrednio na `main`.** Każda praca = nowy branch utworzony z aktualnego `main`.
 - Nazwa brancha wg Conventional Commits: `feat/...`, `fix/...`, `docs/...`, `chore/...`, `refactor/...` (np. `feat/parent-child-links`).
 - Wypychamy branch (`git push -u origin <branch>`). **PR-y i merge do `main` można robić przez CLI** (`gh pr create` → `gh pr merge`) — zgoda właściciela z 2026-07-31. Wcześniej obowiązywał zakaz; został zniesiony, bo `main` jest teraz chroniony po stronie GitHuba i merge i tak nie przejdzie bez zielonego CI.
+- **GitHub po angielsku** — commity, tytuły i opisy PR-ów oraz nazwy jobów CI. Tytuł PR to Conventional Commit, bo przy squashu (jedyny dozwolony merge) staje się commitem na `main`.
 - Merge dopiero po zielonych checkach — nigdy `--admin` ani `--force` na obejście ochrony `main`.
 - Przed nowym zadaniem: `git checkout main && git pull` → dopiero potem `git checkout -b <nowy-branch>`.
 

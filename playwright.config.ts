@@ -4,7 +4,10 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false, // serial — tests share DB state
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  // Ponowienie daje trace do diagnozy, ale test niestabilny i tak wywraca CI —
+  // zielony po powtórce ukrywał prawdziwe wyścigi.
+  retries: process.env.CI ? 1 : 0,
+  failOnFlakyTests: !!process.env.CI,
   workers: 1,
   reporter: process.env.CI ? 'github' : 'html',
 

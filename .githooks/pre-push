@@ -12,8 +12,8 @@
 #   - Testy integracyjne API  — wymagają `docker-compose.test.yml`. Też CI.
 #
 # Pominięcie w nagłym wypadku: git push --no-verify
-# (branch protection jest niedostępne na tym planie GitHuba, więc ten hook jest
-# jedyną warstwą, która realnie blokuje — używaj --no-verify świadomie.)
+# (`main` i tak chroni GitHub: merge wymaga zielonego CI. Hook oszczędza czas,
+# wyłapując błędy przed pushem.)
 
 set -e
 

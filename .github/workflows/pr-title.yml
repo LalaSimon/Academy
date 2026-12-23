@@ -1,0 +1,29 @@
+name: PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  pr-title:
+    name: PR title — Conventional Commits
+    runs-on: ubuntu-latest
+    steps:
+      # Tytuł PR staje się commitem na `main` (squash). Idzie przez env, nie przez
+      # wstawkę w skrypcie — inaczej tytuł mógłby wykonać kod w runnerze.
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|docs|chore|refactor|ci|test|perf|build|style|revert'
+          if ! grep -qE "^($types)(\([a-z0-9./-]+\))?!?: [^ ]" <<< "$TITLE"; then
+            echo "::error::Use Conventional Commits, e.g. 'fix(auth): rate limit login by IP'"
+            exit 1
+          fi
+          if grep -qE 'ą|ć|ę|ł|ń|ó|ś|ź|ż|Ą|Ć|Ę|Ł|Ń|Ó|Ś|Ź|Ż' <<< "$TITLE"; then
+            echo "::error::PR titles must be in English"
+            exit 1
+          fi

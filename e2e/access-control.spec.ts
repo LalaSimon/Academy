@@ -507,6 +507,50 @@ test.describe('Kontrola dostępu — odczyt', () => {
     });
   }
 
+  test('plik materiału: upload, brak dostępu, przypięcie, pobranie, usunięcie', async ({
+    request,
+  }) => {
+    const upload = (mimeType: string) =>
+      request.post('/api/v1/materials/upload', {
+        headers: auth(teacherToken),
+        multipart: {
+          title: 'ACL plik',
+          file: { name: 'a.txt', mimeType, buffer: Buffer.from('treść pliku') },
+        },
+      });
+    expect((await upload('text/html')).status()).toBe(400);
+
+    const created = await upload('text/plain');
+    expect(created.status()).toBe(201);
+    const id = (await created.json()).id as string;
+    const download = () =>
+      request.get(`/api/v1/materials/${id}/file`, {
+        headers: auth(studentToken),
+      });
+
+    try {
+      expect((await download()).status()).toBe(403);
+
+      // Grupa z seeda: prowadzi ją nauczyciel, należy do niej uczeń.
+      const assigned = await request.post(
+        `/api/v1/materials/${id}/groups/e2e-group-1`,
+        { headers: auth(teacherToken) },
+      );
+      expect(assigned.status()).toBe(201);
+
+      const file = await download();
+      expect(file.status()).toBe(200);
+      expect(await file.text()).toBe('treść pliku');
+      expect(file.headers()['content-disposition']).toContain('attachment');
+    } finally {
+      const removed = await request.delete(`/api/v1/materials/${id}`, {
+        headers: auth(teacherToken),
+      });
+      expect(removed.status()).toBe(200);
+    }
+    expect((await download()).status()).toBe(404);
+  });
+
   test('uczeń pobiera własną frekwencję', async ({ request }) => {
     const me = await (
       await request.get('/api/v1/auth/me', { headers: auth(studentToken) })
