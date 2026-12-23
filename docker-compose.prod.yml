@@ -1,0 +1,130 @@
+# Produkcja: docker compose -f docker-compose.prod.yml up -d --build
+# Zmienne w `.env` na serwerze (wzór: .env.prod.example).
+#
+# Własna nazwa projektu, żeby uruchomienie obok dev nie użyło tej samej bazy.
+name: academy-prod
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?wymagane}
+      POSTGRES_USER: ${POSTGRES_USER:?wymagane}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?wymagane}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # `-h`: przy pierwszym starcie baza słucha chwilowo tylko na gnieździe.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Zakłada ograniczone konto dla API i kończy pracę.
+  db-role:
+    image: postgres:16-alpine
+    restart: "no"
+    command: psql -h postgres -f /app-role.sql
+    volumes:
+      - ./docker/postgres/app-role.sql:/app-role.sql:ro
+    environment:
+      PGDATABASE: ${POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?wymagane}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?wymagane}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Migracje na koncie właściciela bazy; nieudana migracja zatrzymuje start API.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+      target: build
+    restart: "no"
+    command: npx prisma migrate deploy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      db-role:
+        condition: service_completed_successfully
+
+  minio:
+    # Fork MinIO: oficjalny obraz zniknął z Docker Huba (2026-09).
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    restart: always
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?wymagane}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?wymagane}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # DOKŁADNIE jedna instancja: @Cron działa w procesie API (druga = podwójne maile).
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: always
+    init: true
+    # Lista zamiast `env_file`: API nie ma dostawać hasła właściciela bazy.
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      FRONTEND_URL: https://${DOMAIN:?wymagane}
+      TRUST_PROXY_HOPS: "1"
+      JWT_SECRET: ${JWT_SECRET:?wymagane}
+      MINIO_ENDPOINT: minio
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET: ${MINIO_BUCKET:-academy-files}
+      RESEND_API_KEY: ${RESEND_API_KEY:?wymagane}
+      MAIL_FROM: ${MAIL_FROM:?wymagane}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?wymagane}
+      CHILD_EMAIL_DOMAIN: ${CHILD_EMAIL_DOMAIN:-academy.pl}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?wymagane}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?wymagane}
+      GOOGLE_CALENDAR_ENABLED: ${GOOGLE_CALENDAR_ENABLED:-false}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REFRESH_TOKEN: ${GOOGLE_REFRESH_TOKEN:-}
+      GOOGLE_CALENDAR_ID: ${GOOGLE_CALENDAR_ID:-primary}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/v1/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  # Jedyny kontener z portami na hoście.
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - caddy_data:/data
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  minio_data:
+  caddy_data:

@@ -104,10 +104,8 @@ docker-compose down -v && docker-compose up -d
 
 ## Produkcja (docker-compose.prod.yml)
 
-Dodatkowe zmiany względem dev:
-- Nginx jako reverse proxy z SSL (certbot/Let's Encrypt)
-- Brak montowania wolumenów lokalnych
-- `NODE_ENV=production`
-- Health checks na wszystkich serwisach
-- Restart policy: `unless-stopped`
-- Oddzielna sieć Docker (nie ekspozycja portów bazy na zewnątrz)
+Instrukcja: `DEPLOYMENT.md`. Różnice względem dev:
+- obrazy z `apps/*/Dockerfile`, bez montowania kodu
+- porty na hoście (80/443) ma tylko `web`, czyli Caddy z TLS i plikami frontendu
+- `migrate` biegnie przy każdym starcie, przed API
+- osobna nazwa projektu (`academy-prod`), więc osobne wolumeny niż w dev

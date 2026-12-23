@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.env
+**/.env.*
+.git
+.claude
+.agents
+docs
+e2e
+playwright-report
+test-results
