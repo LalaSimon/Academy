@@ -166,3 +166,4 @@ gh api -X DELETE repos/LalaSimon/Academy/branches/main/protection/enforce_admins
 - **Płatności nalicza tylko `BillingService`** — kod zmieniający zajęcia lub skład grupy ma wołać `syncClasses`/`syncStudents`, nigdy `payment.create`. Nowe `prisma.class.create` musi ustawić `billing`, inaczej zajęcia nie zostaną naliczone.
 - **Migracje: `docker compose run --rm migrate`** — konto aplikacji (`docker compose exec api`) nie ma prawa zmieniać struktury i zostawia migrację oznaczoną jako nieudaną.
 - **Zajęcia 1:1 nie mają `groupId`** — filtrowanie po samych grupach je gubi. Pytając o zajęcia użytkownika, korzystaj ze scoped `GET /classes` (backend sam zawęża) zamiast `useQueries` per grupa.
+- **Google Calendar jest lokalnie wyłączony celowo** (`GOOGLE_CALENDAR_ENABLED=false`) — E2E na dev dodawałyby wydarzenia do prawdziwego kalendarza. Przed włączeniem przeczytaj „Środowisko lokalne” w `docs/GOOGLE_MEET.md`.

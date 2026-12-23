@@ -64,6 +64,22 @@ Po restarcie API w logach pojawi się `Integracja Google Calendar włączona`.
 wygasły dostęp. Kliknij **Publish app** (krok 2), wygeneruj nowy token (krok 4), podmień `GOOGLE_REFRESH_TOKEN`
 i odtwórz kontener: `docker compose up -d api` (sam `restart` nie wczytuje `.env`).
 
+### Środowisko lokalne: integracja wyłączona
+
+Od 2026-12-23 lokalny `.env` ma `GOOGLE_CALENDAR_ENABLED=false`. Testy E2E działają na tym samym
+środowisku i bazie co praca lokalna, więc przy włączonej integracji każde ich uruchomienie dodaje
+wydarzenia do prawdziwego kalendarza. Linki lokalnie dodaje się ręcznie („Uzupełnij link” w zajęciach).
+
+Przed ponownym włączeniem:
+
+1. Odnów token (wyżej). Ostatni Google odrzucał z błędem `invalid_grant`.
+2. Zdecyduj, co z nadchodzącymi zajęciami „E2E …” w lokalnej bazie. Zadanie `fillMissing` co godzinę
+   dodaje link nadchodzącym zajęciom, które go nie mają, więc testowe też trafią do kalendarza.
+3. Ustaw `GOOGLE_CALENDAR_ENABLED=true` i uruchom `docker compose up -d api`.
+4. Utwórz jedne zajęcia i sprawdź, czy powstało prawdziwe spotkanie.
+
+Przed uruchomieniem E2E wyłącz integrację z powrotem.
+
 ## Zachowanie
 
 | Sytuacja | Efekt |
