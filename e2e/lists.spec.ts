@@ -22,7 +22,7 @@ test.describe('Listy admina', () => {
     const requested = page.waitForRequest('**/api/v1/users?*search=*');
     await page.getByRole('searchbox', { name: 'Szukaj osoby' }).pressSequentially('student@test', { delay: 20 });
     await requested;
-    await expect(rows.first().getByRole('link')).toBeVisible();
+    await expect(rows.first().getByRole('link').first()).toBeVisible();
     expect(await header.boundingBox()).toEqual(before);
 
     release();
