@@ -148,29 +148,6 @@ npm run test -- --run  # jednorazowe
 
 ### Kluczowe pułapki w testach frontendowych
 
-**framer-motion mock z cache** — proxy bez cache'owania tworzy nową referencję funkcji przy każdym property access. React widzi nowy komponent i unmountuje/remountuje drzewo, tracąc `useState` (np. `showPassword`). Rozwiązanie: cache w closure:
-
-```typescript
-vi.mock('framer-motion', () => {
-  const cache: Record<string, unknown> = {};
-  return {
-    motion: new Proxy({}, {
-      get: (_t: object, tag: string) => {
-        if (!cache[tag]) {
-          const Tag = tag as keyof JSX.IntrinsicElements;
-          cache[tag] = ({ children, initial: _i, animate: _a, exit: _e,
-                          transition: _tr, variants: _v, whileHover: _wh,
-                          whileTap: _wt, layout: _l, layoutId: _lid, ...rest }: any) =>
-            <Tag {...rest}>{children}</Tag>;
-        }
-        return cache[tag];
-      },
-    }),
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
-});
-```
-
 **Submit formularza** — `userEvent.click(submitButton)` nie zawsze triggeruje `onSubmit` w jsdom. Używaj:
 
 ```typescript

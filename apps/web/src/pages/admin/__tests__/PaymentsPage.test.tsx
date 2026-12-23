@@ -1,30 +1,9 @@
 import { BrowserRouter } from 'react-router-dom';
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PaymentsPage } from '../PaymentsPage';
 import type { Payment } from '@/hooks/usePayments';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
-
-vi.mock('framer-motion', () => {
-  const cache: Record<string, unknown> = {};
-  return {
-    motion: new Proxy(
-      {},
-      {
-        get: (_t: object, tag: string) => {
-          if (!cache[tag]) {
-            const Tag = tag as keyof JSX.IntrinsicElements;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            cache[tag] = ({ children, ...rest }: any) => <Tag {...rest}>{children}</Tag>;
-          }
-          return cache[tag];
-        },
-      },
-    ),
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
-});
 
 vi.mock('@/components/payments/PaymentFormModal', () => ({
   PaymentFormModal: ({ open }: { open: boolean }) =>

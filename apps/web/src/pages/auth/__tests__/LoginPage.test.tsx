@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, waitFor, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { LoginPage } from '../LoginPage';
@@ -9,24 +8,6 @@ const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => mockNavigate };
-});
-
-vi.mock('framer-motion', () => {
-  const cache: Record<string, unknown> = {};
-  return {
-    motion: new Proxy({}, {
-      get: (_t: object, tag: string) => {
-        if (!cache[tag]) {
-          const Tag = tag as keyof JSX.IntrinsicElements;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          cache[tag] = ({ children, initial: _i, animate: _a, exit: _e, transition: _tr, variants: _v, whileHover: _wh, whileTap: _wt, layout: _l, layoutId: _lid, ...rest }: any) =>
-            <Tag {...rest}>{children}</Tag>;
-        }
-        return cache[tag];
-      },
-    }),
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
 });
 
 const mockMutate = vi.fn();
@@ -100,6 +81,16 @@ describe('LoginPage', () => {
     mockError = { response: { data: { message: 'INVALID_CREDENTIALS' } } };
     renderPage();
     expect(screen.getByText('Nieprawidłowy email lub hasło.')).toBeInTheDocument();
+  });
+
+  it.each([
+    [{ response: { status: 429 } }, /Za dużo prób/],
+    [{ response: { status: 502 } }, /Nie udało się połączyć/],
+    [new Error('Network Error'), /Nie udało się połączyć/],
+  ])('does not blame the password for other failures', (error, text) => {
+    mockError = error;
+    renderPage();
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
   });
 
   it('shows EMAIL_NOT_VERIFIED warning with resend link', async () => {

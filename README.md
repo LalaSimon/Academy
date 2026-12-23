@@ -13,7 +13,7 @@ Monorepo aplikacji webowej do zarządzania prywatną szkołą językową online.
 |---------|-------------|
 | Backend | NestJS 10 + TypeScript, Prisma ORM, PostgreSQL 16 |
 | Frontend | React 19 + TypeScript, Vite, TanStack Query, Zustand |
-| Stylowanie | Tailwind CSS v4, shadcn/ui, Framer Motion |
+| Stylowanie | Tailwind CSS v4, shadcn/ui |
 | Auth | JWT access token (15 min) + refresh token (7 dni, httpOnly cookie) |
 | Płatności | Stripe Checkout + webhooks |
 | Email | Resend SDK |

@@ -698,8 +698,8 @@ obszar, w którym „później się doda" jest opcją.
       okres retencji, prawa osoby, odbiorcy (Stripe, Resend, Google, hosting)
 - [ ] **Regulamin świadczenia usług** — ustawa o świadczeniu usług drogą elektroniczną
       + prawa konsumenta (odstąpienie, reklamacje, zasady płatności i odwoływania zajęć)
-- [ ] **Strony `/polityka-prywatnosci` i `/regulamin`** — dziś stopka landing page ma
-      **martwe linki `href="#"`**. Stripe wymaga obu pod publicznym adresem przed
+- [ ] **Strony `/polityka-prywatnosci` i `/regulamin`** — martwe linki usunięte ze
+      stopki 2026-12-23, dodać po napisaniu treści. Stripe wymaga obu pod publicznym adresem przed
       włączeniem trybu live
 - [ ] **Zgoda rodzica dla dzieci poniżej 16 lat** (RODO art. 8) — model ma `isMinor` i
       powiązanie z rodzicem, ale nigdzie nie zbiera ani nie odnotowuje samej zgody
@@ -709,8 +709,8 @@ obszar, w którym „później się doda" jest opcją.
 - [ ] **Prawo do usunięcia danych** — dziś konto usuwa wyłącznie admin przez panel;
       brak ścieżki dla użytkownika i brak eksportu własnych danych (art. 15 i 17)
 - [ ] **Dane identyfikacyjne firmy w stopce** — nazwa, adres, NIP, kontakt (obowiązek
-      informacyjny). Dziś `kontakt@academy.pl` i `+48 123 456 789` to **placeholdery**
-- [ ] **Usunąć nieprawdziwe dane z landing page** — „500+ uczniów", „4 lata",
+      informacyjny). Zmyślone dane kontaktowe usunięte 2026-12-23, prawdziwych brakuje
+- [x] **Usunąć nieprawdziwe dane z landing page** — „500+ uczniów", „4 lata",
       „97% poleca" oraz trzy zmyślone opinie z awatarami. Dla szkoły, która nie
       zaczęła działać, to wprowadzanie w błąd (UOKiK), a nie copywriting
 - [ ] **Cookie/consent** — dziś aplikacja używa wyłącznie `localStorage` na motyw i
@@ -857,7 +857,9 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
   i rodzic wspólne widoki (`components/learner`), nauczyciel panel zajęć bez opcji zarządzania.
   Przy okazji naprawione: nauczyciel widział zły dzień stałych terminów, uczniowi i rodzicowi ginęły
   zajęcia 1:1, a rodzic dostawał 403 przy pobieraniu pliku. Stare adresy przekierowują.
-- [ ] **7.4 Logowanie i strona główna** — bez zmyślonych opinii i liczb
+- [x] **7.4 Logowanie i strona główna** — jedna oprawa logowania, rejestracji i odzyskiwania hasła
+  (`components/public`), strona główna napisana od nowa tylko z rzeczy, które aplikacja robi. Zniknęły zmyśleni
+  lektorzy, liczby, kontakt i martwe linki do regulaminu. Do uzupełnienia przez szkołę: oferta, ceny, kontakt.
 
 
 ## Faza 8 — Naliczanie płatności z zajęć
@@ -879,7 +881,7 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 |---|---|---|---|---|
 | API — jednostkowe (22 suite'y) | 287 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (7 spec) | 59 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
-| Web — jednostkowe (13 plików, Vitest) | 88 | `cd apps/web && npm test` | ✅ | ✅ |
-| E2E — Playwright (9 spec) | 58 | `npx playwright test` | ❌ (Docker) | ✅ |
+| Web — jednostkowe (13 plików, Vitest) | 91 | `cd apps/web && npm test` | ✅ | ✅ |
+| E2E — Playwright (9 spec) | 59 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 492 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 496 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

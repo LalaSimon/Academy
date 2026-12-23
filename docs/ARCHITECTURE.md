@@ -7,7 +7,6 @@
 | Frontend | React 19 + TypeScript | Wymaganie projektu |
 | UI Library | shadcn/ui + Tailwind CSS v4 | Szybkie prototypowanie, spójny design |
 | Design System | Przyjazny i kolorowy — pastelowe kolory, zaokrąglone karty | Duolingo/Google Classroom feel |
-| Animacje | Framer Motion | Przejścia stron, micro-interactions |
 | Wykresy | Recharts | Dashboard, frekwencja, finanse |
 | Kalendarz | React Big Calendar | Widok zajęć |
 | State Management | TanStack Query + Zustand | Server state + client state oddzielnie |
@@ -141,8 +140,7 @@ useEffect(() => { axios.get('/api/v1/students').then(...) }, []);
 - **Zasada:** jeśli ten sam układ pojawia się 2+ razy → wyciągamy do `common/`
 
 ### Design System
-- **Styl:** przyjazny i kolorowy — pastelowe tła kart, zaokrąglone rogi (`rounded-2xl`), czytelna typografia
-- **Animacje:** Framer Motion dla przejść stron (`AnimatePresence`) i wejść kart (`motion.div`)
+- **Styl:** kierunek „Plan lekcji” (ROADMAP, Faza 7), bez gradientów i animacji wejścia
 - **Kolory:** tokeny w `apps/web/src/index.css`, jeden akcent (zieleń) dla wszystkich ról; kolor zajęć oznacza język
 - **Dark mode:** obsługiwany przez shadcn/Tailwind, domyślnie light
 
