@@ -97,7 +97,7 @@ jobs:
 
   # ─── Bezpieczeństwo ───────────────────────────────────────────────────────
   security:
-    name: Security — zależności i skan kodu
+    name: Security — dependencies, code scan
     runs-on: ubuntu-latest
 
     steps:
