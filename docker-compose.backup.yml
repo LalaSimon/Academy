@@ -1,0 +1,18 @@
+# Overlay on docker-compose.prod.yml, used by scripts/backup.sh. Never started by `up`.
+services:
+  backup:
+    image: restic/restic:0.20.0@sha256:93999df80d4ac6cb148e82d2ef1fe6a81996f17ff535e772723538211b31555a
+    profiles: [backup]
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?wymagane}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?wymagane}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_KEY_ID:?wymagane}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET:?wymagane}
+      # Container names are random; retention groups copies by host.
+      RESTIC_HOST: academy
+    volumes:
+      - minio_data:/files
+      - restic_cache:/root/.cache/restic
+
+volumes:
+  restic_cache:
