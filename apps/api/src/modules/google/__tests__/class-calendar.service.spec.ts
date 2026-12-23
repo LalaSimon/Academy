@@ -42,6 +42,47 @@ describe('ClassCalendarService', () => {
     googleMock.isEnabled = true;
   });
 
+  describe('fillMissing', () => {
+    it('gives upcoming classes a link, but not cancelled or brand new ones', async () => {
+      prismaMock.class.findMany.mockResolvedValue([cls]);
+      googleMock.createEvent.mockResolvedValue({
+        eventId: 'evt-1',
+        meetLink: 'https://meet.google.com/abc',
+      });
+
+      await service.fillMissing();
+
+      expect(prismaMock.class.findMany).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          where: {
+            meetLink: null,
+            status: { not: 'CANCELLED' },
+            scheduledAt: { gt: expect.any(Date) as Date },
+            createdAt: { lt: expect.any(Date) as Date },
+          },
+        }),
+      );
+      expect(prismaMock.class.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops at the first failure', async () => {
+      prismaMock.class.findMany.mockResolvedValue([cls, { ...cls, id: 'c2' }]);
+      googleMock.createEvent.mockResolvedValue(null);
+
+      await service.fillMissing();
+
+      // The list and one attempt
+      expect(prismaMock.class.findMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('does nothing when the integration is off', async () => {
+      googleMock.isEnabled = false;
+      await service.fillMissing();
+      expect(prismaMock.class.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('attach', () => {
     it('zapisuje link ORAZ googleEventId', async () => {
       prismaMock.class.findMany.mockResolvedValue([cls]);

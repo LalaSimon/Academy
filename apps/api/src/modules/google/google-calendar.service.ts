@@ -103,6 +103,12 @@ export class GoogleCalendarService {
       }
       return { eventId, meetLink };
     } catch (e) {
+      if (e instanceof Error && e.message.includes('invalid_grant')) {
+        this.logger.error(
+          'Google rejected GOOGLE_REFRESH_TOKEN (expired or revoked), no Meet links until it is renewed: docs/GOOGLE_MEET.md',
+        );
+        return null;
+      }
       this.logger.error(
         `Nie udało się utworzyć spotkania dla „${req.title}"`,
         e instanceof Error ? e.stack : undefined,

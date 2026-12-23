@@ -59,6 +59,7 @@ export function LearnerOverview({ studentId, paymentsPath, attendancePath, class
             </p>
             <h2 className="mt-1 text-2xl font-semibold tracking-tight">{next.title}</h2>
             <p className="mt-1 text-sm">prowadzi {fullName(classTeacher(next))}</p>
+            {!meetUrl && <p className="mt-3 text-sm">Szkoła nie dodała jeszcze linku do spotkania.</p>}
             <div className="mt-5 flex flex-wrap gap-2">
               {meetUrl && <a href={meetUrl} target="_blank" rel="noreferrer" className={buttonVariants()}><Video /> Dołącz do zajęć</a>}
               <Button variant="outline" className="text-foreground" onClick={() => setOpenId(next.id)}>Szczegóły i materiały</Button>

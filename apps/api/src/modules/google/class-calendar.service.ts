@@ -1,4 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { Cron, CronExpression } from '@nestjs/schedule';
+import { ClassStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { GoogleCalendarService } from './google-calendar.service';
 
@@ -29,8 +31,8 @@ export class ClassCalendarService {
    * oraz `googleEventId`. Zajęcia z ręcznie wpisanym linkiem pomija — admin
    * mógł celowo wskazać Zoom albo stały pokój.
    */
-  async attach(classIds: string[]): Promise<void> {
-    if (!this.google.isEnabled || classIds.length === 0) return;
+  async attach(classIds: string[]): Promise<number> {
+    if (!this.google.isEnabled || classIds.length === 0) return 0;
 
     const classes = await this.prisma.class.findMany({
       where: { id: { in: classIds }, meetLink: null },
@@ -43,6 +45,7 @@ export class ClassCalendarService {
       },
     });
 
+    let attached = 0;
     for (const cls of classes) {
       const event = await this.google.createEvent(cls);
       if (!event) continue;
@@ -51,6 +54,33 @@ export class ClassCalendarService {
         where: { id: cls.id },
         data: { meetLink: event.meetLink, googleEventId: event.eventId },
       });
+      attached++;
+    }
+    return attached;
+  }
+
+  /** Classes created while Google was failing get their link once it works again. */
+  @Cron(CronExpression.EVERY_HOUR)
+  async fillMissing(): Promise<void> {
+    if (!this.google.isEnabled) return;
+
+    const now = Date.now();
+    const classes = await this.prisma.class.findMany({
+      where: {
+        meetLink: null,
+        status: { not: ClassStatus.CANCELLED },
+        scheduledAt: { gt: new Date(now) },
+        // Newer ones may still be getting theirs from `attach`
+        createdAt: { lt: new Date(now - 10 * 60_000) },
+      },
+      orderBy: { scheduledAt: 'asc' },
+      take: 100,
+      select: { id: true },
+    });
+
+    for (const { id } of classes) {
+      // Still failing: one logged error an hour is enough
+      if ((await this.attach([id])) === 0) return;
     }
   }
 

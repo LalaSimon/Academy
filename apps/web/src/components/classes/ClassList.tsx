@@ -67,7 +67,7 @@ function ClassRow({ cls, now, onOpen, showDate, learner, hideTeacher }: RowProps
           {cls.title}
         </button>
         <p className="truncate text-sm text-muted-foreground">
-          {[who !== cls.title && who, `do ${formatTime(classEnd(cls))}`, !hideTeacher && fullName(classTeacher(cls))].filter(Boolean).join(' · ')}
+          {[who !== cls.title && who, `do ${formatTime(classEnd(cls))}`, !hideTeacher && fullName(classTeacher(cls)), !learner && !cls.meetLink && (state === 'upcoming' || state === 'live') && 'brak linku'].filter(Boolean).join(' · ')}
         </p>
       </div>
       {joinUrl && (

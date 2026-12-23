@@ -82,6 +82,8 @@ async function main() {
         await db.class.create({
           data: {
             ...data,
+            // Google is off here; opens the Meet home page, not a real meeting
+            meetLink: 'https://meet.google.com/',
             status,
             reminderSentAt,
             attendances:

@@ -26,8 +26,10 @@ export function LearnerClassSheet({ cls, onClose }: { cls: Class; onClose: () =>
       {cls.status === ClassStatus.CANCELLED && (
         <p className="mb-5 rounded-md bg-muted px-3 py-2 text-sm">Zajęcia odwołane{cls.cancelReason ? `: ${cls.cancelReason}` : '.'}</p>
       )}
-      {meetUrl && cls.status !== ClassStatus.CANCELLED && classEnd(cls) > new Date() && (
-        <a href={meetUrl} target="_blank" rel="noreferrer" className={buttonVariants()}><Video /> Dołącz do zajęć</a>
+      {cls.status !== ClassStatus.CANCELLED && classEnd(cls) > new Date() && (
+        meetUrl
+          ? <a href={meetUrl} target="_blank" rel="noreferrer" className={buttonVariants()}><Video /> Dołącz do zajęć</a>
+          : <p className="text-sm text-muted-foreground">Szkoła nie dodała jeszcze linku do spotkania.</p>
       )}
       {cls.description && <p className="mt-5 text-sm">{cls.description}</p>}
       <h3 className="mt-7 mb-3 font-semibold">Materiały na te zajęcia</h3>
