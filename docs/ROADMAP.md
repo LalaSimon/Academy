@@ -439,7 +439,7 @@ Systematyczny przegląd `apps/api/src` (nie diff — audyt na czystym `main`), z
 **Znaleziony 1 problem, naprawiony:**
 - [x] **Fail-open weryfikacji webhooka Stripe** — `process.env.STRIPE_WEBHOOK_SECRET ?? ''`. Bez ustawionej zmiennej podpis byłby weryfikowany **kluczem pustym**, możliwym do odtworzenia przez każdego → dowolna płatność do oznaczenia jako `PAID` bez przepływu pieniędzy. Zamienione na `config.getOrThrow()` (ten sam wzorzec co `JWT_SECRET`); przy okazji tak samo dla `STRIPE_SECRET_KEY`. Test jednostkowy pilnuje, że oba idą przez `getOrThrow`
 
-**Sprawdzone, bez zastrzeżeń:** eskalacja uprawnień (`PATCH/DELETE /users/:id` są ADMIN-only, brak możliwości zmiany własnej roli) · rola czytana **z bazy** przy każdym żądaniu, nie z payloadu JWT (degradacja i dezaktywacja działają natychmiast) · rotacja refresh tokenów (64B losowe, jednorazowe) · reset hasła (token 32B, 1 h, kasuje wszystkie sesje, brak enumeracji e-maili) · cookie `httpOnly`/`sameSite`/`secure` · CORS na konkretny origin · kwota checkoutu brana z bazy, nie z żądania · replay webhooka idempotentny · `fileKey` nigdy z parametru żądania · `Content-Disposition: attachment` blokuje XSS z uploadu · `passwordHash` poza wszystkimi `select` · brak `$queryRaw`
+**Sprawdzone, bez zastrzeżeń:** eskalacja uprawnień (`PATCH/DELETE /users/:id` są ADMIN-only, brak możliwości zmiany własnej roli) · rola czytana **z bazy** przy każdym żądaniu, nie z payloadu JWT (degradacja i dezaktywacja działają natychmiast) · rotacja refresh tokenów (64B losowe, jednorazowe) · reset hasła (token 32B, 1 h, kasuje wszystkie sesje, brak enumeracji e-maili) · cookie `httpOnly`/`sameSite`/`secure` · CORS na konkretny origin · kwota checkoutu brana z bazy, nie z żądania · replay webhooka idempotentny · ~~`fileKey` nigdy z parametru żądania~~ (nieprawda, patrz 5.12) · `Content-Disposition: attachment` blokuje XSS z uploadu · `passwordHash` poza wszystkimi `select` · brak `$queryRaw`
 
 **Świadomie nieraportowane:** open redirect przez `returnUrl` (ofiarą może być tylko sam wywołujący), `Content-Type` z klienta (zneutralizowany przez `attachment`), warunkowe sprawdzanie wygaśnięcia tokenu resetu (stan nieosiągalny — oba pola zawsze ustawiane razem).
 
@@ -602,6 +602,36 @@ anonima jeden formularz. Punkt wyjścia: 5.5 zamknęła rate limiting na auth, a
 weryfikuje podpis poprawnie, brak surowego SQL (zero wektora SQLi), logi używają `id`
 zamiast e-maila.
 
+### 5.12 — Pentest API i bazy (2026-12-23) ✅
+
+Ataki wykonane na działającym API z produkcyjnymi limitami, powtórzone po naprawie.
+SQL injection: brak (40 żądań, zero surowego SQL). Znalezione i zamknięte:
+
+- [x] **Obejście limitów** — losowy `Authorization: Bearer x` dawał świeży limit logowania
+      i maili. Trasy publiczne liczą teraz po IP
+- [x] **Cudze pliki** — `POST /materials` przyjmował `fileKey`, więc nauczyciel czytał
+      i kasował pliki innych. Pole usunięte z DTO
+- [x] **Stored XSS** — `url` materiału przyjmował `javascript:`. Tylko `http(s)`, a front
+      dodatkowo nie otwiera innych adresów
+- [x] **Frekwencja obcego ucznia** — `studentId` z body nie był sprawdzany (wyciek
+      e-maila + powiadomienie). Nowa metoda `assertStudentsInClass`
+- [x] **HTML w mailach** — imię z formularza rejestracji trafiało do szablonu bez escapowania
+- [x] **Blokada konta** — licznik atomowy, reset hasła zdejmuje blokadę, odpowiedź na
+      zablokowane konto trwa tyle samo co na nieistniejące
+- [x] **Token weryfikacji e-maila** — SHA-256 w bazie, wycięty z logów
+- [x] Walidacja zamiast 500: `resend-verification`, `verify-email`, `GET /payments?from=`
+- [x] **Baza** — API na koncie bez superusera, porty Postgresa i MinIO tylko na `127.0.0.1`,
+      Redis usunięty
+- [x] **Zależności** — 50 → 20 podatności, zero krytycznych. Zostają m.in. `minio` (brak
+      poprawki) i `react-router` (wymaga v8)
+- [x] **CI** — macierz ról na wszystkich trasach (`test/access-matrix.e2e-spec.ts`),
+      `npm audit`, Semgrep
+
+**Świadomie zostaje:** rejestracja zwraca `EMAIL_TAKEN`, czyli zdradza istnienie konta —
+formularz tego komunikatu używa.
+
+- [ ] Ponowny pentest na stagingu (HTTPS, proxy, OWASP ZAP) — czeka na staging z Fazy 6
+
 ### Pozostałe rozszerzenia (przyszłość)
 
 - [ ] Zadania domowe (upload, ocenianie)
@@ -707,7 +737,7 @@ Zweryfikowane w kodzie 2026-08-11 — **żadna z tych rzeczy nie istnieje w repo
 - [ ] **Skrypt tworzący pierwszego admina** — dziś **nie ma żadnej ścieżki** założenia
       konta admina na świeżej bazie (`e2e/helpers/seed.js` to fixture testowy).
       Rejestracja publiczna tworzy wyłącznie STUDENT/PARENT
-- [ ] **Usunąć Redis** — stoi w `docker-compose.yml` i `.env`, w kodzie **zero odwołań**
+- [x] **Usunąć Redis** — zrobione w 5.12
 - [ ] **Sekrety produkcyjne** — wygenerować `JWT_SECRET`/`JWT_REFRESH_SECRET` (długie,
       losowe, **inne niż dev**), hasła bazy i storage; zdecydować gdzie mieszkają
 - [ ] **Domena + DNS** — rekord A na VPS, `FRONTEND_URL` i CORS na prawdziwą domenę
@@ -814,13 +844,13 @@ Pytania, na które trzeba odpowiedzieć świadomie — nie mają jednej poprawne
 - [x] Ochrona `main` + secret scanning + Dependabot (Faza 0)
 ---
 
-## Stan testów (2026-08-11)
+## Stan testów (2026-12-23)
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (18 suite'ów) | 247 | `cd apps/api && npm test` | ✅ | ✅ |
-| API — integracyjne (5 spec) | 45 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
-| Web — jednostkowe (8 plików, Vitest) | 86 | `cd apps/web && npm test` | ✅ | ✅ |
-| E2E — Playwright (6 spec) | 48 | `npx playwright test` | ❌ (Docker) | ✅ |
+| API — jednostkowe (20 suite'ów) | 254 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — integracyjne (6 spec) | 50 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
+| Web — jednostkowe (9 plików, Vitest) | 87 | `cd apps/web && npm test` | ✅ | ✅ |
+| E2E — Playwright (6 spec) | 51 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 426 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 442 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

@@ -1,8 +1,10 @@
 /**
- * Returns the emailVerificationToken for the given email from the test DB.
+ * Issues a verification token for the given email in the test DB and prints it.
+ * The DB stores only its SHA-256 (the raw one goes out by mail), so it can't be read back.
  * Run from the apps/api directory so Prisma client is available.
  * Usage: node helpers/getVerificationToken.js <email>
  */
+const { createHash, randomBytes } = require('crypto');
 const { PrismaClient } = require('@prisma/client');
 
 async function main() {
@@ -22,7 +24,13 @@ async function main() {
       console.error('USER_NOT_FOUND');
       process.exit(1);
     }
-    process.stdout.write(user.emailVerificationToken ?? '');
+    if (!user.emailVerificationToken) return;
+    const token = randomBytes(32).toString('hex');
+    await prisma.user.update({
+      where: { email },
+      data: { emailVerificationToken: createHash('sha256').update(token).digest('hex') },
+    });
+    process.stdout.write(token);
   } finally {
     await prisma.$disconnect();
   }

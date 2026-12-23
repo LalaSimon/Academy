@@ -7,7 +7,6 @@ NestJS backend — REST API platformy edukacyjnej dla prywatnej szkoły językow
 - **NestJS 10** + TypeScript — framework backendowy, DI, moduły
 - **Prisma 6** — ORM, migracje, type-safe queries
 - **PostgreSQL 16** — główna baza danych
-- **Redis 7** — sesje, cache (BullMQ w roadmapie)
 - **MinIO** — self-hosted S3 do plików (materiały edukacyjne)
 - **Resend SDK** — transakcyjne emaile
 - **Stripe SDK** — płatności, webhooks

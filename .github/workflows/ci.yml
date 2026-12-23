@@ -95,6 +95,26 @@ jobs:
       - name: Integration tests
         run: npm run test:e2e --workspace=apps/api
 
+  # ─── Bezpieczeństwo ───────────────────────────────────────────────────────
+  security:
+    name: Security — zależności i skan kodu
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Próg `critical`, bo `minio` ciągnie podatności `high` bez dostępnej
+      # poprawki; niższe zgłasza Dependabot.
+      - name: npm audit
+        run: npm audit --omit=dev --audit-level=critical
+
+      - name: Semgrep
+        run: >-
+          docker run --rm -v "$PWD:/src" semgrep/semgrep
+          semgrep scan --error --metrics=off
+          --config p/typescript --config p/nodejs --config p/jwt
+          apps/api/src apps/web/src
+
   # ─── Web ──────────────────────────────────────────────────────────────────
   web:
     name: Web — lint, build, test

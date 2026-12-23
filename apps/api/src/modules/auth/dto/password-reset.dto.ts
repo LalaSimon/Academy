@@ -5,6 +5,14 @@ export class ForgotPasswordDto {
   email: string;
 }
 
+export class ResendVerificationDto extends ForgotPasswordDto {}
+
+export class VerifyEmailDto {
+  @IsString()
+  @MinLength(1)
+  token: string;
+}
+
 export class ResetPasswordDto {
   @IsString()
   @MinLength(1)

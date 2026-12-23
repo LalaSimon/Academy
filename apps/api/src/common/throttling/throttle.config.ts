@@ -106,6 +106,11 @@ function clientIp(req: Record<string, unknown>): string {
   return socket?.remoteAddress ?? 'unknown';
 }
 
+/** Kubełek po samym IP — dla sufitu i dla tras publicznych (patrz `tightenByIp`). */
+export function ipTracker(req: Record<string, unknown>): string {
+  return `ip:${clientIp(req)}`;
+}
+
 /**
  * Tożsamość dla warstwy `default`.
  *
@@ -113,9 +118,9 @@ function clientIp(req: Record<string, unknown>): string {
  * istnieje — kubełkujemy po skrócie samego tokenu. Skrót, nie token: klucz trafia
  * do storage i logów, a token to poświadczenie.
  *
- * Podrobiony token daje własny kubełek, ale nic to nie daje: takie żądanie i tak
- * kończy się na 401 w `JwtAuthGuard`, a powódź 401-ek zatrzymuje warstwa `ip`,
- * której podrobieniem tokenu nie da się ominąć.
+ * Podrobiony token daje własny kubełek. Na trasach za `JwtAuthGuard` nic to nie
+ * daje (401), ale na PUBLICZNYCH obchodziło limit logowania i maili (pentest
+ * 2026-12-23) — dlatego `ThrottleAuth` i `ThrottleMail` używają `ipTracker`.
  */
 function identityTracker(req: Record<string, unknown>): string {
   const headers = req.headers as Record<string, string | undefined> | undefined;
@@ -128,7 +133,7 @@ function identityTracker(req: Record<string, unknown>): string {
     return `t:${digest.slice(0, 32)}`;
   }
 
-  return `ip:${clientIp(req)}`;
+  return ipTracker(req);
 }
 
 /**
@@ -152,7 +157,7 @@ export const throttlerTiers: ThrottlerOptions[] = [
     name: 'ip',
     ttl: THROTTLE_TTL,
     limit: THROTTLE_LIMITS.ip,
-    getTracker: (req) => `ip:${clientIp(req)}`,
+    getTracker: (req) => ipTracker(req),
     generateKey: ipCeilingKey,
   },
 ];

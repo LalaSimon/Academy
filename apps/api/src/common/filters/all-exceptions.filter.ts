@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
 import { Request } from 'express';
+import { redactUrl } from '../utils/redact-url';
 
 /**
  * Globalny filtr wyjątków. Loguje pełny stack trace dla błędów 5xx
@@ -33,7 +34,7 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
         exception instanceof Error ? exception.message : 'Unknown error';
       const stack = exception instanceof Error ? exception.stack : undefined;
       this.logger.error(
-        `${req.method} ${req.originalUrl} → ${status} — ${message}`,
+        `${req.method} ${redactUrl(req.originalUrl)} → ${status} — ${message}`,
         stack,
       );
     }

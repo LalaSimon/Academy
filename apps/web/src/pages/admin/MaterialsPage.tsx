@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useMaterials, useUploadMaterial, useCreateLinkMaterial, useDeleteMaterial, type MaterialType } from '../../hooks/useMaterials';
 import { toast } from 'sonner';
+import { openExternalUrl } from '@/lib/utils';
 import { api } from '@/lib/api';
 
 const TYPE_LABELS: Record<MaterialType, string> = {
@@ -155,7 +156,7 @@ export default function MaterialsPage() {
   };
 
   const handleDownload = async (id: string, url: string, fileKey: string | null, title: string) => {
-    if (!fileKey) { window.open(url, '_blank'); return; }
+    if (!fileKey) { openExternalUrl(url); return; }
     try {
       const response = await api.get(`/materials/${id}/file`, { responseType: 'blob' });
       const disposition = response.headers['content-disposition'] as string | undefined;

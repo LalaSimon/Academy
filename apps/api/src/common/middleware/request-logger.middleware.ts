@@ -1,5 +1,6 @@
 import { Injectable, NestMiddleware, Logger } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
+import { redactUrl } from '../utils/redact-url';
 
 interface AuthedRequest extends Request {
   user?: { id: string; email: string; role: string };
@@ -26,7 +27,7 @@ export class RequestLoggerMiddleware implements NestMiddleware {
       // a adres e-mail to dane osobowe. Do diagnostyki id wystarcza, bo i tak
       // prowadzi do rekordu użytkownika.
       const user = req.user ? `${req.user.id} [${req.user.role}]` : 'anon';
-      const message = `${method} ${originalUrl} ${statusCode} ${duration}ms — ${user}`;
+      const message = `${method} ${redactUrl(originalUrl)} ${statusCode} ${duration}ms — ${user}`;
 
       if (statusCode >= 500) {
         this.logger.error(message);

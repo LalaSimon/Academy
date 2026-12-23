@@ -80,7 +80,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Przypomnienie: ${opts.classTitle} o ${time}`,
-      html: buildClassReminderHtml({ ...opts, time, date }),
+      html: buildClassReminderHtml(escapeStrings({ ...opts, time, date })),
       text: `Cześć ${opts.studentName}! Przypominamy o zajęciach "${opts.classTitle}" w ${date} o ${time} z ${opts.teacherName}.${opts.meetLink ? ` Link: ${opts.meetLink}` : ''}`,
     });
   }
@@ -100,7 +100,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Nieobecność: ${opts.classTitle}`,
-      html: buildAbsenceHtml({ ...opts, date }),
+      html: buildAbsenceHtml(escapeStrings({ ...opts, date })),
       text: `Cześć ${opts.studentName}, odnotowano Twoją nieobecność na zajęciach "${opts.classTitle}" w dniu ${date}.`,
     });
   }
@@ -126,7 +126,9 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Przypomnienie o płatności — ${amountFmt}`,
-      html: buildPaymentReminderHtml({ ...opts, due, amountFmt }),
+      html: buildPaymentReminderHtml(
+        escapeStrings({ ...opts, due, amountFmt }),
+      ),
       text: `Cześć ${opts.studentName}, przypominamy o płatności ${amountFmt} za "${opts.description}". Termin: ${due}.`,
     });
   }
@@ -139,7 +141,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: 'Potwierdź adres email — Academy',
-      html: buildVerificationHtml(opts),
+      html: buildVerificationHtml(escapeStrings(opts)),
       text: `Cześć ${opts.firstName}! Potwierdź swój email klikając w link: ${opts.verifyUrl}. Link wygasa po 24 godzinach.`,
     });
   }
@@ -155,7 +157,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Nowa rejestracja: ${opts.firstName} ${opts.lastName}`,
-      html: buildAdminNewRegistrationHtml(opts),
+      html: buildAdminNewRegistrationHtml(escapeStrings(opts)),
       text: `Nowa rejestracja: ${opts.firstName} ${opts.lastName} (${opts.email}), typ: ${opts.accountType === 'parent' ? 'rodzic' : 'uczeń'}${opts.phone ? `, tel: ${opts.phone}` : ''}.`,
     });
   }
@@ -175,7 +177,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Potwierdzenie płatności — ${amountFmt}`,
-      html: buildPaymentConfirmationHtml({ ...opts, amountFmt }),
+      html: buildPaymentConfirmationHtml(escapeStrings({ ...opts, amountFmt })),
       text: `Cześć ${opts.studentName}, potwierdzamy otrzymanie płatności ${amountFmt} za "${opts.description}". Dziękujemy!`,
     });
   }
@@ -201,7 +203,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Zaległa płatność — ${amountFmt}`,
-      html: buildPaymentOverdueHtml({ ...opts, due, amountFmt }),
+      html: buildPaymentOverdueHtml(escapeStrings({ ...opts, due, amountFmt })),
       text: `Cześć ${opts.studentName}, płatność ${amountFmt} za "${opts.description}" jest po terminie (${due}). Prosimy o uregulowanie.`,
     });
   }
@@ -215,7 +217,7 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject: `Konto dziecka utworzone — login ${opts.childName}`,
-      html: buildChildCredentialsHtml(opts),
+      html: buildChildCredentialsHtml(escapeStrings(opts)),
       text: `Cześć ${opts.parentName}! Konto dla ${opts.childName} zostało utworzone. Login dziecka: ${opts.childEmail}. Hasło ustawiłeś podczas konfiguracji.`,
     });
   }
@@ -237,10 +239,32 @@ export class MailService {
     await this.send({
       to: opts.to,
       subject,
-      html: buildPasswordResetHtml(opts),
+      html: buildPasswordResetHtml(escapeStrings(opts)),
       text,
     });
   }
+}
+
+/**
+ * Imiona, tytuły i opisy pochodzą od użytkowników, a rejestracja jest otwarta —
+ * bez escapowania formularz wysyłał dowolny HTML z naszej domeny na dowolny adres.
+ */
+export function escapeStrings<T extends object>(values: T): T {
+  return Object.fromEntries(
+    Object.entries(values).map(([key, value]: [string, unknown]) => [
+      key,
+      typeof value === 'string' ? escapeHtml(value) : value,
+    ]),
+  ) as T;
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 // ── HTML templates ─────────────────────────────────────────────────────────────

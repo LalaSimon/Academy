@@ -194,7 +194,6 @@ Stan faktyczny na 2026-08-11 — zweryfikowany w kodzie, nie z pamięci:
 | `.dockerignore` | ✗ nie istnieje |
 | Health check endpoint | ✗ nie istnieje (`/health` nie jest zarejestrowany) |
 | Skrypt tworzący pierwszego admina | ✗ nie istnieje (`e2e/helpers/seed.js` to fixture testowy) |
-| Redis | ⚠ w compose i `.env`, **zero odwołań w kodzie** — do usunięcia |
 | Pipeline deploy | ✗ jest tylko `ci.yml` |
 | Monitoring / error tracking | ✗ brak (żadnego Sentry/pino/OTel) |
 

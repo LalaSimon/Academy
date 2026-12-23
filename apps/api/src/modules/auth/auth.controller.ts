@@ -16,7 +16,12 @@ import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { SetupChildDto } from './dto/setup-child.dto';
-import { ForgotPasswordDto, ResetPasswordDto } from './dto/password-reset.dto';
+import {
+  ForgotPasswordDto,
+  ResendVerificationDto,
+  ResetPasswordDto,
+  VerifyEmailDto,
+} from './dto/password-reset.dto';
 import {
   ThrottleAuth,
   ThrottleMail,
@@ -64,15 +69,15 @@ export class AuthController {
   @Get('verify-email')
   @ThrottleAuth()
   @HttpCode(HttpStatus.OK)
-  async verifyEmail(@Query('token') token: string) {
-    return this.authService.verifyEmail(token);
+  async verifyEmail(@Query() query: VerifyEmailDto) {
+    return this.authService.verifyEmail(query.token);
   }
 
   @Post('resend-verification')
   @ThrottleMail()
   @HttpCode(HttpStatus.OK)
-  async resendVerification(@Body('email') email: string) {
-    return this.authService.resendVerification(email);
+  async resendVerification(@Body() dto: ResendVerificationDto) {
+    return this.authService.resendVerification(dto.email);
   }
 
   @Post('setup-child')

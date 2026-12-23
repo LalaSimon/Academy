@@ -171,6 +171,7 @@ describe('AuthService', () => {
 
     it('throws UnauthorizedException on wrong password', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(mockVerifiedStudent);
+      mockPrisma.user.update.mockResolvedValue({ failedLoginAttempts: 1 });
       (argon2.verify as jest.Mock).mockResolvedValue(false);
 
       await expect(
@@ -331,6 +332,13 @@ describe('AuthService', () => {
       const result = await service.verifyEmail('valid-token');
 
       expect(result.message).toContain('verified');
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
+        where: {
+          emailVerificationToken: createHash('sha256')
+            .update('valid-token')
+            .digest('hex'),
+        },
+      });
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { id: mockUnverifiedStudent.id },
         data: {
@@ -380,7 +388,10 @@ describe('AuthService', () => {
         expect.objectContaining({
           where: { id: mockUnverifiedStudent.id },
           data: expect.objectContaining({
-            emailVerificationToken: expect.any(String),
+            // Skrót w bazie, surowy token wyłącznie w mailu.
+            emailVerificationToken: createHash('sha256')
+              .update('test-token-hex')
+              .digest('hex'),
             emailVerificationExpiry: expect.any(Date),
           }),
         }),
@@ -645,6 +656,10 @@ describe('AuthService', () => {
       const result = await service.resetPassword('valid', 'NewPass1234!');
 
       expect(result).toEqual({ message: 'Password reset successful.' });
+      const { data } = mockPrisma.user.update.mock.calls[0][0] as {
+        data: object;
+      };
+      expect(data).toMatchObject({ failedLoginAttempts: 0, lockedUntil: null });
       expect(mockPrisma.$transaction).toHaveBeenCalled();
     });
 
@@ -753,6 +768,7 @@ describe('AuthService', () => {
         ...mockVerifiedStudent,
         failedLoginAttempts: 3,
       });
+      mockPrisma.user.update.mockResolvedValue({ failedLoginAttempts: 4 });
       (argon2.verify as jest.Mock).mockResolvedValue(false);
 
       await expect(
@@ -761,29 +777,33 @@ describe('AuthService', () => {
 
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { id: mockVerifiedStudent.id },
-        data: { failedLoginAttempts: 4 },
+        data: { failedLoginAttempts: { increment: 1 } },
+        select: { failedLoginAttempts: true },
       });
+      expect(mockPrisma.user.update).toHaveBeenCalledTimes(1);
     });
 
     it('blokuje konto po osiągnięciu progu', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({
         ...mockVerifiedStudent,
-        failedLoginAttempts: 9,
+        // Celowo nieaktualne: o blokadzie decyduje licznik zwrócony przez bazę,
+        // nie wartość odczytana przed próbą (wyścig równoległych logowań).
+        failedLoginAttempts: 0,
       });
+      mockPrisma.user.update.mockResolvedValue({ failedLoginAttempts: 10 });
       (argon2.verify as jest.Mock).mockResolvedValue(false);
 
       await expect(
         service.login({ email: 'jan@example.com', password: 'wrong' }),
       ).rejects.toThrow(UnauthorizedException);
 
-      const call = mockPrisma.user.update.mock.calls[0][0] as {
-        data: { failedLoginAttempts: number; lockedUntil: Date };
+      const call = mockPrisma.user.update.mock.calls[1][0] as {
+        data: { lockedUntil: Date };
       };
-      expect(call.data.failedLoginAttempts).toBe(10);
       expect(call.data.lockedUntil.getTime()).toBeGreaterThan(Date.now());
     });
 
-    it('odrzuca logowanie na zablokowanym koncie BEZ sprawdzania hasła', async () => {
+    it('odrzuca logowanie na zablokowanym koncie, sprawdzając hasz-atrapę zamiast hasła', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({
         ...mockVerifiedStudent,
         lockedUntil: new Date(Date.now() + 60_000),
@@ -796,7 +816,12 @@ describe('AuthService', () => {
 
       // Poprawne hasło na zablokowanym koncie też ma się odbić — inaczej
       // blokada nie hamowałaby zgadywania, tylko opóźniała sukces.
-      expect(argon2.verify).not.toHaveBeenCalled();
+      expect(argon2.verify).not.toHaveBeenCalledWith(
+        mockVerifiedStudent.passwordHash,
+        expect.anything(),
+      );
+      // Atrapa wyrównuje czas — szybka odmowa zdradzała istnienie konta.
+      expect(argon2.verify).toHaveBeenCalledTimes(1);
     });
 
     it('zeruje licznik po udanym logowaniu', async () => {

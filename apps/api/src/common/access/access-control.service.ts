@@ -243,6 +243,44 @@ export class AccessControlService {
     if (!visible.includes(studentId)) throw new ForbiddenException();
   }
 
+  /**
+   * Rzuca 403, jeśli któryś uczeń nie należy do tych zajęć. Prawo do zajęć nie
+   * wystarcza przy zapisie frekwencji: `studentId` pochodzi z body, a wpis
+   * zwraca e-mail ucznia i wysyła mu powiadomienie.
+   *
+   * Uczeń z istniejącym wpisem przechodzi, choć opuścił już grupę — inaczej nie
+   * dałoby się poprawić historycznej frekwencji.
+   */
+  async assertStudentsInClass(
+    classId: string,
+    studentIds: string[],
+  ): Promise<void> {
+    const cls = await this.prisma.class.findUnique({
+      where: { id: classId },
+      select: {
+        studentId: true,
+        attendances: { select: { studentId: true } },
+        group: {
+          select: {
+            students: {
+              where: { isActive: true },
+              select: { studentId: true },
+            },
+          },
+        },
+      },
+    });
+    if (!cls) throw new NotFoundException(`Class ${classId} not found`);
+
+    const allowed = new Set([
+      cls.studentId,
+      ...cls.attendances.map((a) => a.studentId),
+      ...(cls.group?.students ?? []).map((s) => s.studentId),
+    ]);
+    if (!studentIds.every((id) => allowed.has(id)))
+      throw new ForbiddenException();
+  }
+
   /** Zajęcia, które użytkownik ma prawo oglądać (dla filtrowania list). */
   async getAccessibleClassIds(user: RequestUser): Promise<string[]> {
     const where =

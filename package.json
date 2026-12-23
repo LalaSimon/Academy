@@ -21,6 +21,12 @@
     "turbo": "^2.5.4",
     "wait-on": "^8.0.3"
   },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    }
+  },
   "packageManager": "npm@10.8.2",
   "engines": {
     "node": ">=20"
