@@ -48,7 +48,7 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.2",
     "jsdom": "^26.1.0",
-    "msw": "^2.8.7",
+    "msw": "^3.0.12",
     "oxlint": "^1.69.0",
     "typescript": "~6.0.2",
     "vite": "^8.2.0",
