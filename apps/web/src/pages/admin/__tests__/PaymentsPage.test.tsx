@@ -172,7 +172,7 @@ describe('PaymentsPage', () => {
       // 10000 łącznie, 6000 zapłacone, 1500 zaległe → 2500 oczekujące
       h.state.stats = {
         total: 10, paid: 6, pending: 3, overdue: 1,
-        totalAmount: 10000, paidAmount: 6000, overdueAmount: 1500,
+        totalAmount: 10000, paidAmount: 6000, pendingAmount: 2500, overdueAmount: 1500,
       };
       render(<PaymentsPage />);
 

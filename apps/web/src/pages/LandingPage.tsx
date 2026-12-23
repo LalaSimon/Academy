@@ -1698,7 +1698,7 @@ function LandingFooter() {
 
 export default function LandingPage() {
   return (
-    <div className="bg-zinc-950 font-[Geist_Variable,sans-serif]">
+    <div className="bg-zinc-950">
       <LandingNav />
       <HeroSection />
       <StatsSection />

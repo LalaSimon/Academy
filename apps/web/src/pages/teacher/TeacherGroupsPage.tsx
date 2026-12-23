@@ -41,7 +41,7 @@ export function TeacherGroupsPage() {
           >
             <Link
               to={`/teacher/groups/${g.id}`}
-              className="block rounded-2xl border border-border bg-card p-4 hover:border-violet-500/40 transition-colors group"
+              className="block rounded-2xl border border-border bg-card p-4 hover:border-primary/40 transition-colors group"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -50,7 +50,7 @@ export function TeacherGroupsPage() {
                     {[g.language, g.level].filter(Boolean).join(' · ') || 'Bez poziomu'}
                   </p>
                 </div>
-                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-violet-500 transition-colors flex-shrink-0 mt-0.5" />
+                <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0 mt-0.5" />
               </div>
 
               <div className="flex items-center gap-4 mt-3 text-[12.5px] text-muted-foreground flex-wrap">

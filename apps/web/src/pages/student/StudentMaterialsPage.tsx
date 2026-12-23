@@ -16,11 +16,11 @@ const TYPE_ICONS: Record<MaterialType, React.ReactNode> = {
 };
 
 const TYPE_COLORS: Record<MaterialType, string> = {
-  PDF: 'bg-red-500/15 text-red-400 border border-red-500/20',
-  VIDEO: 'bg-violet-500/15 text-violet-400 border border-violet-500/20',
-  AUDIO: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  IMAGE: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
-  LINK: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
+  PDF: 'bg-destructive-subtle text-destructive border border-destructive/25',
+  VIDEO: 'bg-primary/15 text-primary border border-primary/20',
+  AUDIO: 'bg-warning-subtle text-warning border border-warning/25',
+  IMAGE: 'bg-success-subtle text-success border border-success/25',
+  LINK: 'bg-primary/10 text-primary border border-primary/25',
   OTHER: 'bg-muted/40 text-muted-foreground border border-border',
 };
 
@@ -92,7 +92,7 @@ function GroupMaterialsSection({ groupId, groupName }: { groupId: string; groupN
             </div>
             <button
               onClick={() => handleOpen(m)}
-              className="p-1.5 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
+              className="p-1.5 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-all opacity-0 group-hover:opacity-100"
               title="Otwórz / Pobierz"
             >
               <ExternalLink size={14} />

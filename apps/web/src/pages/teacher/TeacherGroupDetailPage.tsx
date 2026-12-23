@@ -118,8 +118,8 @@ export function TeacherGroupDetailPage() {
                 className="px-4 py-3 flex items-center gap-3"
               >
                 <div
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0 select-none"
-                  style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-primary-foreground text-xs font-bold flex-shrink-0 select-none"
+                  style={{ background: 'var(--primary)' }}
                 >
                   {gs.student.firstName?.[0]}
                   {gs.student.lastName?.[0]}

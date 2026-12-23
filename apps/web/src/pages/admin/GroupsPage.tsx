@@ -8,11 +8,11 @@ import { useGroups, useDeleteGroup, type Group } from '@/hooks/useGroups';
 import { GroupFormModal } from '@/components/groups/GroupFormModal';
 
 const LANGUAGE_COLORS: Record<string, string> = {
-  default: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
+  default: 'bg-primary/10 text-primary border border-primary/25',
 };
 
 const LEVEL_COLORS: Record<string, string> = {
-  default: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
+  default: 'bg-warning-subtle text-warning border border-warning/25',
 };
 
 function GroupCard({ group, onEdit, onDelete, onClick }: {
@@ -28,10 +28,10 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
   return (
     <div
       onClick={onClick}
-      className="relative bg-card rounded-2xl border border-border p-5 flex flex-col gap-4 cursor-pointer transition-all duration-200 group hover:border-violet-500/30"
-      style={{ '--hover-shadow': '0 0 24px rgba(139,92,246,0.08)' } as React.CSSProperties}
+      className="relative bg-card rounded-2xl border border-border p-5 flex flex-col gap-4 cursor-pointer transition-all duration-200 group hover:border-primary/30"
+      style={{ '--hover-shadow': '0 0 24px color-mix(in oklab, var(--primary) 8%, transparent)' } as React.CSSProperties}
       onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 0 24px rgba(139,92,246,0.08)';
+        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 0 24px color-mix(in oklab, var(--primary) 8%, transparent)';
       }}
       onMouseLeave={(e) => {
         (e.currentTarget as HTMLDivElement).style.boxShadow = '';
@@ -47,7 +47,7 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
         <span
           className={`text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
             group.isActive
-              ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20'
+              ? 'bg-success-subtle text-success border-success/25'
               : 'bg-muted/40 text-muted-foreground border-border'
           }`}
         >
@@ -81,7 +81,7 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
           </div>
           <span
             className={`text-[11px] font-medium ${
-              isFull ? 'text-red-400' : isNearFull ? 'text-amber-400' : 'text-muted-foreground'
+              isFull ? 'text-destructive' : isNearFull ? 'text-warning' : 'text-muted-foreground'
             }`}
           >
             {isFull ? 'Pełna' : isNearFull ? 'Prawie pełna' : `${group.maxStudents - group._count.students} miejsc`}
@@ -98,7 +98,7 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
                 ? 'linear-gradient(to right, #f87171, #ef4444)'
                 : isNearFull
                 ? 'linear-gradient(to right, #fbbf24, #f59e0b)'
-                : 'linear-gradient(to right, #8b5cf6, #6366f1)',
+                : 'var(--primary)',
             }}
           />
         </div>
@@ -109,7 +109,7 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg"
+          className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
           onClick={(e) => onEdit(e, group)}
         >
           <Pencil className="w-3.5 h-3.5" />
@@ -117,7 +117,7 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
         <Button
           variant="ghost"
           size="icon"
-          className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg"
+          className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg"
           onClick={(e) => onDelete(e, group.id)}
         >
           <Trash2 className="w-3.5 h-3.5" />
@@ -192,7 +192,7 @@ export function GroupsPage() {
           <Button
             onClick={handleCreate}
             className="h-9 rounded-xl px-4 gap-2 text-sm"
-            style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white' }}
+            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
           >
             <Plus className="w-3.5 h-3.5" />
             Dodaj grupę

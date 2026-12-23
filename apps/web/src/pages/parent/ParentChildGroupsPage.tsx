@@ -26,15 +26,15 @@ function GroupCard({ groupId }: { groupId: string }) {
           <h3 className="text-[15px] font-semibold text-foreground truncate">{group.name}</h3>
           {group.description && <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{group.description}</p>}
         </div>
-        <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 mt-1.5 ${group.isActive ? 'bg-emerald-400' : 'bg-muted-foreground'}`} />
+        <div className={`w-2.5 h-2.5 rounded-full flex-shrink-0 mt-1.5 ${group.isActive ? 'bg-success' : 'bg-muted-foreground'}`} />
       </div>
 
       <div className="flex flex-wrap gap-2">
         {group.language && (
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-400 border border-violet-500/20 font-medium">{group.language}</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary/15 text-primary border border-primary/20 font-medium">{group.language}</span>
         )}
         {group.level && (
-          <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/20 font-medium">{group.level}</span>
+          <span className="text-[11px] px-2 py-0.5 rounded-full bg-warning-subtle text-warning border border-warning/25 font-medium">{group.level}</span>
         )}
       </div>
 
@@ -62,7 +62,7 @@ function GroupCard({ groupId }: { groupId: string }) {
         <div className="h-1.5 rounded-full bg-muted/40 overflow-hidden">
           <div
             className="h-full rounded-full"
-            style={{ width: `${Math.min(100, (group._count.students / group.maxStudents) * 100)}%`, background: 'linear-gradient(to right, #8b5cf6, #6366f1)' }}
+            style={{ width: `${Math.min(100, (group._count.students / group.maxStudents) * 100)}%`, background: 'var(--primary)' }}
           />
         </div>
       </div>

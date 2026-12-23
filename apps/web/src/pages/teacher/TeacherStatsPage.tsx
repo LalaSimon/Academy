@@ -27,10 +27,10 @@ export function TeacherStatsPage() {
   const { data, isLoading } = useTeacherStats(user?.id ?? '', { from });
 
   const cards = [
-    { label: 'Godziny', value: data ? `${data.overall.hours.toFixed(1)} h` : '—', icon: Clock, tone: 'text-violet-500' },
-    { label: 'Zakończone', value: data?.overall.completed ?? '—', icon: CheckCircle2, tone: 'text-emerald-500' },
-    { label: 'Zaplanowane', value: data?.overall.scheduled ?? '—', icon: CalendarDays, tone: 'text-sky-500' },
-    { label: 'Odwołane', value: data?.overall.cancelled ?? '—', icon: XCircle, tone: 'text-red-500' },
+    { label: 'Godziny', value: data ? `${data.overall.hours.toFixed(1)} h` : '—', icon: Clock, tone: 'text-primary' },
+    { label: 'Zakończone', value: data?.overall.completed ?? '—', icon: CheckCircle2, tone: 'text-success' },
+    { label: 'Zaplanowane', value: data?.overall.scheduled ?? '—', icon: CalendarDays, tone: 'text-primary' },
+    { label: 'Odwołane', value: data?.overall.cancelled ?? '—', icon: XCircle, tone: 'text-destructive' },
   ];
 
   return (

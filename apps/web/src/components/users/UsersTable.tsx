@@ -16,17 +16,17 @@ const ROLE_LABELS: Record<User['role'], string> = {
 };
 
 const ROLE_COLORS: Record<User['role'], string> = {
-  ADMIN: 'bg-red-500/15 text-red-400 border border-red-500/20',
-  TEACHER: 'bg-violet-500/15 text-violet-400 border border-violet-500/20',
-  STUDENT: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  PARENT: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
+  ADMIN: 'bg-destructive-subtle text-destructive border border-destructive/25',
+  TEACHER: 'bg-primary/15 text-primary border border-primary/20',
+  STUDENT: 'bg-primary/10 text-primary border border-primary/25',
+  PARENT: 'bg-success-subtle text-success border border-success/25',
 };
 
 const AVATAR_COLORS: Record<User['role'], string> = {
-  ADMIN: 'bg-red-500/20 text-red-400',
-  TEACHER: 'bg-violet-500/20 text-violet-400',
-  STUDENT: 'bg-blue-500/20 text-blue-400',
-  PARENT: 'bg-emerald-500/20 text-emerald-400',
+  ADMIN: 'bg-destructive-subtle text-destructive',
+  TEACHER: 'bg-primary/20 text-primary',
+  STUDENT: 'bg-primary/10 text-primary',
+  PARENT: 'bg-success-subtle text-success',
 };
 
 function initials(user: User) {
@@ -113,7 +113,7 @@ export function UsersTable({ roleFilter, title }: Props) {
               onClick={() => { setMinorOnly((v) => !v); setPage(1); }}
               className={`h-9 rounded-xl px-3.5 gap-2 text-sm border transition-colors ${
                 minorOnly
-                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
+                  ? 'bg-warning-subtle text-warning border-warning/25 hover:bg-warning-subtle'
                   : 'text-muted-foreground border-border hover:bg-muted/30'
               }`}
               title="Pokaż tylko uczniów niepełnoletnich"
@@ -131,7 +131,7 @@ export function UsersTable({ roleFilter, title }: Props) {
           <Button
             onClick={handleCreate}
             className="h-9 rounded-xl px-4 gap-2 text-sm"
-            style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white' }}
+            style={{ background: 'var(--primary)', color: 'var(--primary-foreground)' }}
           >
             <UserPlus className="w-3.5 h-3.5" />
             Dodaj
@@ -210,7 +210,7 @@ export function UsersTable({ roleFilter, title }: Props) {
                   <span
                     className={`text-xs font-medium px-2.5 py-1 rounded-full border ${
                       user.isActive
-                        ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20'
+                        ? 'bg-success-subtle text-success border-success/25'
                         : 'bg-muted/50 text-muted-foreground border-border'
                     }`}
                   >
@@ -222,11 +222,11 @@ export function UsersTable({ roleFilter, title }: Props) {
                     {!user.isMinor ? (
                       <span className="text-xs text-muted-foreground/60">Pełnoletni</span>
                     ) : user.asStudent?.[0]?.parent ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-400 border border-emerald-500/20">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-success-subtle text-success border border-success/25">
                         {user.asStudent[0].parent.firstName} {user.asStudent[0].parent.lastName}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/12 text-amber-400 border border-amber-500/20">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-warning-subtle text-warning border border-warning/25">
                         <UserX className="w-3 h-3" />
                         Brak rodzica
                       </span>
@@ -240,7 +240,7 @@ export function UsersTable({ roleFilter, title }: Props) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg"
+                          className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
                           title="Profil ucznia"
                         >
                           <BarChart2 className="w-3.5 h-3.5" />
@@ -252,7 +252,7 @@ export function UsersTable({ roleFilter, title }: Props) {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg"
+                          className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
                           title="Statystyki nauczyciela"
                         >
                           <BarChart2 className="w-3.5 h-3.5" />
@@ -262,7 +262,7 @@ export function UsersTable({ roleFilter, title }: Props) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg"
+                      className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
                       onClick={() => handleEdit(user)}
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -270,7 +270,7 @@ export function UsersTable({ roleFilter, title }: Props) {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg"
+                      className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg"
                       onClick={() => handleDelete(user.id)}
                     >
                       <Trash2 className="w-3.5 h-3.5" />

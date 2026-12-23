@@ -63,21 +63,21 @@ export function TeacherDashboardPage() {
       {/* Skrót statystyk z ostatnich 30 dni */}
       <div className="grid grid-cols-3 gap-3">
         <div className="rounded-2xl border border-border bg-card p-4">
-          <Clock className="w-4 h-4 text-violet-500" />
+          <Clock className="w-4 h-4 text-primary" />
           <p className="text-2xl font-semibold text-foreground mt-2 tabular-nums">
             {stats ? `${stats.overall.hours.toFixed(1)} h` : '—'}
           </p>
           <p className="text-[12.5px] text-muted-foreground mt-0.5">Godziny (30 dni)</p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+          <CheckCircle2 className="w-4 h-4 text-success" />
           <p className="text-2xl font-semibold text-foreground mt-2 tabular-nums">
             {stats?.overall.completed ?? '—'}
           </p>
           <p className="text-[12.5px] text-muted-foreground mt-0.5">Zakończone (30 dni)</p>
         </div>
         <div className="rounded-2xl border border-border bg-card p-4">
-          <Calendar className="w-4 h-4 text-sky-500" />
+          <Calendar className="w-4 h-4 text-primary" />
           <p className="text-2xl font-semibold text-foreground mt-2 tabular-nums">
             {stats?.overall.scheduled ?? '—'}
           </p>
@@ -98,7 +98,7 @@ export function TeacherDashboardPage() {
           <h2 className="text-[14px] font-medium text-foreground">Najbliższe zajęcia</h2>
           <Link
             to="/teacher/classes"
-            className="flex items-center gap-1 text-[12.5px] text-violet-600 dark:text-violet-300 hover:underline"
+            className="flex items-center gap-1 text-[12.5px] text-primary hover:underline"
           >
             Wszystkie
             <ArrowRight className="w-3.5 h-3.5" />

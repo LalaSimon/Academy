@@ -839,13 +839,29 @@ Pytania, na które trzeba odpowiedzieć świadomie — nie mają jednej poprawne
 - [x] Ochrona `main` + secret scanning + Dependabot (Faza 0)
 ---
 
+## Faza 7 — Redesign
+
+Kierunek „Plan lekcji”: plan dnia na osi czasu, sprawy do załatwienia pod nim, szczegóły
+zajęć w panelu bocznym. Zasady: kolory tylko z tokenów w `apps/web/src/index.css`, akcent
+wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradientów i animacji wejścia.
+
+- [x] **7.1 Fundament i ekran „Dziś”** — tokeny (jasny domyślny, ciemny do wyboru), Instrument Sans,
+  wspólna powłoka `AppShell` z menu na telefonie, `/admin` jako pulpit dnia, `ClassPanel` z obecnością.
+  Przy okazji naprawione: samo otwarcie listy obecności zapisywało całą grupę jako nieobecną,
+  a zajęć 1:1 nie dało się zaznaczyć.
+- [ ] **7.2 Pozostałe ekrany admina** — listy jako tabele, zajęcia od dziś, połączenie Zajęć i Frekwencji
+- [ ] **7.3 Panele nauczyciela, ucznia i rodzica**
+- [ ] **7.4 Logowanie i strona główna** — bez zmyślonych opinii i liczb
+
+---
+
 ## Stan testów (2026-12-23)
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (20 suite'ów) | 254 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — jednostkowe (20 suite'ów) | 255 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (6 spec) | 50 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
-| Web — jednostkowe (9 plików, Vitest) | 87 | `cd apps/web && npm test` | ✅ | ✅ |
-| E2E — Playwright (6 spec) | 51 | `npx playwright test` | ❌ (Docker) | ✅ |
+| Web — jednostkowe (11 plików, Vitest) | 97 | `cd apps/web && npm test` | ✅ | ✅ |
+| E2E — Playwright (7 spec) | 53 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 442 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 455 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

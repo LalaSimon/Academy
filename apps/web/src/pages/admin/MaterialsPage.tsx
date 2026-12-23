@@ -37,11 +37,11 @@ const TYPE_ICONS: Record<MaterialType, React.ReactNode> = {
 };
 
 const TYPE_COLORS: Record<MaterialType, string> = {
-  PDF: 'bg-red-500/15 text-red-400 border border-red-500/20',
-  VIDEO: 'bg-violet-500/15 text-violet-400 border border-violet-500/20',
-  AUDIO: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  IMAGE: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
-  LINK: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
+  PDF: 'bg-destructive-subtle text-destructive border border-destructive/25',
+  VIDEO: 'bg-primary/15 text-primary border border-primary/20',
+  AUDIO: 'bg-warning-subtle text-warning border border-warning/25',
+  IMAGE: 'bg-success-subtle text-success border border-success/25',
+  LINK: 'bg-primary/10 text-primary border border-primary/25',
   OTHER: 'bg-muted/40 text-muted-foreground border border-border',
 };
 
@@ -73,7 +73,7 @@ function LinkModal({ onClose }: { onClose: () => void }) {
               value={title}
               onChange={e => setTitle(e.target.value)}
               required
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </div>
           <div>
@@ -84,7 +84,7 @@ function LinkModal({ onClose }: { onClose: () => void }) {
               onChange={e => setUrl(e.target.value)}
               required
               placeholder="https://"
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </div>
           <div>
@@ -93,7 +93,7 @@ function LinkModal({ onClose }: { onClose: () => void }) {
               value={description}
               onChange={e => setDescription(e.target.value)}
               rows={2}
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/40 resize-none"
+              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 resize-none"
             />
           </div>
           <div className="flex justify-end gap-3 pt-2">
@@ -103,8 +103,8 @@ function LinkModal({ onClose }: { onClose: () => void }) {
             <button
               type="submit"
               disabled={createLink.isPending}
-              className="px-4 py-2 text-sm text-white rounded-xl disabled:opacity-50 transition-opacity"
-              style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+              className="px-4 py-2 text-sm text-primary-foreground rounded-xl disabled:opacity-50 transition-opacity"
+              style={{ background: 'var(--primary)' }}
             >
               {createLink.isPending ? 'Dodawanie...' : 'Dodaj'}
             </button>
@@ -189,8 +189,8 @@ export default function MaterialsPage() {
           </button>
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="flex items-center gap-2 px-4 py-2 text-sm text-white rounded-xl transition-opacity hover:opacity-90"
-            style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-primary-foreground rounded-xl transition-opacity hover:opacity-90"
+            style={{ background: 'var(--primary)' }}
           >
             <Plus size={14} /> Wgraj plik
           </button>
@@ -211,18 +211,18 @@ export default function MaterialsPage() {
         onDrop={handleDrop}
         className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all ${
           dragOver
-            ? 'border-violet-500/60 bg-violet-500/5'
-            : 'border-border hover:border-violet-500/30 hover:bg-accent/30'
+            ? 'border-primary/60 bg-primary/5'
+            : 'border-border hover:border-primary/30 hover:bg-accent/30'
         }`}
       >
         {uploading ? (
-          <p className="text-sm text-violet-400 font-medium">Wgrywanie...</p>
+          <p className="text-sm text-primary font-medium">Wgrywanie...</p>
         ) : (
           <>
             <Upload size={28} className="mx-auto text-muted-foreground/40 mb-2" />
             <p className="text-sm text-muted-foreground">
               Przeciagnij pliki tutaj lub{' '}
-              <button onClick={() => fileInputRef.current?.click()} className="text-violet-400 hover:text-violet-300 underline underline-offset-2">
+              <button onClick={() => fileInputRef.current?.click()} className="text-primary hover:text-primary/80 underline underline-offset-2">
                 wybierz z dysku
               </button>
             </p>
@@ -239,13 +239,13 @@ export default function MaterialsPage() {
             value={search}
             onChange={e => { setSearch(e.target.value); setPage(1); }}
             placeholder="Szukaj materialow..."
-            className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+            className="w-full pl-9 pr-3 py-2 bg-card border border-border rounded-xl text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
           />
         </div>
         <select
           value={typeFilter}
           onChange={e => { setTypeFilter(e.target.value as MaterialType | ''); setPage(1); }}
-          className="bg-card border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/40"
+          className="bg-card border border-border rounded-xl px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
           <option value="">Wszystkie typy</option>
           {Object.entries(TYPE_LABELS).map(([k, v]) => (
@@ -284,14 +284,14 @@ export default function MaterialsPage() {
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     onClick={() => handleDownload(m.id, m.url, m.fileKey, m.title)}
-                    className="p-1.5 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg transition-all"
+                    className="p-1.5 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-all"
                     title="Otworz"
                   >
                     <ExternalLink size={14} />
                   </button>
                   <button
                     onClick={() => handleDelete(m.id)}
-                    className="p-1.5 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-all"
+                    className="p-1.5 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg transition-all"
                     title="Usun"
                   >
                     <Trash2 size={14} />

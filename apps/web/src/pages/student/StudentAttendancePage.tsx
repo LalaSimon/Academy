@@ -10,10 +10,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  PRESENT: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
-  ABSENT: 'bg-red-500/15 text-red-400 border border-red-500/20',
-  LATE: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  EXCUSED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
+  PRESENT: 'bg-success-subtle text-success border border-success/25',
+  ABSENT: 'bg-destructive-subtle text-destructive border border-destructive/25',
+  LATE: 'bg-warning-subtle text-warning border border-warning/25',
+  EXCUSED: 'bg-primary/10 text-primary border border-primary/25',
 };
 
 type Preset = '30d' | '90d' | '6m' | 'all';
@@ -87,9 +87,9 @@ export default function StudentAttendancePage() {
       ) : stats ? (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <StatCard label="Łącznie zajęć" value={stats.overall.total} color="text-foreground" />
-          <StatCard label="Obecny" value={stats.overall.present} color="text-emerald-400" />
-          <StatCard label="Nieobecny" value={stats.overall.absent} color="text-red-400" />
-          <StatCard label="Spóźniony" value={stats.overall.late} color="text-amber-400" />
+          <StatCard label="Obecny" value={stats.overall.present} color="text-success" />
+          <StatCard label="Nieobecny" value={stats.overall.absent} color="text-destructive" />
+          <StatCard label="Spóźniony" value={stats.overall.late} color="text-warning" />
         </div>
       ) : null}
 

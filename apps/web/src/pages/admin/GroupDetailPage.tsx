@@ -117,7 +117,7 @@ export function GroupDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center min-h-64">
-        <div className="w-8 h-8 border-4 border-violet-300 border-t-violet-600 rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
       </div>
     );
   }
@@ -138,25 +138,25 @@ export function GroupDetailPage() {
         </Button>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-gray-900">{group.name}</h1>
+            <h1 className="text-2xl font-bold text-foreground">{group.name}</h1>
             <Badge
               variant={group.isActive ? "default" : "secondary"}
               className={
                 group.isActive
-                  ? "bg-green-100 text-green-700 hover:bg-green-100"
+                  ? "bg-success-subtle text-success hover:bg-success-subtle"
                   : ""
               }
             >
               {group.isActive ? "Aktywna" : "Nieaktywna"}
             </Badge>
           </div>
-          <p className="text-gray-500 text-sm mt-0.5">
+          <p className="text-muted-foreground text-sm mt-0.5">
             Nauczyciel: {group.teacher.firstName} {group.teacher.lastName}
           </p>
         </div>
         <Button
           variant="ghost"
-          className="gap-2 text-gray-500"
+          className="gap-2 text-muted-foreground"
           onClick={() => setEditModalOpen(true)}
         >
           <Pencil className="w-4 h-4" />
@@ -171,24 +171,24 @@ export function GroupDetailPage() {
             label: "Język",
             value: group.language ?? "—",
             icon: BookOpen,
-            color: "bg-blue-50 text-blue-600",
+            color: "bg-primary/10 text-primary",
           },
           {
             label: "Poziom",
             value: group.level ?? "—",
             icon: BookOpen,
-            color: "bg-amber-50 text-amber-600",
+            color: "bg-warning-subtle text-warning",
           },
           {
             label: "Uczniowie",
             value: `${group._count.students} / ${group.maxStudents}`,
             icon: Users,
-            color: "bg-violet-50 text-violet-600",
+            color: "bg-primary/10 text-primary",
           },
         ].map(({ label, value, icon: Icon, color }) => (
           <div
             key={label}
-            className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-3"
+            className="bg-card rounded-2xl border border-border shadow-sm p-4 flex items-center gap-3"
           >
             <div
               className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}
@@ -196,20 +196,20 @@ export function GroupDetailPage() {
               <Icon className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-gray-400">{label}</p>
-              <p className="font-semibold text-gray-800">{value}</p>
+              <p className="text-xs text-muted-foreground">{label}</p>
+              <p className="font-semibold text-foreground">{value}</p>
             </div>
           </div>
         ))}
       </div>
 
       {/* Students table */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h2 className="font-semibold text-gray-800">Uczniowie w grupie</h2>
+      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+          <h2 className="font-semibold text-foreground">Uczniowie w grupie</h2>
           <Button
             onClick={() => setAddModalOpen(true)}
-            className="bg-violet-500 hover:bg-violet-600 text-white rounded-xl h-9 gap-1.5"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-9 gap-1.5"
           >
             <UserPlus className="w-4 h-4" />
             Dodaj ucznia
@@ -218,14 +218,14 @@ export function GroupDetailPage() {
 
         <Table>
           <TableHeader>
-            <TableRow className="bg-gray-50/70 border-b border-gray-100 hover:bg-gray-50/70">
-              <TableHead className="py-4 pl-6 pr-3 text-xs font-semibold uppercase tracking-wide text-gray-400 w-[40%]">
+            <TableRow className="bg-muted border-b border-border hover:bg-muted">
+              <TableHead className="py-4 pl-6 pr-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground w-[40%]">
                 Uczeń
               </TableHead>
-              <TableHead className="py-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              <TableHead className="py-4 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Email
               </TableHead>
-              <TableHead className="py-4 px-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
+              <TableHead className="py-4 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Dołączył/a
               </TableHead>
               <TableHead className="py-4 pl-3 pr-6 w-16" />
@@ -236,7 +236,7 @@ export function GroupDetailPage() {
               <TableRow>
                 <TableCell
                   colSpan={4}
-                  className="py-16 text-center text-gray-400"
+                  className="py-16 text-center text-muted-foreground"
                 >
                   Brak uczniów w tej grupie
                 </TableCell>
@@ -248,22 +248,22 @@ export function GroupDetailPage() {
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.03 }}
-                className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors"
+                className="border-b border-border hover:bg-muted transition-colors"
               >
                 <TableCell className="py-4 pl-6 pr-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-sm font-semibold shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold shrink-0">
                       {`${gs.student.firstName?.[0] ?? ""}${gs.student.lastName?.[0] ?? ""}`.toUpperCase()}
                     </div>
-                    <p className="font-medium text-gray-900">
+                    <p className="font-medium text-foreground">
                       {gs.student.firstName} {gs.student.lastName}
                     </p>
                   </div>
                 </TableCell>
-                <TableCell className="py-4 px-3 text-sm text-gray-500">
+                <TableCell className="py-4 px-3 text-sm text-muted-foreground">
                   {gs.student.email}
                 </TableCell>
-                <TableCell className="py-4 px-3 text-sm text-gray-400">
+                <TableCell className="py-4 px-3 text-sm text-muted-foreground">
                   {new Date(gs.joinedAt).toLocaleDateString("pl-PL")}
                 </TableCell>
                 <TableCell className="py-4 pl-3 pr-6">
@@ -271,7 +271,7 @@ export function GroupDetailPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8 text-gray-400 hover:text-red-500 rounded-lg"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive rounded-lg"
                       onClick={() =>
                         removeStudent.mutate({
                           groupId: id!,
@@ -326,10 +326,10 @@ export function GroupDetailPage() {
               .map((cls) => {
                 const dt = new Date(cls.scheduledAt);
                 const STATUS_COLORS: Record<string, string> = {
-                  SCHEDULED: "bg-blue-500/15 text-blue-400",
-                  ONGOING: "bg-emerald-500/15 text-emerald-400",
+                  SCHEDULED: "bg-primary/10 text-primary",
+                  ONGOING: "bg-success-subtle text-success",
                   COMPLETED: "bg-muted/40 text-muted-foreground",
-                  CANCELLED: "bg-red-500/15 text-red-400",
+                  CANCELLED: "bg-destructive-subtle text-destructive",
                 };
                 const STATUS_LABELS: Record<string, string> = {
                   SCHEDULED: "Zaplanowane",
@@ -398,7 +398,7 @@ export function GroupDetailPage() {
                 setGenerateResult(null);
                 setGenerateModalOpen(true);
               }}
-              className="gap-1.5 text-violet-600 hover:text-violet-700"
+              className="gap-1.5 text-primary hover:text-primary/80"
             >
               <Zap className="w-3.5 h-3.5" />
               Generuj zajęcia
@@ -437,7 +437,7 @@ export function GroupDetailPage() {
                   className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted/30"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-violet-500/15 text-violet-500 dark:text-violet-400 flex items-center justify-center text-xs font-bold">
+                    <div className="w-8 h-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center text-xs font-bold">
                       {DAY_LABELS[s.dayOfWeek].slice(0, 2).toUpperCase()}
                     </div>
                     <div>
@@ -455,7 +455,7 @@ export function GroupDetailPage() {
                     onClick={() =>
                       removeSchedule.mutate({ groupId: id!, scheduleId: s.id })
                     }
-                    className="text-muted-foreground/40 hover:text-red-500 transition-colors p-1"
+                    className="text-muted-foreground/40 hover:text-destructive transition-colors p-1"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -467,12 +467,12 @@ export function GroupDetailPage() {
       </div>
 
       {/* Materials section */}
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-gray-100">
+      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-border">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-gray-400" />
-            <h2 className="font-semibold text-gray-800">Materiały grupy</h2>
-            <span className="text-xs text-gray-400 bg-gray-100 rounded-full px-2 py-0.5">
+            <BookOpen className="w-4 h-4 text-muted-foreground" />
+            <h2 className="font-semibold text-foreground">Materiały grupy</h2>
+            <span className="text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">
               {groupMaterials.length}
             </span>
           </div>
@@ -511,7 +511,7 @@ export function GroupDetailPage() {
             />
             <div className="max-h-72 overflow-y-auto space-y-1">
               {availableStudents.length === 0 && (
-                <p className="text-center text-sm text-gray-400 py-6">
+                <p className="text-center text-sm text-muted-foreground py-6">
                   {studentSearch
                     ? "Brak wyników"
                     : "Wszyscy uczniowie są już w grupie"}
@@ -525,15 +525,15 @@ export function GroupDetailPage() {
                     setAddModalOpen(false);
                     setStudentSearch("");
                   }}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-violet-50 transition-colors text-left group"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-primary/10 transition-colors text-left group"
                 >
                   <div>
-                    <p className="font-medium text-gray-800 text-sm">
+                    <p className="font-medium text-foreground text-sm">
                       {s.firstName} {s.lastName}
                     </p>
-                    <p className="text-xs text-gray-400">{s.email}</p>
+                    <p className="text-xs text-muted-foreground">{s.email}</p>
                   </div>
-                  <UserPlus className="w-4 h-4 text-gray-300 group-hover:text-violet-500 transition-colors" />
+                  <UserPlus className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                 </button>
               ))}
             </div>
@@ -636,7 +636,7 @@ export function GroupDetailPage() {
                 Anuluj
               </Button>
               <Button
-                className="flex-1 bg-violet-500 hover:bg-violet-600 text-white"
+                className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
                 disabled={!newSlot.pricePerClass || addSchedule.isPending}
                 onClick={() => {
                   addSchedule.mutate(
@@ -664,17 +664,17 @@ export function GroupDetailPage() {
           <div className="space-y-4 mt-2">
             {generateResult ? (
               <div className="text-center py-4 space-y-2">
-                <div className="w-12 h-12 rounded-full bg-green-100 text-green-600 flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-full bg-success-subtle text-success flex items-center justify-center mx-auto">
                   <Zap className="w-6 h-6" />
                 </div>
-                <p className="font-medium text-gray-800">
+                <p className="font-medium text-foreground">
                   Wygenerowano {generateResult.created} zajęć
                 </p>
-                <p className="text-sm text-gray-400">
+                <p className="text-sm text-muted-foreground">
                   Istniejące zajęcia zostały pominięte
                 </p>
                 <Button
-                  className="w-full bg-violet-500 hover:bg-violet-600 text-white"
+                  className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
                   onClick={() => setGenerateModalOpen(false)}
                 >
                   Zamknij
@@ -682,7 +682,7 @@ export function GroupDetailPage() {
               </div>
             ) : (
               <>
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Generuje zajęcia dla <strong>{group.name}</strong> na
                   podstawie harmonogramu. Istniejące zajęcia są pomijane
                   (idempotentne).
@@ -735,7 +735,7 @@ export function GroupDetailPage() {
                     Anuluj
                   </Button>
                   <Button
-                    className="flex-1 bg-violet-500 hover:bg-violet-600 text-white"
+                    className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
                     disabled={
                       generateClasses.isPending || !group.schedules.length
                     }

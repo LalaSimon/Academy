@@ -6,9 +6,9 @@ import { useClasses, type Class } from '@/hooks/useClasses';
 import { AttendanceModal } from '@/components/attendance/AttendanceModal';
 
 const STATUS_STYLES: Record<string, string> = {
-  SCHEDULED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  ONGOING: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  COMPLETED: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
+  SCHEDULED: 'bg-primary/10 text-primary border border-primary/25',
+  ONGOING: 'bg-warning-subtle text-warning border border-warning/25',
+  COMPLETED: 'bg-success-subtle text-success border border-success/25',
   CANCELLED: 'bg-muted/40 text-muted-foreground border border-border',
 };
 
@@ -65,14 +65,14 @@ export function AttendancePage() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.018, duration: 0.2 }}
-            className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-violet-500/25 transition-colors"
+            className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-primary/25 transition-colors"
           >
             <div className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
-              style={{ background: 'rgba(139,92,246,0.1)' }}>
-              <span className="text-xs font-bold text-violet-400 leading-none">
+              style={{ background: 'color-mix(in oklab, var(--primary) 10%, transparent)' }}>
+              <span className="text-xs font-bold text-primary leading-none">
                 {new Date(cls.scheduledAt).toLocaleDateString('pl-PL', { day: '2-digit' })}
               </span>
-              <span className="text-[10px] text-violet-500/70 mt-0.5">
+              <span className="text-[10px] text-primary/70 mt-0.5">
                 {new Date(cls.scheduledAt).toLocaleDateString('pl-PL', { month: 'short' })}
               </span>
             </div>
@@ -95,7 +95,7 @@ export function AttendancePage() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 gap-1.5 text-xs text-violet-400 hover:text-violet-300 hover:bg-violet-500/10 rounded-lg px-3"
+                className="h-8 gap-1.5 text-xs text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg px-3"
                 onClick={() => setAttendanceClass(cls)}
               >
                 <Users className="w-3.5 h-3.5" />

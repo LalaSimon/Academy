@@ -16,10 +16,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  SCHEDULED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  ONGOING: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
+  SCHEDULED: 'bg-primary/10 text-primary border border-primary/25',
+  ONGOING: 'bg-success-subtle text-success border border-success/25',
   COMPLETED: 'bg-muted/40 text-muted-foreground border border-border',
-  CANCELLED: 'bg-red-500/15 text-red-400 border border-red-500/20',
+  CANCELLED: 'bg-destructive-subtle text-destructive border border-destructive/25',
 };
 
 function AttendanceRing({ rate }: { rate: number }) {
@@ -89,7 +89,7 @@ export default function StudentDashboardPage() {
       <motion.section variants={item}>
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-foreground">Nadchodzące zajęcia</h2>
-          <Link to="/student/classes" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+          <Link to="/student/classes" className="text-xs text-primary hover:text-primary/80 transition-colors">
             Zobacz wszystkie →
           </Link>
         </div>
@@ -128,7 +128,7 @@ export default function StudentDashboardPage() {
                         href={cls.meetLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1.5 rounded-lg text-violet-400 hover:bg-violet-500/10 transition-all"
+                        className="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-all"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -146,7 +146,7 @@ export default function StudentDashboardPage() {
         <motion.section variants={item}>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-foreground">Frekwencja</h2>
-            <Link to="/student/attendance" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+            <Link to="/student/attendance" className="text-xs text-primary hover:text-primary/80 transition-colors">
               Szczegóły →
             </Link>
           </div>
@@ -171,17 +171,17 @@ export default function StudentDashboardPage() {
                 </div>
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-success flex-shrink-0" />
                     <span className="text-muted-foreground">Obecny:</span>
                     <span className="font-medium text-foreground">{stats.overall.present}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-warning flex-shrink-0" />
                     <span className="text-muted-foreground">Spóźniony:</span>
                     <span className="font-medium text-foreground">{stats.overall.late}</span>
                   </div>
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />
+                    <span className="w-2 h-2 rounded-full bg-destructive flex-shrink-0" />
                     <span className="text-muted-foreground">Nieobecny:</span>
                     <span className="font-medium text-foreground">{stats.overall.absent}</span>
                   </div>
@@ -199,15 +199,15 @@ export default function StudentDashboardPage() {
           <motion.section variants={item}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-foreground">Płatności</h2>
-              <Link to="/student/payments" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+              <Link to="/student/payments" className="text-xs text-primary hover:text-primary/80 transition-colors">
                 Zapłać →
               </Link>
             </div>
             <div className="bg-card rounded-2xl border border-border p-5">
               {pendingCount === 0 ? (
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-emerald-500/15">
-                    <CreditCard className="w-4 h-4 text-emerald-400" />
+                  <div className="p-2.5 rounded-xl bg-success-subtle">
+                    <CreditCard className="w-4 h-4 text-success" />
                   </div>
                   <div>
                     <p className="text-sm font-medium text-foreground">Brak zaległości</p>
@@ -216,8 +216,8 @@ export default function StudentDashboardPage() {
                 </div>
               ) : (
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-amber-500/15">
-                    <AlertCircle className="w-4 h-4 text-amber-400" />
+                  <div className="p-2.5 rounded-xl bg-warning-subtle">
+                    <AlertCircle className="w-4 h-4 text-warning" />
                   </div>
                   <div>
                     <p className="text-sm font-medium text-foreground">
@@ -227,8 +227,8 @@ export default function StudentDashboardPage() {
                   </div>
                   <Link
                     to="/student/payments"
-                    className="ml-auto px-3 py-1.5 text-xs text-white rounded-xl"
-                    style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+                    className="ml-auto px-3 py-1.5 text-xs text-primary-foreground rounded-xl"
+                    style={{ background: 'var(--primary)' }}
                   >
                     Zapłać
                   </Link>
@@ -244,7 +244,7 @@ export default function StudentDashboardPage() {
         <motion.section variants={item}>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-foreground">Moje grupy</h2>
-            <Link to="/student/groups" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+            <Link to="/student/groups" className="text-xs text-primary hover:text-primary/80 transition-colors">
               Zobacz wszystkie →
             </Link>
           </div>
@@ -254,7 +254,7 @@ export default function StudentDashboardPage() {
                 key={sg.group.id}
                 className="flex items-center gap-2 px-3 py-2 bg-card border border-border rounded-xl text-sm"
               >
-                <Calendar className="w-3.5 h-3.5 text-violet-400 flex-shrink-0" />
+                <Calendar className="w-3.5 h-3.5 text-primary flex-shrink-0" />
                 <span className="text-foreground font-medium">{sg.group.name}</span>
                 {sg.group.language && (
                   <span className="text-[11px] text-muted-foreground">{sg.group.language}</span>

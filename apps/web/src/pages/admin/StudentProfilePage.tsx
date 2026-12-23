@@ -55,14 +55,14 @@ function StatCard({
 function RateBar({ rate }: { rate: number }) {
   return (
     <div className="flex items-center gap-2">
-      <div className="flex-1 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+      <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all ${rate >= 80 ? "bg-green-500" : rate >= 60 ? "bg-amber-400" : "bg-red-400"}`}
+          className={`h-full rounded-full transition-all ${rate >= 80 ? "bg-success" : rate >= 60 ? "bg-warning" : "bg-destructive"}`}
           style={{ width: `${rate}%` }}
         />
       </div>
       <span
-        className={`text-sm font-semibold w-10 text-right ${rate >= 80 ? "text-green-600" : rate >= 60 ? "text-amber-500" : "text-red-500"}`}
+        className={`text-sm font-semibold w-10 text-right ${rate >= 80 ? "text-success" : rate >= 60 ? "text-warning" : "text-destructive"}`}
       >
         {rate}%
       </span>
@@ -105,11 +105,11 @@ const STATUS_LABEL: Record<Payment["status"], string> = {
 };
 
 const STATUS_STYLE: Record<Payment["status"], string> = {
-  PENDING: "bg-amber-100 text-amber-700",
-  PAID: "bg-green-100 text-green-700",
-  OVERDUE: "bg-red-100 text-red-700",
-  REFUNDED: "bg-blue-100 text-blue-700",
-  CANCELLED: "bg-gray-100 text-gray-500",
+  PENDING: "bg-warning-subtle text-warning",
+  PAID: "bg-success-subtle text-success",
+  OVERDUE: "bg-destructive-subtle text-destructive",
+  REFUNDED: "bg-primary/10 text-primary",
+  CANCELLED: "bg-muted text-muted-foreground",
 };
 
 const NEXT_STATUS: Partial<Record<Payment["status"], Payment["status"]>> = {
@@ -145,29 +145,29 @@ function ParentSection({
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.05 }}
     >
-      <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+      <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
         <Users className="w-3.5 h-3.5" /> Rodzic / Opiekun
       </h2>
-      <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
+      <div className="bg-card rounded-2xl border border-border shadow-sm p-5">
         {linkedParent ? (
           <div className="flex items-center gap-4">
-            <div className="w-11 h-11 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0">
-              <span className="text-sm font-bold text-emerald-600">
+            <div className="w-11 h-11 rounded-xl bg-success-subtle flex items-center justify-center shrink-0">
+              <span className="text-sm font-bold text-success">
                 {`${linkedParent.firstName?.[0] ?? ""}${linkedParent.lastName?.[0] ?? ""}`.toUpperCase()}
               </span>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="font-medium text-gray-900">
+              <p className="font-medium text-foreground">
                 {linkedParent.firstName} {linkedParent.lastName}
               </p>
-              <p className="text-xs text-gray-400 mt-0.5">Przypisany opiekun</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Przypisany opiekun</p>
             </div>
             <button
               onClick={() =>
                 unlink.mutate({ parentId: linkedParent.id, studentId })
               }
               disabled={unlink.isPending}
-              className="flex items-center gap-1.5 text-xs font-medium text-red-500 hover:text-red-700 px-3 py-2 rounded-xl hover:bg-red-50 transition-colors disabled:opacity-50"
+              className="flex items-center gap-1.5 text-xs font-medium text-destructive hover:text-destructive px-3 py-2 rounded-xl hover:bg-destructive-subtle transition-colors disabled:opacity-50"
             >
               <Unlink className="w-3.5 h-3.5" />
               Odłącz
@@ -176,7 +176,7 @@ function ParentSection({
         ) : (
           <div className="space-y-3">
             {isMinor && (
-              <div className="flex items-center gap-2 text-sm text-amber-600 bg-amber-50 rounded-xl px-3 py-2">
+              <div className="flex items-center gap-2 text-sm text-warning bg-warning-subtle rounded-xl px-3 py-2">
                 <UserX className="w-4 h-4 shrink-0" />
                 Uczeń niepełnoletni bez przypisanego rodzica.
               </div>
@@ -185,7 +185,7 @@ function ParentSection({
               <select
                 value={selectedParentId}
                 onChange={(e) => setSelectedParentId(e.target.value)}
-                className="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm text-gray-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                className="flex-1 border border-border rounded-xl px-3 py-2 text-sm text-foreground bg-card focus:outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="">Wybierz rodzica…</option>
                 {parents?.data.map((p) => (
@@ -197,7 +197,7 @@ function ParentSection({
               <button
                 onClick={handleLink}
                 disabled={!selectedParentId || link.isPending}
-                className="flex items-center gap-1.5 text-sm font-medium text-white bg-violet-600 hover:bg-violet-700 px-4 py-2 rounded-xl transition-colors disabled:opacity-50"
+                className="flex items-center gap-1.5 text-sm font-medium text-primary-foreground bg-primary hover:bg-primary/90 px-4 py-2 rounded-xl transition-colors disabled:opacity-50"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 Przypisz
@@ -228,12 +228,12 @@ export function StudentProfilePage() {
   const updateStatus = useUpdatePaymentStatus();
 
   if (loadingStudent || loadingStats) {
-    return <p className="text-center py-16 text-gray-400">Ładowanie...</p>;
+    return <p className="text-center py-16 text-muted-foreground">Ładowanie...</p>;
   }
 
   if (!student) {
     return (
-      <p className="text-center py-16 text-gray-400">Nie znaleziono ucznia.</p>
+      <p className="text-center py-16 text-muted-foreground">Nie znaleziono ucznia.</p>
     );
   }
 
@@ -246,11 +246,11 @@ export function StudentProfilePage() {
       <div className="flex items-center gap-3">
         <Link
           to="/admin/students"
-          className="p-2 rounded-xl hover:bg-gray-100 transition-colors"
+          className="p-2 rounded-xl hover:bg-muted transition-colors"
         >
-          <ArrowLeft className="w-4 h-4 text-gray-500" />
+          <ArrowLeft className="w-4 h-4 text-muted-foreground" />
         </Link>
-        <h1 className="text-xl font-semibold text-gray-900">Profil ucznia</h1>
+        <h1 className="text-xl font-semibold text-foreground">Profil ucznia</h1>
       </div>
 
       {/* Period filter */}
@@ -258,7 +258,7 @@ export function StudentProfilePage() {
         <div className="relative">
           <button
             onClick={() => setShowPresets((p) => !p)}
-            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 bg-card border border-border rounded-xl text-sm font-medium text-foreground hover:bg-muted shadow-sm"
           >
             {PRESETS.find((p) => p.id === preset)?.label}
             <ChevronDown
@@ -267,7 +267,7 @@ export function StudentProfilePage() {
             />
           </button>
           {showPresets && (
-            <div className="absolute top-full mt-1 left-0 z-20 bg-white border border-gray-200 rounded-xl shadow-lg py-1 min-w-44">
+            <div className="absolute top-full mt-1 left-0 z-20 bg-card border border-border rounded-xl shadow-lg py-1 min-w-44">
               {PRESETS.map((p) => (
                 <button
                   key={p.id}
@@ -275,7 +275,7 @@ export function StudentProfilePage() {
                     setPreset(p.id);
                     setShowPresets(false);
                   }}
-                  className={`w-full text-left px-4 py-2 text-sm hover:bg-gray-50 ${preset === p.id ? "text-indigo-600 font-medium" : "text-gray-700"}`}
+                  className={`w-full text-left px-4 py-2 text-sm hover:bg-muted ${preset === p.id ? "text-primary font-medium" : "text-foreground"}`}
                 >
                   {p.label}
                 </button>
@@ -291,7 +291,7 @@ export function StudentProfilePage() {
               onChange={setCustomFrom}
               className="w-40 rounded-xl"
             />
-            <span className="text-gray-400 text-sm">–</span>
+            <span className="text-muted-foreground text-sm">–</span>
             <DatePicker
               value={customTo}
               onChange={setCustomTo}
@@ -301,7 +301,7 @@ export function StudentProfilePage() {
         )}
 
         {preset !== "custom" && range.from && (
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-muted-foreground">
             {new Date(range.from).toLocaleDateString("pl-PL", {
               day: "numeric",
               month: "short",
@@ -321,24 +321,24 @@ export function StudentProfilePage() {
       <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6 flex items-center gap-5"
+        className="bg-card rounded-2xl border border-border shadow-sm p-6 flex items-center gap-5"
       >
-        <div className="w-16 h-16 rounded-2xl bg-violet-100 flex items-center justify-center shrink-0">
-          <span className="text-xl font-bold text-violet-600">{initials}</span>
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center shrink-0">
+          <span className="text-xl font-bold text-primary">{initials}</span>
         </div>
         <div className="flex-1 min-w-0">
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="text-lg font-semibold text-foreground">
             {student.firstName} {student.lastName}
           </h2>
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-1">
             {student.email && (
-              <span className="flex items-center gap-1.5 text-sm text-gray-400">
+              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Mail className="w-3.5 h-3.5" />
                 {student.email}
               </span>
             )}
             {student.phone && (
-              <span className="flex items-center gap-1.5 text-sm text-gray-400">
+              <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 <Phone className="w-3.5 h-3.5" />
                 {student.phone}
               </span>
@@ -346,7 +346,7 @@ export function StudentProfilePage() {
           </div>
         </div>
         <div
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${student.isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-500"}`}
+          className={`px-3 py-1.5 rounded-xl text-xs font-semibold ${student.isActive ? "bg-success-subtle text-success" : "bg-muted text-muted-foreground"}`}
         >
           {student.isActive ? "Aktywny" : "Nieaktywny"}
         </div>
@@ -367,11 +367,11 @@ export function StudentProfilePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
           >
-            <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">
               Frekwencja ogółem
             </h2>
             {stats.overall.total === 0 ? (
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-10 text-center text-gray-400 text-sm">
+              <div className="bg-card rounded-2xl border border-border shadow-sm py-10 text-center text-muted-foreground text-sm">
                 Brak danych o frekwencji.
               </div>
             ) : (
@@ -379,27 +379,27 @@ export function StudentProfilePage() {
                 <StatCard
                   label="Łącznie zajęć"
                   value={stats.overall.total}
-                  color="bg-gray-50 text-gray-700"
+                  color="bg-muted text-foreground"
                 />
                 <StatCard
                   label="Obecny"
                   value={stats.overall.present}
-                  color="bg-green-50 text-green-700"
+                  color="bg-success-subtle text-success"
                 />
                 <StatCard
                   label="Nieobecny"
                   value={stats.overall.absent}
-                  color="bg-red-50 text-red-700"
+                  color="bg-destructive-subtle text-destructive"
                 />
                 <StatCard
                   label="Frekwencja"
                   value={`${stats.overall.attendanceRate}%`}
                   color={
                     stats.overall.attendanceRate >= 80
-                      ? "bg-green-100 text-green-700"
+                      ? "bg-success-subtle text-success"
                       : stats.overall.attendanceRate >= 60
-                        ? "bg-amber-100 text-amber-700"
-                        : "bg-red-100 text-red-700"
+                        ? "bg-warning-subtle text-warning"
+                        : "bg-destructive-subtle text-destructive"
                   }
                 />
               </div>
@@ -413,7 +413,7 @@ export function StudentProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Users className="w-3.5 h-3.5" /> Grupy
               </h2>
               <div className="space-y-3">
@@ -423,20 +423,20 @@ export function StudentProfilePage() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 + i * 0.05 }}
-                    className="bg-white rounded-2xl border border-gray-100 shadow-sm px-5 py-4 space-y-3"
+                    className="bg-card rounded-2xl border border-border shadow-sm px-5 py-4 space-y-3"
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <p className="font-medium text-gray-900">
+                        <p className="font-medium text-foreground">
                           {bg.group.name}
                         </p>
-                        <p className="text-xs text-gray-400 mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           {[bg.group.language, bg.group.level]
                             .filter(Boolean)
                             .join(" · ")}
                         </p>
                       </div>
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-muted-foreground">
                         {bg.total} zajęć
                       </span>
                     </div>
@@ -444,24 +444,24 @@ export function StudentProfilePage() {
                     <RateBar rate={bg.attendanceRate} />
 
                     <div className="grid grid-cols-2 gap-2">
-                      <div className="flex items-center gap-2 bg-green-50 rounded-xl px-3 py-2">
-                        <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
+                      <div className="flex items-center gap-2 bg-success-subtle rounded-xl px-3 py-2">
+                        <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
                         <div>
-                          <p className="text-sm font-semibold text-green-700">
+                          <p className="text-sm font-semibold text-success">
                             {bg.present}
                           </p>
-                          <p className="text-xs text-green-600 opacity-70">
+                          <p className="text-xs text-success opacity-70">
                             Obecny
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 bg-red-50 rounded-xl px-3 py-2">
-                        <XCircle className="w-4 h-4 text-red-400 shrink-0" />
+                      <div className="flex items-center gap-2 bg-destructive-subtle rounded-xl px-3 py-2">
+                        <XCircle className="w-4 h-4 text-destructive shrink-0" />
                         <div>
-                          <p className="text-sm font-semibold text-red-600">
+                          <p className="text-sm font-semibold text-destructive">
                             {bg.absent}
                           </p>
-                          <p className="text-xs text-red-500 opacity-70">
+                          <p className="text-xs text-destructive opacity-70">
                             Nieobecny
                           </p>
                         </div>
@@ -480,7 +480,7 @@ export function StudentProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
             >
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <CreditCard className="w-3.5 h-3.5" /> Płatności — podsumowanie
               </h2>
               <div className="grid grid-cols-3 gap-3">
@@ -488,13 +488,13 @@ export function StudentProfilePage() {
                   label="Łącznie"
                   value={`${paymentStats.totalAmount.toFixed(0)} PLN`}
                   sub={`${paymentStats.total} faktur`}
-                  color="bg-gray-50 text-gray-700"
+                  color="bg-muted text-foreground"
                 />
                 <StatCard
                   label="Opłacone"
                   value={`${paymentStats.paidAmount.toFixed(0)} PLN`}
                   sub={`${paymentStats.paid} faktur`}
-                  color="bg-green-50 text-green-700"
+                  color="bg-success-subtle text-success"
                 />
                 <StatCard
                   label="Zaległe"
@@ -502,8 +502,8 @@ export function StudentProfilePage() {
                   sub={`${paymentStats.overdue + paymentStats.pending} do zapłaty`}
                   color={
                     paymentStats.overdueAmount > 0
-                      ? "bg-red-50 text-red-700"
-                      : "bg-gray-50 text-gray-400"
+                      ? "bg-destructive-subtle text-destructive"
+                      : "bg-muted text-muted-foreground"
                   }
                 />
               </div>
@@ -517,32 +517,32 @@ export function StudentProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
             >
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <Clock className="w-3.5 h-3.5" /> Ostatnie zajęcia
               </h2>
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50">
+              <div className="bg-card rounded-2xl border border-border shadow-sm divide-y divide-border">
                 {stats.history.slice(0, 10).map((h, i) => (
                   <div key={i} className="flex items-center gap-3 px-5 py-3">
                     <div
-                      className={`w-2 h-2 rounded-full shrink-0 ${h.status === "PRESENT" ? "bg-green-500" : "bg-red-400"}`}
+                      className={`w-2 h-2 rounded-full shrink-0 ${h.status === "PRESENT" ? "bg-success" : "bg-destructive"}`}
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-800 truncate">
+                      <p className="text-sm font-medium text-foreground truncate">
                         {h.class.title}
                       </p>
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-muted-foreground">
                         {h.class.group.name}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-xs text-gray-400">
+                      <p className="text-xs text-muted-foreground">
                         {new Date(h.class.scheduledAt).toLocaleDateString(
                           "pl-PL",
                           { day: "numeric", month: "short", year: "numeric" },
                         )}
                       </p>
                       <p
-                        className={`text-xs font-medium mt-0.5 ${h.status === "PRESENT" ? "text-green-600" : "text-red-500"}`}
+                        className={`text-xs font-medium mt-0.5 ${h.status === "PRESENT" ? "text-success" : "text-destructive"}`}
                       >
                         {h.status === "PRESENT" ? "Obecny" : "Nieobecny"}
                       </p>
@@ -559,10 +559,10 @@ export function StudentProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
             >
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <CreditCard className="w-3.5 h-3.5" /> Lista płatności
               </h2>
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm divide-y divide-gray-50">
+              <div className="bg-card rounded-2xl border border-border shadow-sm divide-y divide-border">
                 {paymentsData.data.map((p) => {
                   const isOverdue =
                     p.status === "OVERDUE" ||
@@ -576,18 +576,18 @@ export function StudentProfilePage() {
                     >
                       <div className="shrink-0">
                         {p.status === "PAID" ? (
-                          <BadgeCheck className="w-5 h-5 text-green-500" />
+                          <BadgeCheck className="w-5 h-5 text-success" />
                         ) : isOverdue ? (
-                          <AlertCircle className="w-5 h-5 text-red-400" />
+                          <AlertCircle className="w-5 h-5 text-destructive" />
                         ) : (
-                          <CreditCard className="w-5 h-5 text-amber-400" />
+                          <CreditCard className="w-5 h-5 text-warning" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800 truncate">
+                        <p className="text-sm font-medium text-foreground truncate">
                           {p.description}
                         </p>
-                        <p className="text-xs text-gray-400 mt-0.5">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                           Termin:{" "}
                           {new Date(p.dueDate).toLocaleDateString("pl-PL", {
                             day: "numeric",
@@ -599,7 +599,7 @@ export function StudentProfilePage() {
                         </p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className="text-sm font-semibold text-gray-800">
+                        <span className="text-sm font-semibold text-foreground">
                           {Number(p.amount).toFixed(0)} {p.currency}
                         </span>
                         <span
@@ -612,7 +612,7 @@ export function StudentProfilePage() {
                             onClick={() =>
                               updateStatus.mutate({ id: p.id, status: next })
                             }
-                            className="text-xs text-violet-600 hover:text-violet-800 font-medium px-2 py-0.5 rounded-lg hover:bg-violet-50 transition-colors"
+                            className="text-xs text-primary hover:text-primary/80 font-medium px-2 py-0.5 rounded-lg hover:bg-primary/10 transition-colors"
                           >
                             Oznacz jako opłaconą
                           </button>
@@ -631,10 +631,10 @@ export function StudentProfilePage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
             >
-              <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-2">
                 <CreditCard className="w-3.5 h-3.5" /> Płatności
               </h2>
-              <div className="bg-white rounded-2xl border border-gray-100 shadow-sm py-10 text-center text-gray-400 text-sm">
+              <div className="bg-card rounded-2xl border border-border shadow-sm py-10 text-center text-muted-foreground text-sm">
                 Brak płatności dla tego ucznia.
               </div>
             </motion.div>

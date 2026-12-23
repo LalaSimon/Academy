@@ -51,7 +51,7 @@ function CalToolbar({ date, view, onNavigate, onView }: ToolbarProps<any, any>) 
         <div className="flex rounded-lg border border-border overflow-hidden">
           {(['month', 'week', 'day'] as const).map((v) => (
             <button key={v} onClick={() => onView(v)}
-              className={`px-3 py-1 text-sm transition-colors ${view === v ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
+              className={`px-3 py-1 text-sm transition-colors ${view === v ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
               {v === 'month' ? 'Miesiąc' : v === 'week' ? 'Tydzień' : 'Dzień'}
             </button>
           ))}
@@ -77,14 +77,14 @@ const STATUS_LABELS: Record<ClassStatus, string> = {
 };
 
 const STATUS_COLORS: Record<ClassStatus, string> = {
-  SCHEDULED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  ONGOING: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  COMPLETED: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
+  SCHEDULED: 'bg-primary/10 text-primary border border-primary/25',
+  ONGOING: 'bg-warning-subtle text-warning border border-warning/25',
+  COMPLETED: 'bg-success-subtle text-success border border-success/25',
   CANCELLED: 'bg-muted/40 text-muted-foreground border border-border',
 };
 
 const CALENDAR_EVENT_COLORS: Record<ClassStatus, string> = {
-  SCHEDULED: '#8b5cf6',
+  SCHEDULED: '#1b6a4c',
   ONGOING: '#f59e0b',
   COMPLETED: '#10b981',
   CANCELLED: '#ef4444',
@@ -155,20 +155,20 @@ export function ClassesPage() {
           <div className="flex rounded-xl border border-border overflow-hidden">
             <button
               onClick={() => setView('calendar')}
-              className={`px-3 py-1.5 text-sm flex items-center gap-1.5 transition-colors ${view === 'calendar' ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
+              className={`px-3 py-1.5 text-sm flex items-center gap-1.5 transition-colors ${view === 'calendar' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
             >
               <CalIcon className="w-3.5 h-3.5" />
               Kalendarz
             </button>
             <button
               onClick={() => setView('list')}
-              className={`px-3 py-1.5 text-sm flex items-center gap-1.5 transition-colors ${view === 'list' ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
+              className={`px-3 py-1.5 text-sm flex items-center gap-1.5 transition-colors ${view === 'list' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
             >
               <List className="w-3.5 h-3.5" />
               Lista
             </button>
           </div>
-          <Button onClick={handleCreate} className="rounded-xl h-9 px-4 gap-2 text-white" style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}>
+          <Button onClick={handleCreate} className="rounded-xl h-9 px-4 gap-2 text-primary-foreground" style={{ background: 'var(--primary)' }}>
             <Plus className="w-4 h-4" />
             Dodaj zajęcia
           </Button>
@@ -236,14 +236,14 @@ export function ClassesPage() {
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: i * 0.02 }}
-                  className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-violet-500/25 transition-colors group"
+                  className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-primary/25 transition-colors group"
                 >
                   <div className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
-                    style={{ background: 'rgba(139,92,246,0.1)' }}>
-                    <span className="text-xs font-bold text-violet-400 leading-none">
+                    style={{ background: 'color-mix(in oklab, var(--primary) 10%, transparent)' }}>
+                    <span className="text-xs font-bold text-primary leading-none">
                       {new Date(cls.scheduledAt).toLocaleDateString('pl-PL', { day: '2-digit' })}
                     </span>
-                    <span className="text-[10px] text-violet-500/70 mt-0.5">
+                    <span className="text-[10px] text-primary/70 mt-0.5">
                       {new Date(cls.scheduledAt).toLocaleDateString('pl-PL', { month: 'short' })}
                     </span>
                   </div>
@@ -262,31 +262,31 @@ export function ClassesPage() {
                   <div className="flex items-center gap-1 shrink-0">
                     {cls.meetLink && (
                       <a href={cls.meetLink} target="_blank" rel="noreferrer">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 rounded-lg">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-primary hover:text-primary hover:bg-primary/10 rounded-lg">
                           <Video className="w-3.5 h-3.5" />
                         </Button>
                       </a>
                     )}
                     {cls.status === 'SCHEDULED' && (
-                      <Button variant="ghost" size="sm" className="h-7 text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 rounded-lg px-2"
+                      <Button variant="ghost" size="sm" className="h-7 text-xs text-warning hover:text-warning hover:bg-warning-subtle rounded-lg px-2"
                         onClick={() => handleStatus(cls.id, 'ONGOING')}>Rozpocznij</Button>
                     )}
                     {cls.status === 'ONGOING' && (
-                      <Button variant="ghost" size="sm" className="h-7 text-xs text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg px-2"
+                      <Button variant="ghost" size="sm" className="h-7 text-xs text-success hover:text-success hover:bg-success-subtle rounded-lg px-2"
                         onClick={() => handleStatus(cls.id, 'COMPLETED')}>Zakończ</Button>
                     )}
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg" title="Materiały"
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg" title="Materiały"
                       onClick={() => setMaterialsClass(cls)}>
                       <BookOpen className="w-3.5 h-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg" title="Obecność"
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg" title="Obecność"
                       onClick={() => setAttendanceClass(cls)}>
                       <Users className="w-3.5 h-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg" onClick={() => handleEdit(cls)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg" onClick={() => handleEdit(cls)}>
                       <Pencil className="w-3.5 h-3.5" />
                     </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg" onClick={() => handleDelete(cls.id)}>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg" onClick={() => handleDelete(cls.id)}>
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
@@ -306,12 +306,12 @@ export function ClassesPage() {
                     <motion.div key={batchId} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: bi * 0.03 }}>
                       {/* Batch header */}
                       <div
-                        className="bg-card border border-violet-500/20 rounded-2xl px-5 py-3.5 flex items-center gap-3 cursor-pointer hover:bg-violet-500/5 transition-colors"
+                        className="bg-card border border-primary/20 rounded-2xl px-5 py-3.5 flex items-center gap-3 cursor-pointer hover:bg-primary/5 transition-colors"
                         onClick={() => toggleBatch(batchId)}
                       >
                         <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                          style={{ background: 'rgba(139,92,246,0.15)' }}>
-                          <RefreshCw className="w-4 h-4 text-violet-400" />
+                          style={{ background: 'color-mix(in oklab, var(--primary) 15%, transparent)' }}>
+                          <RefreshCw className="w-4 h-4 text-primary" />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-medium text-foreground text-[13.5px]">{first.title}</p>
@@ -324,7 +324,7 @@ export function ClassesPage() {
                         </div>
                         <Button
                           variant="ghost" size="sm"
-                          className="h-7 text-xs text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg px-2 shrink-0"
+                          className="h-7 text-xs text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg px-2 shrink-0"
                           onClick={(e) => {
                             e.stopPropagation();
                             if (confirm(`Usunąć wszystkie ${items.length} zajęcia z tej serii?`)) deleteBatch.mutate(batchId);
@@ -337,7 +337,7 @@ export function ClassesPage() {
                       </div>
                       {/* Batch items */}
                       {expanded && (
-                        <div className="mt-1.5 ml-4 space-y-1.5 border-l-2 border-violet-500/20 pl-4">
+                        <div className="mt-1.5 ml-4 space-y-1.5 border-l-2 border-primary/20 pl-4">
                           {sorted.map((cls, i) => <ClassRow key={cls.id} cls={cls} i={i} />)}
                         </div>
                       )}
@@ -378,13 +378,13 @@ function ClassMaterialsModal({ cls, onClose }: { cls: Class; onClose: () => void
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
+      <div className="bg-card rounded-xl shadow-xl w-full max-w-lg p-6">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-lg font-semibold">{cls.title}</h2>
-            <p className="text-sm text-gray-500">Materiały do zajęć</p>
+            <p className="text-sm text-muted-foreground">Materiały do zajęć</p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
+          <button onClick={onClose} className="text-muted-foreground hover:text-muted-foreground"><X size={20} /></button>
         </div>
         <MaterialsPanel
           assigned={materials}

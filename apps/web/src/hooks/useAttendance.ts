@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
+import type { ClassStatus } from './useClasses';
 
 export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 
+/** `status: null` = uczeń jeszcze niezaznaczony (nie ma wpisu w bazie). */
 export interface AttendanceRecord {
-  id: string;
-  status: AttendanceStatus;
+  id: string | null;
+  status: AttendanceStatus | null;
   note: string | null;
-  markedAt: string;
+  markedAt: string | null;
   student: { id: string; firstName: string | null; lastName: string | null; email: string };
 }
 
@@ -61,7 +63,24 @@ export function useBulkUpdateAttendance() {
       void qc.invalidateQueries({ queryKey: [ATTENDANCE_KEY, vars.classId] });
       // Student stats depend on attendance records — invalidate all cached student stats
       void qc.invalidateQueries({ queryKey: [ATTENDANCE_KEY, 'student'] });
+      void qc.invalidateQueries({ queryKey: [ATTENDANCE_KEY, 'recent'] });
+      // Lista zajęć niesie liczbę zaznaczonych uczniów
+      void qc.invalidateQueries({ queryKey: ['classes'] });
     },
+  });
+}
+
+export interface GroupAttendance {
+  id: string;
+  name: string;
+  classes: { id: string; scheduledAt: string; status: ClassStatus; attendanceRate: number | null }[];
+}
+
+/** Frekwencja grup na ostatnich 6 zajęciach (tylko admin). */
+export function useRecentGroupAttendance() {
+  return useQuery<GroupAttendance[]>({
+    queryKey: [ATTENDANCE_KEY, 'recent'],
+    queryFn: () => api.get<GroupAttendance[]>('/attendance/recent').then((r) => r.data),
   });
 }
 

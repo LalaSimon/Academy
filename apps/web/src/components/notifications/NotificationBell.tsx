@@ -23,10 +23,10 @@ const TYPE_META: Record<
   NotificationType,
   { icon: LucideIcon; className: string }
 > = {
-  CLASS_REMINDER: { icon: Calendar, className: 'text-violet-500 bg-violet-500/10' },
-  PAYMENT_REMINDER: { icon: CreditCard, className: 'text-amber-500 bg-amber-500/10' },
-  CLASS_CANCELLED: { icon: XCircle, className: 'text-red-500 bg-red-500/10' },
-  ATTENDANCE_ALERT: { icon: ClipboardList, className: 'text-orange-500 bg-orange-500/10' },
+  CLASS_REMINDER: { icon: Calendar, className: 'text-primary bg-primary/10' },
+  PAYMENT_REMINDER: { icon: CreditCard, className: 'text-warning bg-warning-subtle' },
+  CLASS_CANCELLED: { icon: XCircle, className: 'text-destructive bg-destructive-subtle' },
+  ATTENDANCE_ALERT: { icon: ClipboardList, className: 'text-warning bg-warning-subtle' },
   GENERAL: { icon: Info, className: 'text-muted-foreground bg-muted' },
 };
 
@@ -74,7 +74,7 @@ function NotificationRow({
             {n.title}
           </p>
           {!n.isRead && (
-            <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-violet-500" />
+            <span className="mt-1.5 h-2 w-2 flex-shrink-0 rounded-full bg-primary" />
           )}
         </div>
         <p className="mt-0.5 text-[12.5px] leading-snug text-muted-foreground">
@@ -105,11 +105,11 @@ export function NotificationBell() {
           <button
             type="button"
             aria-label="Powiadomienia"
-            className="relative flex h-8 w-8 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+            className="relative flex h-8 w-8 items-center justify-center rounded-md text-sidebar-muted transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
           >
             <Bell className="h-[17px] w-[17px]" />
             {unreadCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex min-w-[16px] items-center justify-center rounded-full bg-violet-500 px-1 text-[10px] font-semibold leading-[15px] text-white">
+              <span className="absolute -right-0.5 -top-0.5 flex min-w-[16px] items-center justify-center rounded-full bg-now px-1 text-[10px] font-semibold leading-[15px] text-white">
                 {badge}
               </span>
             )}
@@ -128,7 +128,7 @@ export function NotificationBell() {
                   type="button"
                   onClick={() => markAllRead.mutate()}
                   disabled={markAllRead.isPending}
-                  className="flex items-center gap-1 text-[12px] font-medium text-violet-500 transition-colors hover:text-violet-600 disabled:opacity-50"
+                  className="flex items-center gap-1 text-[12px] font-medium text-primary transition-colors hover:text-primary/80 disabled:opacity-50"
                 >
                   <CheckCheck className="h-3.5 w-3.5" />
                   Oznacz wszystkie

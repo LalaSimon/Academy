@@ -82,10 +82,11 @@ test.describe('Attendance — marking', () => {
     await expect(modal).toBeVisible({ timeout: 3_000 });
     await expect(modal.getByText('Lista obecności')).toBeVisible();
 
-    // Save changes (Zapisz saves without closing, Zamknij closes)
+    // Bez zaznaczenia nie ma czego zapisać
+    await expect(modal.getByRole('button', { name: 'Zapisz' })).toBeDisabled();
+    await modal.getByRole('button', { name: 'Obecny', exact: true }).first().click();
     await modal.getByRole('button', { name: 'Zapisz' }).click();
-    // Verify save succeeded — button returns to non-pending state
-    await expect(modal.getByRole('button', { name: 'Zapisz' })).toBeEnabled({ timeout: 3_000 });
+    await expect(page.getByText('Obecność zapisana')).toBeVisible();
 
     // Close the modal
     await modal.getByRole('button', { name: 'Zamknij' }).click();

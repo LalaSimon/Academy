@@ -51,7 +51,7 @@ function ReportCard({
   return (
     <div className="bg-card rounded-2xl border border-border p-5 space-y-4">
       <div className="flex items-start gap-3">
-        <div className="p-2.5 rounded-xl bg-violet-500/15 text-violet-400">
+        <div className="p-2.5 rounded-xl bg-primary/15 text-primary">
           <Icon className="w-4.5 h-4.5" />
         </div>
         <div>
@@ -65,8 +65,8 @@ function ReportCard({
       <Button
         onClick={onGenerate}
         disabled={loading}
-        className="w-full rounded-xl h-9 gap-2 text-white"
-        style={{ background: "linear-gradient(135deg, #8b5cf6, #6366f1)" }}
+        className="w-full rounded-xl h-9 gap-2 text-primary-foreground"
+        style={{ background: "var(--primary)" }}
       >
         <FileSpreadsheet className="w-4 h-4" />
         {loading ? "Generuję..." : "Generuj XLSX"}

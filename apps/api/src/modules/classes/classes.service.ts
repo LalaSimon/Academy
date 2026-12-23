@@ -37,6 +37,7 @@ const CLASS_SELECT = {
       language: true,
       level: true,
       teacher: { select: { id: true, firstName: true, lastName: true } },
+      _count: { select: { students: { where: { isActive: true } } } },
     },
   },
   student: { select: { id: true, firstName: true, lastName: true } },

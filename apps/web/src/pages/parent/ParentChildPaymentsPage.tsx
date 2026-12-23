@@ -15,10 +15,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  PENDING: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  PAID: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
-  OVERDUE: 'bg-red-500/15 text-red-400 border border-red-500/20',
-  REFUNDED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
+  PENDING: 'bg-warning-subtle text-warning border border-warning/25',
+  PAID: 'bg-success-subtle text-success border border-success/25',
+  OVERDUE: 'bg-destructive-subtle text-destructive border border-destructive/25',
+  REFUNDED: 'bg-primary/10 text-primary border border-primary/25',
   CANCELLED: 'bg-muted/40 text-muted-foreground border border-border',
 };
 
@@ -78,8 +78,8 @@ export default function ParentChildPaymentsPage() {
 
       <div className="grid grid-cols-2 gap-4">
         <div className="bg-card rounded-2xl border border-border p-5 flex items-center gap-4">
-          <div className="p-2.5 rounded-xl bg-amber-500/15">
-            <Clock className="w-4 h-4 text-amber-400" />
+          <div className="p-2.5 rounded-xl bg-warning-subtle">
+            <Clock className="w-4 h-4 text-warning" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground mb-0.5">Do opłacenia</p>
@@ -88,8 +88,8 @@ export default function ParentChildPaymentsPage() {
           </div>
         </div>
         <div className="bg-card rounded-2xl border border-border p-5 flex items-center gap-4">
-          <div className="p-2.5 rounded-xl bg-emerald-500/15">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+          <div className="p-2.5 rounded-xl bg-success-subtle">
+            <CheckCircle2 className="w-4 h-4 text-success" />
           </div>
           <div>
             <p className="text-xs text-muted-foreground mb-0.5">Zapłacone</p>
@@ -127,7 +127,7 @@ export default function ParentChildPaymentsPage() {
                   </td>
                   <td className="px-4 py-3 text-muted-foreground text-[13px]">
                     <div>{fmtDate(p.dueDate)}</div>
-                    {p.paidAt && <div className="text-[11px] text-emerald-400">Zapł. {fmtDate(p.paidAt)}</div>}
+                    {p.paidAt && <div className="text-[11px] text-success">Zapł. {fmtDate(p.paidAt)}</div>}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium border ${STATUS_COLORS[p.status]}`}>
@@ -139,8 +139,8 @@ export default function ParentChildPaymentsPage() {
                       <button
                         onClick={() => handleCheckout(p.id)}
                         disabled={checkout.isPending}
-                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-white rounded-xl disabled:opacity-50 transition-opacity hover:opacity-90 ml-auto"
-                        style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+                        className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-primary-foreground rounded-xl disabled:opacity-50 transition-opacity hover:opacity-90 ml-auto"
+                        style={{ background: 'var(--primary)' }}
                       >
                         <ExternalLink className="w-3 h-3" />
                         Zapłać

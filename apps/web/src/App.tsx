@@ -7,6 +7,7 @@ import { VerifyEmailPage } from '@/pages/auth/VerifyEmailPage';
 import { ForgotPasswordPage } from '@/pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from '@/pages/auth/ResetPasswordPage';
 import { ParentSetupPage } from '@/pages/parent/ParentSetupPage';
+import { TodayPage } from '@/pages/admin/TodayPage';
 import { TeachersPage } from '@/pages/admin/TeachersPage';
 import { StudentsPage } from '@/pages/admin/StudentsPage';
 import { GroupsPage } from '@/pages/admin/GroupsPage';
@@ -59,7 +60,7 @@ function App() {
 
           <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
             <Route element={<AdminLayout />}>
-              <Route path="/admin" element={<Navigate to="/admin/teachers" replace />} />
+              <Route path="/admin" element={<TodayPage />} />
               <Route path="/admin/teachers" element={<TeachersPage />} />
               <Route path="/admin/students" element={<StudentsPage />} />
               <Route path="/admin/groups" element={<GroupsPage />} />

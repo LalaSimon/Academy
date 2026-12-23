@@ -13,10 +13,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  SCHEDULED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  ONGOING: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
+  SCHEDULED: 'bg-primary/10 text-primary border border-primary/25',
+  ONGOING: 'bg-success-subtle text-success border border-success/25',
   COMPLETED: 'bg-muted/40 text-muted-foreground border border-border',
-  CANCELLED: 'bg-red-500/15 text-red-400 border border-red-500/20',
+  CANCELLED: 'bg-destructive-subtle text-destructive border border-destructive/25',
 };
 
 type Tab = 'all' | 'upcoming' | 'past';
@@ -118,12 +118,12 @@ export default function StudentClassesPage() {
                   {/* Date box */}
                   <div
                     className="flex-shrink-0 w-12 text-center py-1.5 px-1 rounded-xl"
-                    style={{ background: 'rgba(139,92,246,0.08)' }}
+                    style={{ background: 'color-mix(in oklab, var(--primary) 8%, transparent)' }}
                   >
-                    <p className="text-[10px] font-medium text-violet-400 uppercase">
+                    <p className="text-[10px] font-medium text-primary uppercase">
                       {dt.toLocaleDateString('pl-PL', { month: 'short' })}
                     </p>
-                    <p className="text-lg font-bold text-violet-500 dark:text-violet-300 leading-tight">
+                    <p className="text-lg font-bold text-primary leading-tight">
                       {dt.getDate()}
                     </p>
                     <p className="text-[10px] text-muted-foreground">
@@ -151,8 +151,8 @@ export default function StudentClassesPage() {
                         href={cls.meetLink!}
                         target="_blank"
                         rel="noreferrer"
-                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-white transition-opacity hover:opacity-90"
-                        style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+                        className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs text-primary-foreground transition-opacity hover:opacity-90"
+                        style={{ background: 'var(--primary)' }}
                       >
                         <Video className="w-3 h-3" />
                         Dołącz
@@ -163,7 +163,7 @@ export default function StudentClassesPage() {
                         href={cls.meetLink}
                         target="_blank"
                         rel="noreferrer"
-                        className="p-1.5 rounded-lg text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 transition-all"
+                        className="p-1.5 rounded-lg text-muted-foreground hover:text-primary/80 hover:bg-primary/10 transition-all"
                       >
                         <ExternalLink className="w-3.5 h-3.5" />
                       </a>

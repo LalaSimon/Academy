@@ -20,10 +20,10 @@ const STATUS_LABEL: Record<ClassStatus, string> = {
 };
 
 const STATUS_STYLE: Record<ClassStatus, string> = {
-  SCHEDULED: 'bg-violet-500/10 text-violet-600 dark:text-violet-300',
-  ONGOING: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  COMPLETED: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  CANCELLED: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  SCHEDULED: 'bg-primary/10 text-primary',
+  ONGOING: 'bg-warning-subtle text-warning',
+  COMPLETED: 'bg-success-subtle text-success',
+  CANCELLED: 'bg-destructive-subtle text-destructive',
 };
 
 function formatDateTime(iso: string) {
@@ -143,7 +143,7 @@ export function TeacherClassesPage() {
               </div>
 
               {cls.status === 'CANCELLED' && cls.cancelReason && (
-                <p className="mt-2 text-[12.5px] text-red-500">Powód odwołania: {cls.cancelReason}</p>
+                <p className="mt-2 text-[12.5px] text-destructive">Powód odwołania: {cls.cancelReason}</p>
               )}
             </div>
 
@@ -153,7 +153,7 @@ export function TeacherClassesPage() {
                   href={cls.meetLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-violet-600 dark:text-violet-300 hover:bg-violet-500/10 transition-colors"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-primary hover:bg-primary/10 transition-colors"
                 >
                   <Video className="w-3.5 h-3.5" />
                   Dołącz
@@ -164,7 +164,7 @@ export function TeacherClassesPage() {
                 <button
                   onClick={() => updateStatus.mutate({ id: cls.id, status: 'ONGOING' })}
                   disabled={updateStatus.isPending}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium bg-violet-500/10 text-violet-600 dark:text-violet-300 hover:bg-violet-500/20 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
                 >
                   <Play className="w-3.5 h-3.5" />
                   Rozpocznij
@@ -175,7 +175,7 @@ export function TeacherClassesPage() {
                 <button
                   onClick={() => updateStatus.mutate({ id: cls.id, status: 'COMPLETED' })}
                   disabled={updateStatus.isPending}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium bg-success-subtle text-success hover:bg-success-subtle transition-colors disabled:opacity-50"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Zakończ

@@ -23,8 +23,8 @@ function ChildPaymentSummary({ childId, childName }: { childId: string; childNam
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <div
-            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold"
-            style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+            className="w-8 h-8 rounded-full flex items-center justify-center text-primary-foreground text-xs font-bold"
+            style={{ background: 'var(--primary)' }}
           >
             {childName.split(' ')[0]?.[0]}{childName.split(' ')[1]?.[0]}
           </div>
@@ -33,20 +33,20 @@ function ChildPaymentSummary({ childId, childName }: { childId: string; childNam
         <CreditCard className="w-4 h-4 text-muted-foreground" />
       </div>
       {pending.length === 0 ? (
-        <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 text-sm">
+        <div className="flex items-center gap-2 text-success text-sm">
           <CheckCircle className="w-4 h-4" />
           <span>Wszystkie opłaty uregulowane</span>
         </div>
       ) : (
         <div className="space-y-1">
           {overdue.length > 0 && (
-            <div className="flex items-center gap-2 text-red-500 text-sm">
+            <div className="flex items-center gap-2 text-destructive text-sm">
               <AlertCircle className="w-4 h-4" />
               <span>{overdue.length} zaległa płatność</span>
             </div>
           )}
           {pending.filter(p => p.status === 'PENDING').length > 0 && (
-            <div className="flex items-center gap-2 text-amber-500 text-sm">
+            <div className="flex items-center gap-2 text-warning text-sm">
               <CreditCard className="w-4 h-4" />
               <span>{pending.filter(p => p.status === 'PENDING').length} oczekująca płatność</span>
             </div>
@@ -103,7 +103,7 @@ function ChildUpcomingClasses({ childId }: { childId: string }) {
               onClick={() => navigate(`/parent/children/${childId}/classes`)}
               className="w-full text-left flex items-center gap-3 p-3 rounded-lg bg-accent/50 hover:bg-accent transition-colors"
             >
-              <Calendar className="w-4 h-4 text-violet-500 flex-shrink-0" />
+              <Calendar className="w-4 h-4 text-primary flex-shrink-0" />
               <div className="min-w-0">
                 <p className="text-sm font-medium text-foreground truncate">{cls.title}</p>
                 <p className="text-xs text-muted-foreground">
@@ -139,8 +139,8 @@ export default function ParentDashboardPage() {
   if (children.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-violet-100 dark:bg-violet-900/30 flex items-center justify-center mb-4">
-          <Calendar className="w-8 h-8 text-violet-500" />
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center justify-center mb-4">
+          <Calendar className="w-8 h-8 text-primary" />
         </div>
         <h2 className="text-xl font-semibold text-foreground mb-2">Brak przypisanych dzieci</h2>
         <p className="text-muted-foreground text-sm">Skontaktuj się z administracją szkoły.</p>
@@ -164,8 +164,8 @@ export default function ParentDashboardPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
-                  className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold text-sm"
-                  style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-primary-foreground font-bold text-sm"
+                  style={{ background: 'var(--primary)' }}
                 >
                   {child.firstName[0]}{child.lastName[0]}
                 </div>
@@ -175,7 +175,7 @@ export default function ParentDashboardPage() {
               </div>
               <button
                 onClick={() => navigate(`/parent/children/${child.id}/classes`)}
-                className="text-xs text-violet-500 hover:text-violet-600 font-medium"
+                className="text-xs text-primary hover:text-primary/80 font-medium"
               >
                 Zobacz profil →
               </button>

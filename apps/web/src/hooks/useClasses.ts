@@ -9,6 +9,7 @@ export interface ClassGroup {
   language: string | null;
   level: string | null;
   teacher: { id: string; firstName: string | null; lastName: string | null };
+  _count: { students: number };
 }
 
 export interface ClassTeacher {
@@ -123,6 +124,7 @@ export function useUpdateClassStatus() {
     mutationFn: ({ id, status, cancelReason }: { id: string; status: ClassStatus; cancelReason?: string }) =>
       api.patch<Class>(`/classes/${id}/status`, { status, cancelReason }).then((r) => r.data),
     onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['attendance', 'recent'] });
       void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
       // COMPLETED status change directly affects teacher stats (hours, completed count)
       void qc.invalidateQueries({ queryKey: ['users'] });

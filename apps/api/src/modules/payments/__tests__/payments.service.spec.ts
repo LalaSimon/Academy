@@ -156,14 +156,16 @@ describe('PaymentsService', () => {
         { status: 'PAID', amount: '150.00' },
         { status: 'PENDING', amount: '200.00' },
         { status: 'OVERDUE', amount: '100.00' },
+        { status: 'CANCELLED', amount: '999.00' },
       ]);
 
       const stats = await service.getStats({});
 
-      expect(stats.total).toBe(4);
+      expect(stats.total).toBe(5);
       expect(stats.paid).toBe(2);
       expect(stats.paidAmount).toBe(350);
       expect(stats.pending).toBe(1);
+      expect(stats.pendingAmount).toBe(200);
       expect(stats.overdue).toBe(1);
       expect(stats.overdueAmount).toBe(100);
     });

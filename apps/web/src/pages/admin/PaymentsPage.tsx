@@ -25,10 +25,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  PENDING: 'bg-amber-500/15 text-amber-400 border-amber-500/20',
-  PAID: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/20',
-  OVERDUE: 'bg-red-500/15 text-red-400 border-red-500/20',
-  REFUNDED: 'bg-blue-500/15 text-blue-400 border-blue-500/20',
+  PENDING: 'bg-warning-subtle text-warning border-warning/25',
+  PAID: 'bg-success-subtle text-success border-success/25',
+  OVERDUE: 'bg-destructive-subtle text-destructive border-destructive/25',
+  REFUNDED: 'bg-primary/10 text-primary border-primary/25',
   CANCELLED: 'bg-muted/40 text-muted-foreground border-border',
 };
 
@@ -94,7 +94,7 @@ export function PaymentsPage() {
   const chartData = stats
     ? [
         { name: 'Zapłacone', value: stats.paidAmount },
-        { name: 'Oczekuje', value: stats.totalAmount - stats.paidAmount - stats.overdueAmount },
+        { name: 'Oczekuje', value: stats.pendingAmount },
         { name: 'Zaległe', value: stats.overdueAmount },
       ]
     : [];
@@ -126,8 +126,8 @@ export function PaymentsPage() {
         <h2 className="text-xl font-semibold text-foreground">Płatności</h2>
         <Button
           onClick={() => setModalOpen(true)}
-          className="rounded-xl h-9 px-4 gap-2 text-white"
-          style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+          className="rounded-xl h-9 px-4 gap-2 text-primary-foreground"
+          style={{ background: 'var(--primary)' }}
         >
           <Plus className="w-4 h-4" />
           Nowa płatność
@@ -142,28 +142,28 @@ export function PaymentsPage() {
             label="Łącznie"
             value={fmt(stats.totalAmount)}
             sub={`${stats.total} płatności`}
-            iconClass="bg-violet-500/15 text-violet-400"
+            iconClass="bg-primary/15 text-primary"
           />
           <StatCard
             icon={CheckCircle2}
             label="Zapłacone"
             value={fmt(stats.paidAmount)}
             sub={`${stats.paid} płatności`}
-            iconClass="bg-emerald-500/15 text-emerald-400"
+            iconClass="bg-success-subtle text-success"
           />
           <StatCard
             icon={AlertCircle}
             label="Zaległe"
             value={fmt(stats.overdueAmount)}
             sub={`${stats.overdue} płatności`}
-            iconClass="bg-red-500/15 text-red-400"
+            iconClass="bg-destructive-subtle text-destructive"
           />
           <StatCard
             icon={Clock}
             label="Oczekujące"
-            value={fmt(stats.totalAmount - stats.paidAmount - stats.overdueAmount)}
+            value={fmt(stats.pendingAmount)}
             sub={`${stats.pending} płatności`}
-            iconClass="bg-amber-500/15 text-amber-400"
+            iconClass="bg-warning-subtle text-warning"
           />
         </div>
       )}
@@ -261,7 +261,7 @@ export function PaymentsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-7 w-7 text-violet-400 hover:text-violet-300 hover:bg-violet-500/10"
+                          className="h-7 w-7 text-primary hover:text-primary/80 hover:bg-primary/10"
                           title="Płać przez Przelewy24"
                           onClick={() => handleCheckout(p)}
                         >
@@ -271,7 +271,7 @@ export function PaymentsPage() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle"
                         title="Usuń"
                         onClick={() => handleDelete(p.id)}
                       >

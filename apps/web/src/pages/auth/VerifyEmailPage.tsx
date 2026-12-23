@@ -29,7 +29,7 @@ export function VerifyEmailPage() {
   // — State: token present → verify flow
   if (token) {
     return (
-      <div className="min-h-[100dvh] bg-zinc-950 flex items-center justify-center px-4">
+      <div className="dark min-h-[100dvh] bg-zinc-950 flex items-center justify-center px-4">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -37,7 +37,7 @@ export function VerifyEmailPage() {
           className="w-full max-w-sm text-center"
         >
           <div className="flex items-center justify-center gap-2 mb-10">
-            <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
               <GraduationCap className="w-4.5 h-4.5 text-white" strokeWidth={2} />
             </div>
             <span className="text-white font-semibold tracking-tight text-lg">Academy</span>
@@ -45,7 +45,7 @@ export function VerifyEmailPage() {
 
           {isPending && (
             <>
-              <Loader className="w-10 h-10 text-violet-400 mx-auto mb-4 animate-spin" />
+              <Loader className="w-10 h-10 text-primary mx-auto mb-4 animate-spin" />
               <h2 className="text-xl font-bold text-white mb-2">Weryfikacja...</h2>
               <p className="text-zinc-400 text-sm">Potwierdzamy Twój adres email.</p>
             </>
@@ -54,7 +54,7 @@ export function VerifyEmailPage() {
           {isSuccess && (
             <>
               <motion.div initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 200 }}>
-                <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-4" />
+                <CheckCircle className="w-12 h-12 text-success mx-auto mb-4" />
               </motion.div>
               <h2 className="text-xl font-bold text-white mb-2">Email potwierdzony!</h2>
               <p className="text-zinc-400 text-sm">Za chwilę zostaniesz przekierowany do logowania…</p>
@@ -63,14 +63,14 @@ export function VerifyEmailPage() {
 
           {isError && (
             <>
-              <XCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
+              <XCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
               <h2 className="text-xl font-bold text-white mb-2">Link nieprawidłowy lub wygasł</h2>
               <p className="text-zinc-400 text-sm mb-6">
                 Wróć do strony rejestracji i wyślij nowy link weryfikacyjny.
               </p>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 px-6 py-2.5 bg-violet-600 hover:bg-violet-500 text-white font-semibold rounded-xl text-sm transition-colors"
+                className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold rounded-xl text-sm transition-colors"
               >
                 Przejdź do logowania
               </Link>
@@ -83,7 +83,7 @@ export function VerifyEmailPage() {
 
   // — State: no token → "check your inbox" screen
   return (
-    <div className="min-h-[100dvh] bg-zinc-950 flex items-center justify-center px-4">
+    <div className="dark min-h-[100dvh] bg-zinc-950 flex items-center justify-center px-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -91,14 +91,14 @@ export function VerifyEmailPage() {
         className="w-full max-w-sm text-center"
       >
         <div className="flex items-center justify-center gap-2 mb-10">
-          <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <GraduationCap className="w-4.5 h-4.5 text-white" strokeWidth={2} />
           </div>
           <span className="text-white font-semibold tracking-tight text-lg">Academy</span>
         </div>
 
-        <div className="w-16 h-16 rounded-2xl bg-violet-500/10 border border-violet-500/20 flex items-center justify-center mx-auto mb-6">
-          <Mail className="w-8 h-8 text-violet-400" />
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mx-auto mb-6">
+          <Mail className="w-8 h-8 text-primary" />
         </div>
 
         <h2 className="text-xl font-bold text-white mb-2">Sprawdź swoją skrzynkę</h2>
@@ -115,12 +115,12 @@ export function VerifyEmailPage() {
         </div>
 
         {resent ? (
-          <p className="text-sm text-emerald-400">Link wysłany ponownie!</p>
+          <p className="text-sm text-success">Link wysłany ponownie!</p>
         ) : (
           <button
             onClick={() => email && resend(email)}
             disabled={resending || !email}
-            className="text-sm text-violet-400 hover:text-violet-300 disabled:opacity-40 transition-colors"
+            className="text-sm text-primary hover:text-primary/80 disabled:opacity-40 transition-colors"
           >
             {resending ? 'Wysyłanie...' : 'Wyślij link ponownie'}
           </button>

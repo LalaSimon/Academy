@@ -106,7 +106,7 @@ export function TodaySchedule({
   return (
     <section className="space-y-2.5">
       <div className="flex items-center gap-2">
-        <CalendarCheck className="w-4 h-4 text-violet-500" />
+        <CalendarCheck className="w-4 h-4 text-primary" />
         <h2 className="text-[14px] font-medium text-foreground">{title}</h2>
         {today.length > 0 && (
           <span className="text-[12px] text-muted-foreground">
@@ -142,7 +142,7 @@ export function TodaySchedule({
                     {cls.title}
                   </span>
                   {cls.status === 'ONGOING' && (
-                    <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-warning-subtle text-warning">
                       trwa
                     </span>
                   )}
@@ -179,8 +179,8 @@ export function TodaySchedule({
                   href={cls.meetLink}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-white flex-shrink-0 transition-opacity hover:opacity-90"
-                  style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12.5px] font-medium text-primary-foreground flex-shrink-0 transition-opacity hover:opacity-90"
+                  style={{ background: 'var(--primary)' }}
                 >
                   <Video className="w-3.5 h-3.5" />
                   Dołącz

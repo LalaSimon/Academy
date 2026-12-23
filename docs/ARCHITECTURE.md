@@ -143,7 +143,7 @@ useEffect(() => { axios.get('/api/v1/students').then(...) }, []);
 ### Design System
 - **Styl:** przyjazny i kolorowy — pastelowe tła kart, zaokrąglone rogi (`rounded-2xl`), czytelna typografia
 - **Animacje:** Framer Motion dla przejść stron (`AnimatePresence`) i wejść kart (`motion.div`)
-- **Kolory akcentów:** per rola — np. indigo dla admina, emerald dla nauczyciela, violet dla ucznia
+- **Kolory:** tokeny w `apps/web/src/index.css`, jeden akcent (zieleń) dla wszystkich ról; kolor zajęć oznacza język
 - **Dark mode:** obsługiwany przez shadcn/Tailwind, domyślnie light
 
 ## Moduły NestJS

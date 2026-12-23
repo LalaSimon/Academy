@@ -25,6 +25,7 @@ export interface PaymentStats {
   overdue: number;
   totalAmount: number;
   paidAmount: number;
+  pendingAmount: number;
   overdueAmount: number;
 }
 

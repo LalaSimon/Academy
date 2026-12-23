@@ -14,10 +14,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_COLORS: Record<string, string> = {
-  SCHEDULED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  ONGOING: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
+  SCHEDULED: 'bg-primary/10 text-primary border border-primary/25',
+  ONGOING: 'bg-success-subtle text-success border border-success/25',
   COMPLETED: 'bg-muted/40 text-muted-foreground border border-border',
-  CANCELLED: 'bg-red-500/15 text-red-400 border border-red-500/20',
+  CANCELLED: 'bg-destructive-subtle text-destructive border border-destructive/25',
 };
 
 type Tab = 'all' | 'upcoming' | 'past';
@@ -124,7 +124,7 @@ export default function ParentChildClassesPage() {
                         href={(cls as { meetLink: string }).meetLink}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="flex items-center gap-1.5 text-xs font-medium text-emerald-500 hover:text-emerald-400 transition-colors"
+                        className="flex items-center gap-1.5 text-xs font-medium text-success hover:text-success transition-colors"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <Video className="w-3.5 h-3.5" />

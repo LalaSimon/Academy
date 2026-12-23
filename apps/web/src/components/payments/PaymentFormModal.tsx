@@ -106,7 +106,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
                 setValue("mode", "student");
                 setValue("targetId", "");
               }}
-              className={`flex-1 py-2 transition-colors ${mode === "student" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 transition-colors ${mode === "student" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Dla ucznia
             </button>
@@ -116,7 +116,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
                 setValue("mode", "group");
                 setValue("targetId", "");
               }}
-              className={`flex-1 py-2 transition-colors ${mode === "group" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 transition-colors ${mode === "group" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Dla grupy (bulk)
             </button>
@@ -247,7 +247,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 bg-violet-500 hover:bg-violet-600 text-white"
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               {isSubmitting
                 ? "Tworzenie..."
