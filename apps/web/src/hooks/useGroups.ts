@@ -137,6 +137,8 @@ export function useAddStudentToGroup() {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
       // Student's profile includes studentGroups — must refresh after membership change
       void qc.invalidateQueries({ queryKey: ['users'] });
+      // Zajęcia ucznia wynikają z jego grup
+      void qc.invalidateQueries({ queryKey: ['classes'] });
     },
   });
 }
@@ -149,6 +151,7 @@ export function useRemoveStudentFromGroup() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
       void qc.invalidateQueries({ queryKey: ['users'] });
+      void qc.invalidateQueries({ queryKey: ['classes'] });
     },
   });
 }

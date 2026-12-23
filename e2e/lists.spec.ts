@@ -46,6 +46,33 @@ test.describe('Listy admina', () => {
     await expect(page).toHaveURL(/\/admin\/students\/.+/);
   });
 
+  test('z profilu ucznia można zapisać go do grupy i wypisać', async ({ page, request }) => {
+    const login = await request.post('/api/v1/auth/login', {
+      data: { email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.academy', password: process.env.TEST_ADMIN_PASSWORD ?? 'Admin1234!' },
+    });
+    const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+    const seeded = await (await request.get('/api/v1/groups/e2e-group-1', { headers })).json();
+    const name = `Zapis ${Date.now()}`;
+    const created = await request.post('/api/v1/groups', { headers, data: { name, language: 'EN', teacherId: seeded.teacher.id } });
+    expect(created.ok()).toBeTruthy();
+    const groupId = (await created.json()).id;
+
+    try {
+      await page.goto('/admin/students');
+      await page.getByText('student@test.academy', { exact: true }).click();
+      await page.getByRole('combobox', { name: 'Grupa' }).click();
+      await page.getByRole('option', { name: new RegExp(`^${name}`) }).click();
+      await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+      await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+
+      page.on('dialog', (d) => d.accept());
+      await page.getByRole('button', { name: `Wypisz z grupy: ${name}` }).click();
+      await expect(page.getByRole('link', { name, exact: true })).toHaveCount(0);
+    } finally {
+      await request.delete(`/api/v1/groups/${groupId}`, { headers });
+    }
+  });
+
   test('klik w zajęcia otwiera panel, a przyciski w wierszu działają osobno', async ({ page }) => {
     await page.goto('/admin/classes?widok=lista');
     await page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first().click();

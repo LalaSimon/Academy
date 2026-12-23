@@ -10,14 +10,16 @@ import { PaymentsTable } from '@/components/payments/PaymentsTable';
 import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
-import { EmptyState, RowList, Section } from '@/components/ui/section';
+import { RowList, Section } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
+import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
 import { useNow } from '@/hooks/useNow';
 import { usePayments, usePaymentStats } from '@/hooks/usePayments';
 import { useLinkParentStudent, useUnlinkParentStudent, useUser, useUsers, type UserDetail } from '@/hooks/useUsers';
 import { classEnd } from '@/lib/classes';
+import { scheduleLabel } from '@/lib/groups';
 import { formatMoney } from '@/lib/payments';
 import { startOfDay } from 'date-fns';
 
@@ -60,12 +62,72 @@ function Guardian({ student }: { student: UserDetail }) {
               return p ? `${p.firstName} ${p.lastName}` : 'Wybierz rodzica';
             }}</SelectValue>
           </SelectTrigger>
-          <SelectContent>
+          <SelectContent align="end" className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
             {parents?.data.map((p) => <SelectItem key={p.id} value={p.id}>{p.firstName} {p.lastName} ({p.email})</SelectItem>)}
           </SelectContent>
         </Select>
         <Button variant="outline" disabled={!parentId || link.isPending} onClick={() => link.mutate({ parentId, studentId: student.id }, { onError })}>Przypisz</Button>
       </div>
+    </div>
+  );
+}
+
+function Groups({ student }: { student: UserDetail }) {
+  const [groupId, setGroupId] = useState('');
+  // shortcut: pierwsze 100 grup, wyszukiwarka w liście, gdy szkoła przekroczy tę liczbę
+  const { data: groups } = useGroups({ limit: 100 });
+  const add = useAddStudentToGroup();
+  const remove = useRemoveStudentFromGroup();
+  const onError = () => toast.error('Nie udało się zmienić grupy');
+
+  const enrolled = new Set(student.studentGroups.map((g) => g.group.id));
+  const available = groups?.data.filter((g) => g.isActive && !enrolled.has(g.id)) ?? [];
+  const selected = available.find((g) => g.id === groupId);
+
+  const enrol = () => {
+    if (!selected) return;
+    const full = selected._count.students >= selected.maxStudents;
+    if (full && !confirm(`Grupa „${selected.name}” jest pełna (${selected._count.students} z ${selected.maxStudents}). Zapisać mimo to?`)) return;
+    add.mutate({ groupId: selected.id, studentId: student.id }, { onError, onSuccess: () => { setGroupId(''); toast.success(`Zapisano do grupy ${selected.name}`); } });
+  };
+
+  return (
+    <div className="space-y-3 text-sm">
+      {student.studentGroups.length === 0 ? <p className="text-muted-foreground">Nie należy do żadnej grupy.</p> : (
+        <RowList>
+          {student.studentGroups.map(({ group: g }) => (
+            <div key={g.id} className="flex items-center justify-between gap-2 py-1 pr-2 pl-4">
+              <Link to={`/admin/groups/${g.id}`} className="min-w-0 truncate py-2 font-medium underline-offset-4 hover:underline">{g.name}</Link>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`Wypisz z grupy: ${g.name}`}
+                disabled={remove.isPending}
+                onClick={() => confirm(`Wypisać z grupy „${g.name}”?`) && remove.mutate({ groupId: g.id, studentId: student.id }, { onError })}
+              >
+                Wypisz
+              </Button>
+            </div>
+          ))}
+        </RowList>
+      )}
+      {groups && available.length === 0 ? <p className="text-muted-foreground">Nie ma innych grup do wyboru.</p> : (
+        <div className="flex gap-2">
+          <Select value={groupId} onValueChange={(v: string | null) => setGroupId(v ?? '')}>
+            <SelectTrigger className="min-w-0 flex-1" aria-label="Grupa">
+              <SelectValue>{(v: string) => available.find((g) => g.id === v)?.name ?? 'Wybierz grupę'}</SelectValue>
+            </SelectTrigger>
+            <SelectContent align="end" className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
+              {available.map((g) => (
+                <SelectItem key={g.id} value={g.id}>
+                  {[g.name, scheduleLabel(g.schedules), `${g._count.students} z ${g.maxStudents} miejsc`].filter(Boolean).join(', ')}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button variant="outline" disabled={!selected || add.isPending} onClick={enrol}>Zapisz</Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -126,13 +188,7 @@ export function StudentProfilePage() {
               </Link>
             )}
             <Section title="Grupy">
-              {student.studentGroups.length === 0 ? <EmptyState>Nie należy do żadnej grupy. Dodasz go na stronie grupy.</EmptyState> : (
-                <RowList>
-                  {student.studentGroups.map(({ group: g }) => (
-                    <Link key={g.id} to={`/admin/groups/${g.id}`} className="block px-4 py-3 text-sm font-medium outline-none hover:bg-muted/50 focus-visible:bg-muted">{g.name}</Link>
-                  ))}
-                </RowList>
-              )}
+              <Groups student={student} />
             </Section>
             <Section title="Opiekun"><Guardian student={student} /></Section>
           </div>
