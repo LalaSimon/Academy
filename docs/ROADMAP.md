@@ -622,8 +622,8 @@ SQL injection: brak (40 żądań, zero surowego SQL). Znalezione i zamknięte:
 - [x] Walidacja zamiast 500: `resend-verification`, `verify-email`, `GET /payments?from=`
 - [x] **Baza** — API na koncie bez superusera, porty Postgresa i MinIO tylko na `127.0.0.1`,
       Redis usunięty
-- [x] **Zależności** — 50 → 20 podatności, zero krytycznych. Zostają m.in. `minio` (brak
-      poprawki) i `react-router` (wymaga v8)
+- [x] **Zależności** — zero krytycznych. `react-router` załatany w v7 (7.18.8). Zostaje m.in.
+      `minio` (brak poprawki)
 - [x] **CI** — macierz ról na wszystkich trasach (`test/access-matrix.e2e-spec.ts`),
       `npm audit`, Semgrep
 
@@ -670,7 +670,6 @@ użytkowników.
 
 **Odłożone — jakość:**
 - Testy jednostkowe paneli bez pokrycia: grupy, materiały, użytkownicy, dashboardy admina (dziś 86 testów w 8 plikach — `pages/auth`, `PaymentsPage`, `TeacherClassesPage`, `TeacherGroupDetailPage`, `TodaySchedule`, `ParentSetupPage`)
-- Migracja `react-router` v7 → v8 — zamknęłaby 2 z 3 pozostałych alertów Dependabota. **Nadal odradzana**: major z realną pracą na routingu, a podatność dotyczy trybu RSC, którego to SPA nie używa
 
 **Drobiazgi odnotowane po drodze:**
 - Synchronizacja z Kalendarzem Google jest **jednokierunkowa**: ręczna zmiana w kalendarzu nie wróci do aplikacji i zostanie nadpisana przy najbliższej edycji zajęć
