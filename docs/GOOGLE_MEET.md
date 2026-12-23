@@ -58,6 +58,12 @@ GOOGLE_CALENDAR_ID=primary   # opcjonalne
 
 Po restarcie API w logach pojawi się `Integracja Google Calendar włączona`.
 
+### Gdy linki przestały się tworzyć
+
+`GOOGLE_REFRESH_TOKEN (expired or revoked)` w logach API (`docker logs academy_api | grep Google`) oznacza
+wygasły dostęp. Kliknij **Publish app** (krok 2), wygeneruj nowy token (krok 4), podmień `GOOGLE_REFRESH_TOKEN`
+i odtwórz kontener: `docker compose up -d api` (sam `restart` nie wczytuje `.env`).
+
 ## Zachowanie
 
 | Sytuacja | Efekt |
@@ -65,7 +71,8 @@ Po restarcie API w logach pojawi się `Integracja Google Calendar włączona`.
 | Integracja wyłączona | Link tylko z ręcznego wpisania — jak dotąd |
 | Włączona, link **podany ręcznie** | Ręczny ma **pierwszeństwo** (można wskazać Zoom lub stały pokój) |
 | Włączona, brak linku w formularzu | Link generowany automatycznie przy tworzeniu zajęć |
-| Google zwróci błąd | Zajęcia powstają **bez linku**; błąd trafia do logów |
+| Google zwróci błąd | Zajęcia powstają **bez linku**; błąd trafia do logów, a ekrany pokazują brak linku |
+| Google znów działa | Co godzinę nadchodzące zajęcia bez linku dostają go automatycznie |
 
 Ostatni wiersz jest celowy: brak linku nie może zablokować utworzenia lekcji.
 Link można potem uzupełnić ręcznie, edytując zajęcia.

@@ -87,6 +87,14 @@ export function ClassPanel({ cls, onClose, manage = true }: Props) {
         </p>
       ) : (
         <>
+          {!meetUrl && !isPast && (
+            <p className="mb-4 rounded-md bg-warning-subtle px-3 py-2 text-sm text-warning">
+              Te zajęcia nie mają linku do spotkania.{' '}
+              {manage
+                ? <button type="button" onClick={() => setEditing(true)} className="font-medium underline underline-offset-4">Uzupełnij link</button>
+                : 'Poproś administratora o dodanie.'}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             {meetUrl && !isPast && (
               <a href={meetUrl} target="_blank" rel="noreferrer" className={buttonVariants()}>
