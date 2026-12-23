@@ -1,3 +1,8 @@
+import {
+  MIN_DAYS_TO_PAY,
+  PAYMENT_DUE_DAY,
+  PAYMENT_REMINDER_DAYS,
+} from '@academy/shared';
 import { ClassBilling, PaymentStatus } from '@prisma/client';
 
 /** Amounts are in grosze so sums never drift on fractions. */
@@ -53,9 +58,7 @@ export interface BillingPlan {
 }
 
 const DAY = 24 * 60 * 60 * 1000;
-/** The reminder quotes the amount this long before the due date, so it may not grow later. */
-const FREEZE_BEFORE_DUE = 3 * DAY;
-const MIN_DAYS_TO_PAY = 7;
+const FREEZE_BEFORE_DUE = PAYMENT_REMINDER_DAYS * DAY;
 
 const sum = (items: Item[]) => items.reduce((t, i) => t + i.amount, 0);
 const isOpen = (p: ExistingPayment) =>
@@ -260,7 +263,11 @@ function newPayment(
       dueDate: soonest,
     };
   }
-  const usual = endOfDay(period.getFullYear(), period.getMonth(), 14);
+  const usual = endOfDay(
+    period.getFullYear(),
+    period.getMonth(),
+    PAYMENT_DUE_DAY,
+  );
   const month = period.toLocaleString('pl-PL', {
     month: 'long',
     year: 'numeric',

@@ -6,6 +6,7 @@ import { ClassStatus, Role } from '@academy/shared';
 import { StudentAttendance } from '@/components/attendance/StudentAttendance';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
+import { BillingHelp } from '@/components/payments/BillingHelp';
 import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
 import { CreditNotice } from '@/components/payments/PaymentItems';
 import { PaymentsTable } from '@/components/payments/PaymentsTable';
@@ -213,13 +214,16 @@ export function StudentProfilePage() {
 
       {tab === 'platnosci' && (
         <div className="space-y-4">
-          {money && money.total > 0 && (
-            <p className="text-sm text-muted-foreground">
-              Do zapłaty <b className="font-semibold text-foreground">{formatMoney(money.pendingAmount + money.overdueAmount)}</b>
-              {money.overdueAmount > 0 && <>, w tym po terminie <b className="font-semibold text-destructive">{formatMoney(money.overdueAmount)}</b></>}.
-              {' '}Zapłacono dotąd {formatMoney(money.paidAmount)}.
-            </p>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            {money && money.total > 0 && (
+              <p className="text-sm text-muted-foreground">
+                Do zapłaty <b className="font-semibold text-foreground">{formatMoney(money.pendingAmount + money.overdueAmount)}</b>
+                {money.overdueAmount > 0 && <>, w tym po terminie <b className="font-semibold text-destructive">{formatMoney(money.overdueAmount)}</b></>}.
+                {' '}Zapłacono dotąd {formatMoney(money.paidAmount)}.
+              </p>
+            )}
+            <BillingHelp />
+          </div>
           <CreditNotice items={payments?.credit}>
             {(amount) => (
               <Button

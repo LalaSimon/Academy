@@ -92,3 +92,10 @@ export const NotificationType = {
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
 export const MAX_UPLOAD_MB = 50;
+
+/** Monthly payments are due on this day of the month… */
+export const PAYMENT_DUE_DAY = 14;
+/** …but never sooner than this after they are issued. */
+export const MIN_DAYS_TO_PAY = 7;
+/** The reminder quotes the amount, so from then on a payment no longer grows. */
+export const PAYMENT_REMINDER_DAYS = 3;
