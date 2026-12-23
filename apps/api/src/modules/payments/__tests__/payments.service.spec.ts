@@ -68,7 +68,7 @@ const prismaMock = {
     delete: jest.fn(),
   },
   paymentItem: {
-    aggregate: jest.fn().mockResolvedValue({ _sum: { amount: null } }),
+    findMany: jest.fn().mockResolvedValue([]),
   },
   user: {
     findUnique: jest.fn(),

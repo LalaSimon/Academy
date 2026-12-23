@@ -110,20 +110,20 @@ export class PaymentsService {
       }),
       this.prisma.payment.count({ where }),
       studentId
-        ? this.prisma.paymentItem.aggregate({
+        ? this.prisma.paymentItem.findMany({
             where: { studentId, paymentId: null },
-            _sum: { amount: true },
+            ...ITEMS,
           })
-        : null,
+        : [],
     ]);
 
-    // `credit`: what lowers this student's next payment
+    // `credit`: what lowers this student's next payment, and why
     return {
       data,
       total,
       page,
       limit,
-      credit: -Number(credit?._sum.amount ?? 0) || 0,
+      credit,
     };
   }
 
@@ -319,14 +319,14 @@ export class PaymentsService {
         _sum: { amount: true },
       });
       if (!_sum.amount) {
-        throw new BadRequestException('Uczeń nie ma nadpłaty');
+        throw new BadRequestException('Nie ma kwoty do zwrotu');
       }
       const now = new Date();
       const payment = await tx.payment.create({
         data: {
           studentId,
           amount: _sum.amount,
-          description: 'Zwrot nadpłaty',
+          description: 'Zwrot pieniędzy',
           status: 'REFUNDED',
           dueDate: now,
           paidAt: now,

@@ -1,5 +1,5 @@
 import { toast } from 'sonner';
-import { PaymentItems } from '@/components/payments/PaymentItems';
+import { CreditNotice, PaymentItems } from '@/components/payments/PaymentItems';
 import { Button } from '@/components/ui/button';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
 import { useCheckoutPayment, usePayments, type Payment } from '@/hooks/usePayments';
@@ -15,7 +15,7 @@ function Row({ payment: p, onPay, busy }: { payment: Payment; onPay?: () => void
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium">{p.description}</p>
         <p className={p.status === 'OVERDUE' ? 'text-destructive' : 'text-muted-foreground'}>
-          {p.paidAt ? `Zapłacono ${date(p.paidAt)}` : `${p.status === 'OVERDUE' ? 'Termin minął' : 'Termin'} ${date(p.dueDate)}`}
+          {p.paidAt ? `${p.status === 'REFUNDED' ? 'Zwrócono' : 'Zapłacono'} ${date(p.paidAt)}` : `${p.status === 'OVERDUE' ? 'Termin minął' : 'Termin'} ${date(p.dueDate)}`}
         </p>
         <PaymentItems payment={p} />
       </div>
@@ -53,11 +53,7 @@ export function LearnerPayments({ studentId, returnPath }: { studentId: string; 
 
   return (
     <div className="space-y-8">
-      {data.credit > 0 && (
-        <p className="rounded-lg bg-success-subtle px-4 py-3 text-sm text-success">
-          Nadpłata <b className="font-semibold">{formatMoney(data.credit)}</b> obniży następną płatność.
-        </p>
-      )}
+      <CreditNotice items={data.credit} />
       <Section title={due.length > 0 ? `Do zapłaty: ${formatMoney(due.reduce((sum, p) => sum + Number(p.amount), 0))}` : 'Do zapłaty'}>
         {due.length === 0 ? <EmptyState>Wszystko opłacone.</EmptyState> : (
           <RowList>{due.map((p) => <Row key={p.id} payment={p} busy={checkout.isPending} onPay={() => void pay(p.id)} />)}</RowList>

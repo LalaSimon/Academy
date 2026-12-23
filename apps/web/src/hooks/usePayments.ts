@@ -1,6 +1,14 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
+export interface PaymentItem {
+  id: string;
+  description: string;
+  classDate: string | null;
+  /** Negative: lowers the payment, the description says why. */
+  amount: string;
+}
+
 export interface Payment {
   id: string;
   studentId: string;
@@ -16,7 +24,7 @@ export interface Payment {
   paymentProvider: string | null;
   createdAt: string;
   /** Empty for payments entered by hand. */
-  items: { id: string; description: string; classDate: string | null; amount: string }[];
+  items: PaymentItem[];
   student: { id: string; firstName: string; lastName: string; email: string };
 }
 
@@ -58,7 +66,7 @@ export function usePayments({ enabled = true, ...query }: PaymentsQuery = {}) {
     placeholderData: keepPreviousData,
     queryFn: () =>
       api
-        .get<{ data: Payment[]; total: number; page: number; limit: number; credit: number }>('/payments', { params: query })
+        .get<{ data: Payment[]; total: number; page: number; limit: number; credit: PaymentItem[] }>('/payments', { params: query })
         .then((r) => r.data),
     enabled,
   });

@@ -58,7 +58,15 @@ describe('Billing (e2e)', () => {
   };
   const paymentsOf = async (name: string, as = 'admin') => {
     const { body } = await call('get', `/payments?studentId=${ids[name]}`, as);
-    return body as { data: PaymentRow[]; credit: number };
+    const { data, credit } = body as {
+      data: PaymentRow[];
+      credit: { amount: string; description: string }[];
+    };
+    return {
+      data,
+      credit: credit.reduce((sum, i) => sum - Number(i.amount), 0),
+      reasons: credit.map((i) => i.description),
+    };
   };
   const enrol = (name: string, billFrom?: string) =>
     call('post', `/groups/${groupId}/students/${ids[name]}`, 'admin', {
@@ -177,6 +185,7 @@ describe('Billing (e2e)', () => {
     const ann = await paymentsOf('ann');
     expect(Number(ann.data[0].amount)).toBe(total * PRICE);
     expect(ann.credit).toBe(PRICE);
+    expect(ann.reasons[0]).toMatch(/^Odwołane zajęcia w dniu .+Billing group/);
     const bob = await paymentsOf('bob');
     expect(Number(bob.data[0].amount)).toBe((total - 1) * PRICE);
     expect(bob.credit).toBe(0);

@@ -6,6 +6,7 @@ import { StudentAttendance } from '@/components/attendance/StudentAttendance';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
 import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
+import { CreditNotice } from '@/components/payments/PaymentItems';
 import { PaymentsTable } from '@/components/payments/PaymentsTable';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
@@ -156,7 +157,6 @@ export function StudentProfilePage() {
   const { data: payments } = usePayments({ studentId, limit: 100 });
   const { data: money } = usePaymentStats({ studentId });
   const refundCredit = useRefundCredit();
-  const credit = payments?.credit ?? 0;
 
   const tabs: PageTab[] = [
     { id: 'przeglad', label: 'Przegląd' },
@@ -219,20 +219,19 @@ export function StudentProfilePage() {
               {' '}Zapłacono dotąd {formatMoney(money.paidAmount)}.
             </p>
           )}
-          {credit > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-success-subtle px-4 py-3 text-sm text-success">
-              <span>Nadpłata <b className="font-semibold">{formatMoney(credit)}</b> obniży następną płatność.</span>
+          <CreditNotice items={payments?.credit}>
+            {(amount) => (
               <Button
                 variant="outline"
                 size="sm"
                 className="text-foreground"
                 disabled={refundCredit.isPending}
-                onClick={() => confirm(`Czy ${formatMoney(credit)} wróciło już do ucznia, np. przelewem? Aplikacja sama nie wykonuje zwrotu.`) && refundCredit.mutate(studentId, { onError: () => toast.error('Nie udało się zapisać zwrotu') })}
+                onClick={() => confirm(`Czy ${amount} wróciło już do ucznia, np. przelewem? Aplikacja sama nie wykonuje zwrotu.`) && refundCredit.mutate(studentId, { onError: () => toast.error('Nie udało się zapisać zwrotu') })}
               >
                 Zapisz zwrot
               </Button>
-            </div>
-          )}
+            )}
+          </CreditNotice>
           <PaymentsTable payments={payments?.data ?? []} showStudent={false} empty="Ten uczeń nie ma jeszcze płatności." />
         </div>
       )}

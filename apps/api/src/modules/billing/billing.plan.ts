@@ -89,8 +89,12 @@ export function planBilling(
     const counts = p.status === 'PAID' || p.amount < 0;
     for (const item of p.items) {
       if (counts) {
-        const amount = (settled.get(item.sourceId)?.amount ?? 0) + item.amount;
-        settled.set(item.sourceId, { ...item, amount });
+        const previous = settled.get(item.sourceId);
+        settled.set(item.sourceId, {
+          // The charge names the class, a credit only says why it was given
+          ...(item.amount > 0 ? item : (previous ?? item)),
+          amount: (previous?.amount ?? 0) + item.amount,
+        });
       } else if (item.amount > 0) {
         // Cancelled or refunded by an admin, so never charge it again.
         // Credit used there is left out of the sum, so the student gets it back.
@@ -133,7 +137,11 @@ export function planBilling(
       amount: delta,
     };
     if (delta > 0) charges.push({ item, cls });
-    else credits.push(item);
+    else
+      credits.push({
+        ...item,
+        description: creditReason(item, cls, attends),
+      });
   }
 
   // 3. Which payment each charge goes to
@@ -200,6 +208,24 @@ export function planBilling(
     drop: drafts.filter((d) => d.id && !d.items.length).map((d) => d.id!),
     credit: credits,
   };
+}
+
+/** Shown to parents, so it says what happened rather than just "credit". */
+function creditReason(
+  item: Item,
+  cls: BillableClass | undefined,
+  attends: boolean,
+): string {
+  // No class date: a card payment difference, already described
+  if (!item.classDate) return item.description;
+  const day = item.classDate.toLocaleDateString('pl-PL');
+  const reason =
+    !cls || cls.cancelled
+      ? 'Odwołane zajęcia'
+      : attends
+        ? 'Obniżona cena zajęć'
+        : 'Wypisanie z grupy, zajęcia';
+  return `${reason} w dniu ${day} (${item.description})`;
 }
 
 function newPayment(

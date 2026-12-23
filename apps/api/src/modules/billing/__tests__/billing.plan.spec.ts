@@ -257,4 +257,24 @@ describe('planBilling', () => {
     expect(payments[0]).toEqual(manual);
     expect(credit).toBe(PRICE);
   });
+
+  it('says why credit was given', () => {
+    const paid = pay(run(JANUARY).payments);
+    const now = new Date(2027, 0, 2);
+    const reason = (classes: BillableClass[]) =>
+      run(classes, paid, now).plan.credit[0].description;
+    const change = (over: Partial<BillableClass>) => [
+      { ...JANUARY[0], ...over },
+      ...JANUARY.slice(1),
+    ];
+    const cancelled = 'Odwołane zajęcia w dniu 6.01.2027 (Angielski)';
+    expect(reason(change({ cancelled: true }))).toBe(cancelled);
+    expect(reason(JANUARY.slice(1))).toBe(cancelled);
+    expect(reason(change({ billFrom: null }))).toBe(
+      'Wypisanie z grupy, zajęcia w dniu 6.01.2027 (Angielski)',
+    );
+    expect(reason(change({ price: 3000 }))).toBe(
+      'Obniżona cena zajęć w dniu 6.01.2027 (Angielski)',
+    );
+  });
 });
