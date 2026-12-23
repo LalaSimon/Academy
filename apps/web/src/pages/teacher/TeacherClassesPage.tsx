@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { startOfDay, subDays } from 'date-fns';
+import { ClassStatus } from '@academy/shared';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
 import { PageHeader } from '@/components/ui/page-header';
@@ -19,7 +20,7 @@ export function TeacherClassesPage() {
   const before = useClasses({ from: subDays(today, PAST_DAYS).toISOString(), to: new Date(today.getTime() - 1).toISOString(), limit: 200 });
 
   const fromToday = ahead.data?.data ?? [];
-  const upcoming = fromToday.filter((c) => classEnd(c) > now && c.status !== 'COMPLETED');
+  const upcoming = fromToday.filter((c) => classEnd(c) > now && c.status !== ClassStatus.COMPLETED);
   const past = [...(before.data?.data ?? []), ...fromToday.filter((c) => !upcoming.includes(c))].reverse();
   const unmarked = past.filter((c) => classState(c, now) === 'unmarked');
 

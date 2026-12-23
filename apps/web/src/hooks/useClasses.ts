@@ -1,7 +1,6 @@
+import type { ClassStatus } from '@academy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-
-export type ClassStatus = 'SCHEDULED' | 'ONGOING' | 'COMPLETED' | 'CANCELLED';
 
 export interface ClassGroup {
   id: string;

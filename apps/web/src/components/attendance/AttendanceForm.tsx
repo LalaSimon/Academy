@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { ATTENDANCE_STATUS_LABEL, AttendanceStatus } from '@academy/shared';
 import { Button } from '@/components/ui/button';
-import { useBulkUpdateAttendance, useClassAttendance, type AttendanceStatus } from '@/hooks/useAttendance';
+import { useBulkUpdateAttendance, useClassAttendance } from '@/hooks/useAttendance';
 import { cn } from '@/lib/utils';
 
-const OPTIONS: { status: AttendanceStatus; label: string; active: string }[] = [
-  { status: 'PRESENT', label: 'Obecny', active: 'bg-success-subtle text-success' },
-  { status: 'LATE', label: 'Spóźniony', active: 'bg-warning-subtle text-warning' },
-  { status: 'ABSENT', label: 'Nieobecny', active: 'bg-destructive-subtle text-destructive' },
+const OPTIONS: { status: AttendanceStatus; active: string }[] = [
+  { status: AttendanceStatus.PRESENT, active: 'bg-success-subtle text-success' },
+  { status: AttendanceStatus.LATE, active: 'bg-warning-subtle text-warning' },
+  { status: AttendanceStatus.ABSENT, active: 'bg-destructive-subtle text-destructive' },
 ];
 
 export function AttendanceForm({ classId }: { classId: string }) {
@@ -34,7 +35,7 @@ export function AttendanceForm({ classId }: { classId: string }) {
 
   const statusOf = (r: (typeof records)[number]) => changes[r.student.id] ?? r.status;
   const unmarked = records.filter((r) => !statusOf(r));
-  const newlyAbsent = records.filter((r) => changes[r.student.id] === 'ABSENT' && r.status !== 'ABSENT');
+  const newlyAbsent = records.filter((r) => changes[r.student.id] === AttendanceStatus.ABSENT && r.status !== AttendanceStatus.ABSENT);
   const items = Object.entries(changes).map(([studentId, status]) => ({ studentId, status }));
 
   const handleSave = () =>
@@ -59,7 +60,7 @@ export function AttendanceForm({ classId }: { classId: string }) {
           onClick={() =>
             setChanges((prev) => ({
               ...prev,
-              ...Object.fromEntries(unmarked.map((r) => [r.student.id, 'PRESENT' as const])),
+              ...Object.fromEntries(unmarked.map((r) => [r.student.id, AttendanceStatus.PRESENT])),
             }))
           }
         >
@@ -75,10 +76,10 @@ export function AttendanceForm({ classId }: { classId: string }) {
             <li key={r.student.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5">
               <span className="text-sm">
                 {name}
-                {current === 'EXCUSED' && <span className="block text-muted-foreground">usprawiedliwiony</span>}
+                {current === AttendanceStatus.EXCUSED && <span className="block text-muted-foreground">{ATTENDANCE_STATUS_LABEL.EXCUSED}</span>}
               </span>
               <div role="group" aria-label={name} className="flex divide-x divide-border overflow-hidden rounded-md border border-input">
-                {OPTIONS.map(({ status, label, active }) => (
+                {OPTIONS.map(({ status, active }) => (
                   <button
                     key={status}
                     type="button"
@@ -89,7 +90,7 @@ export function AttendanceForm({ classId }: { classId: string }) {
                       current === status ? cn('font-medium', active) : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                     )}
                   >
-                    {label}
+                    {ATTENDANCE_STATUS_LABEL[status]}
                   </button>
                 ))}
               </div>

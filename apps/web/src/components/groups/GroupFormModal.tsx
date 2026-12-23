@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
+import { Role } from '@academy/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -41,7 +42,7 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
   const updateGroup = useUpdateGroup();
   const [apiError, setApiError] = useState<string | null>(null);
   const [slots, setSlots] = useState<SlotState[]>([]);
-  const { data: teachersData } = useUsers({ role: 'TEACHER', limit: 100 });
+  const { data: teachersData } = useUsers({ role: Role.TEACHER, limit: 100 });
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
     defaultValues: { maxStudents: 10 },

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Video } from 'lucide-react';
 import { toast } from 'sonner';
+import { ClassStatus } from '@academy/shared';
 import { AttendanceForm } from '@/components/attendance/AttendanceForm';
 import { ClassFormModal } from '@/components/classes/ClassFormModal';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -60,9 +61,9 @@ export function ClassPanel({ cls, onClose, manage = true }: Props) {
   const day = start.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' });
   const isPast = state === 'done' || state === 'unmarked';
 
-  const setStatus = (status: 'COMPLETED' | 'CANCELLED', message: string) =>
+  const setStatus = (status: ClassStatus, message: string) =>
     updateStatus.mutate(
-      { id: cls.id, status, cancelReason: status === 'CANCELLED' ? reason.trim() || undefined : undefined },
+      { id: cls.id, status, cancelReason: status === ClassStatus.CANCELLED ? reason.trim() || undefined : undefined },
       {
         onSuccess: () => {
           setCancelling(false);
@@ -92,11 +93,11 @@ export function ClassPanel({ cls, onClose, manage = true }: Props) {
                 <Video /> Dołącz do Meet
               </a>
             )}
-            {state !== 'upcoming' && cls.status !== 'COMPLETED' && (
+            {state !== 'upcoming' && cls.status !== ClassStatus.COMPLETED && (
               <Button
                 variant="outline"
                 disabled={updateStatus.isPending}
-                onClick={() => setStatus('COMPLETED', 'Zajęcia oznaczone jako zakończone')}
+                onClick={() => setStatus(ClassStatus.COMPLETED, 'Zajęcia oznaczone jako zakończone')}
               >
                 Oznacz jako zakończone
               </Button>
@@ -110,7 +111,7 @@ export function ClassPanel({ cls, onClose, manage = true }: Props) {
               className="mt-4 space-y-3 rounded-md border border-border p-4"
               onSubmit={(e) => {
                 e.preventDefault();
-                setStatus('CANCELLED', 'Zajęcia odwołane');
+                setStatus(ClassStatus.CANCELLED, 'Zajęcia odwołane');
               }}
             >
               <div className="space-y-1.5">

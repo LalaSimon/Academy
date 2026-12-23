@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
+import { ClassStatus, PaymentStatus, Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { CreateUserDto, ParentDataDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
@@ -63,7 +64,10 @@ export class UsersService {
             where: { isActive: true },
             select: { group: { select: { id: true, name: true } } },
           },
-          payments: { where: { status: 'OVERDUE' }, select: { amount: true } },
+          payments: {
+            where: { status: PaymentStatus.OVERDUE },
+            select: { amount: true },
+          },
         },
         skip,
         take: limit,
@@ -142,7 +146,7 @@ export class UsersService {
     const { password, ...parentRest } = parentData;
     const passwordHash = await argon2.hash(password);
     const parent = await this.prisma.user.create({
-      data: { ...parentRest, passwordHash, role: 'PARENT' },
+      data: { ...parentRest, passwordHash, role: Role.PARENT },
       select: { id: true },
     });
     await this.linkParentStudent(parent.id, studentId);
@@ -219,7 +223,7 @@ export class UsersService {
       orderBy: { scheduledAt: 'desc' },
     });
 
-    const completed = classes.filter((c) => c.status === 'COMPLETED');
+    const completed = classes.filter((c) => c.status === ClassStatus.COMPLETED);
 
     // Per-month breakdown
     const monthMap = new Map<
@@ -246,7 +250,7 @@ export class UsersService {
       }
       const m = monthMap.get(key)!;
       m.total++;
-      if (c.status === 'COMPLETED') {
+      if (c.status === ClassStatus.COMPLETED) {
         m.completed++;
         m.hours += c.durationMin / 60;
       }
@@ -279,7 +283,7 @@ export class UsersService {
       }
       const g = groupMap.get(c.group.id)!;
       g.total++;
-      if (c.status === 'COMPLETED') {
+      if (c.status === ClassStatus.COMPLETED) {
         g.completed++;
         g.hours += c.durationMin / 60;
       }
@@ -294,8 +298,10 @@ export class UsersService {
       overall: {
         total: classes.length,
         completed: completed.length,
-        cancelled: classes.filter((c) => c.status === 'CANCELLED').length,
-        scheduled: classes.filter((c) => c.status === 'SCHEDULED').length,
+        cancelled: classes.filter((c) => c.status === ClassStatus.CANCELLED)
+          .length,
+        scheduled: classes.filter((c) => c.status === ClassStatus.SCHEDULED)
+          .length,
         hours: Math.round(totalHours * 100) / 100,
       },
       byMonth: Array.from(monthMap.values())

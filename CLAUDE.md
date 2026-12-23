@@ -142,7 +142,8 @@ gh api -X DELETE repos/LalaSimon/Academy/branches/main/protection/enforce_admins
 
 - `@base-ui/react` Select: `onValueChange` zwraca `string | null` — zawsze guarduj: `(v: string | null) => v && setValue(...)`.
 - `@base-ui/react` Select.Value pokazuje raw value, nie label — zawsze ręcznie wyszukuj label przez `.find()`.
-- `Role` importuj z `@prisma/client`, nie z własnych enumów.
+- **Statusy, role i typy nigdy jako goły tekst** — `PaymentStatus.PAID`, nie `'PAID'`. API importuje je z `@prisma/client`, web z `@academy/shared`. Polskie nazwy i wspólne limity (np. `MAX_UPLOAD_MB`) są tylko w `packages/shared/src/index.ts`, dla obu aplikacji. Nowa wartość w `schema.prisma` = dopisanie jej tam (pilnuje `shared-enums.spec.ts`).
+- `packages/shared` nie ma kroku budowania: API uruchamia go wprost w Node 24, więc dozwolona jest tylko składnia, która znika razem z typami (bez `enum`).
 - Po dodaniu shadcn komponentu napraw importy: `src/lib/utils` → `@/lib/utils`.
 - W `apps/web` zawsze używaj `import { api } from '@/lib/api'` — nigdy gołego `import axios from 'axios'`. Tylko `api` ma interceptory z tokenem JWT. Gołe axios → 401.
 - `api` ma `baseURL: '/api/v1'` — URL-e w hookach zaczynaj od `/resource/`, nigdy od `/api/v1/resource/` (podwójny prefix → 404).

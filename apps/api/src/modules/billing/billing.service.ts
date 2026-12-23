@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
-import { Prisma } from '@prisma/client';
+import {
+  ClassBilling,
+  ClassStatus,
+  PaymentStatus,
+  Prisma,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import {
   BillableClass,
@@ -143,7 +148,7 @@ export class BillingService {
       if (!count)
         await tx.payment.update({
           where: { id },
-          data: { status: 'CANCELLED', amount: 0 },
+          data: { status: PaymentStatus.CANCELLED, amount: 0 },
         });
     }
 
@@ -152,7 +157,7 @@ export class BillingService {
         description: p.description,
         amount: toDecimal(p.amount),
         // Fully covered by credit
-        ...(p.amount === 0 && { status: 'PAID' as const, paidAt: now }),
+        ...(p.amount === 0 && { status: PaymentStatus.PAID, paidAt: now }),
       };
       const { id } = p.id
         ? await tx.payment.update({ where: { id: p.id }, data })
@@ -235,7 +240,7 @@ export class BillingService {
           {
             group: { students: { some: { studentId, isActive: true } } },
             OR: [
-              { billing: 'SINGLE' },
+              { billing: ClassBilling.SINGLE },
               { scheduledAt: { lte: monthEnd(now) } },
             ],
           },
@@ -269,7 +274,7 @@ export class BillingService {
         title: c.title,
         scheduledAt: c.scheduledAt,
         price: toMinor(c.pricePerClass),
-        cancelled: c.status === 'CANCELLED',
+        cancelled: c.status === ClassStatus.CANCELLED,
         billing: c.billing!,
         group: c.group && { id: c.group.id, name: c.group.name },
         billFrom: c.studentId

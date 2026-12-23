@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { AttendanceStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BulkUpdateAttendanceDto } from './dto/bulk-update-attendance.dto';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -104,7 +105,9 @@ export class AttendanceService {
             attendanceRate: attendances.length
               ? Math.round(
                   (attendances.filter(
-                    (a) => a.status === 'PRESENT' || a.status === 'LATE',
+                    (a) =>
+                      a.status === AttendanceStatus.PRESENT ||
+                      a.status === AttendanceStatus.LATE,
                   ).length /
                     attendances.length) *
                     100,
@@ -144,7 +147,9 @@ export class AttendanceService {
             markedAt: new Date(),
             // Reset flagi powiadomienia gdy uczeń przestaje być nieobecny
             // → kolejna nieobecność wyśle maila ponownie
-            ...(item.status !== 'ABSENT' && { absenceNotifiedAt: null }),
+            ...(item.status !== AttendanceStatus.ABSENT && {
+              absenceNotifiedAt: null,
+            }),
           },
           select: ATTENDANCE_SELECT,
         }),
@@ -162,14 +167,14 @@ export class AttendanceService {
     dto: BulkUpdateAttendanceDto,
   ) {
     const absentIds = dto.items
-      .filter((i) => i.status === 'ABSENT')
+      .filter((i) => i.status === AttendanceStatus.ABSENT)
       .map((i) => i.studentId);
     if (absentIds.length === 0) return;
 
     const toNotify = await this.prisma.attendance.findMany({
       where: {
         classId: dto.classId,
-        status: 'ABSENT',
+        status: AttendanceStatus.ABSENT,
         absenceNotifiedAt: null,
         studentId: { in: absentIds },
       },
@@ -277,23 +282,30 @@ export class AttendanceService {
       }
       const entry = groupMap.get(g.id)!;
       entry.total++;
-      if (a.status === 'PRESENT') entry.present++;
-      else if (a.status === 'LATE') entry.late++;
-      else if (a.status === 'ABSENT') entry.absent++;
-      else if (a.status === 'EXCUSED') entry.excused++;
+      if (a.status === AttendanceStatus.PRESENT) entry.present++;
+      else if (a.status === AttendanceStatus.LATE) entry.late++;
+      else if (a.status === AttendanceStatus.ABSENT) entry.absent++;
+      else if (a.status === AttendanceStatus.EXCUSED) entry.excused++;
     }
 
     const total = attendances.length;
-    const present = attendances.filter((a) => a.status === 'PRESENT').length;
-    const late = attendances.filter((a) => a.status === 'LATE').length;
+    const present = attendances.filter(
+      (a) => a.status === AttendanceStatus.PRESENT,
+    ).length;
+    const late = attendances.filter(
+      (a) => a.status === AttendanceStatus.LATE,
+    ).length;
 
     return {
       overall: {
         total,
         present,
         late,
-        absent: attendances.filter((a) => a.status === 'ABSENT').length,
-        excused: attendances.filter((a) => a.status === 'EXCUSED').length,
+        absent: attendances.filter((a) => a.status === AttendanceStatus.ABSENT)
+          .length,
+        excused: attendances.filter(
+          (a) => a.status === AttendanceStatus.EXCUSED,
+        ).length,
         attendanceRate:
           total > 0 ? Math.round(((present + late) / total) * 100) : 0,
       },

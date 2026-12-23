@@ -1,3 +1,4 @@
+import type { ClassStatus, Role } from '@academy/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -13,7 +14,7 @@ export interface User {
   firstName: string;
   lastName: string;
   phone: string | null;
-  role: 'ADMIN' | 'TEACHER' | 'STUDENT' | 'PARENT';
+  role: Role;
   isMinor: boolean;
   isActive: boolean;
   createdAt: string;
@@ -101,7 +102,7 @@ export interface TeacherStats {
   overall: { total: number; completed: number; cancelled: number; scheduled: number; hours: number };
   byMonth: { year: number; month: number; total: number; completed: number; hours: number }[];
   byGroup: { group: { id: string; name: string; language: string | null; level: string | null }; total: number; completed: number; hours: number }[];
-  classes: { id: string; title: string; scheduledAt: string; durationMin: number; status: string; group: { id: string; name: string } }[];
+  classes: { id: string; title: string; scheduledAt: string; durationMin: number; status: ClassStatus; group: { id: string; name: string } }[];
 }
 
 export function useTeacherStats(teacherId: string, range?: { from?: string; to?: string }) {

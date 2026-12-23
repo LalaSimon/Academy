@@ -1,8 +1,6 @@
-import type { Material, MaterialType } from '@/hooks/useMaterials';
+import type { Material } from '@/hooks/useMaterials';
 import { api } from '@/lib/api';
 import { openExternalUrl } from '@/lib/utils';
-
-export const MATERIAL_TYPE: Record<MaterialType, string> = { PDF: 'PDF', VIDEO: 'Wideo', AUDIO: 'Audio', IMAGE: 'Obraz', LINK: 'Link', OTHER: 'Inny plik' };
 
 /** Link otwiera w nowej karcie, plik pobiera przez API (MinIO nie jest dostępne z przeglądarki). */
 export async function openMaterial(m: Material) {

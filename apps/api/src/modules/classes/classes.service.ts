@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { ClassStatus } from '@prisma/client';
+import {
+  AttendanceStatus,
+  ClassBilling,
+  ClassStatus,
+  NotificationType,
+} from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { ClassCalendarService } from '../google/class-calendar.service';
@@ -176,7 +181,7 @@ export class ClassesService {
           durationMin: dto.durationMin,
           meetLink: dto.meetLink,
           pricePerClass: dto.pricePerClass,
-          billing: 'SINGLE',
+          billing: ClassBilling.SINGLE,
           groupId: dto.groupId,
           teacherId,
         },
@@ -201,7 +206,7 @@ export class ClassesService {
         durationMin: dto.durationMin,
         meetLink: dto.meetLink,
         pricePerClass: dto.pricePerClass,
-        billing: 'SINGLE',
+        billing: ClassBilling.SINGLE,
         studentId: dto.studentId,
         teacherId,
       },
@@ -210,7 +215,11 @@ export class ClassesService {
 
     if (dto.studentId) {
       await this.prisma.attendance.create({
-        data: { classId: cls.id, studentId: dto.studentId, status: 'PRESENT' },
+        data: {
+          classId: cls.id,
+          studentId: dto.studentId,
+          status: AttendanceStatus.PRESENT,
+        },
       });
       await this.billing.syncClasses([cls.id]);
     }
@@ -335,14 +344,14 @@ export class ClassesService {
 
     await this.billing.syncClasses([id]);
 
-    if (status === 'CANCELLED') {
+    if (status === ClassStatus.CANCELLED) {
       const studentIds = await this.getClassStudentIds(updated);
       const reason = updated.cancelReason
         ? ` Powód: ${updated.cancelReason}.`
         : '';
       await this.notifications.notifyStudents(
         studentIds,
-        'CLASS_CANCELLED',
+        NotificationType.CLASS_CANCELLED,
         'Zajęcia odwołane',
         `Zajęcia „${updated.title}" (${formatPlDateTime(updated.scheduledAt)}) zostały odwołane.${reason}`,
       );

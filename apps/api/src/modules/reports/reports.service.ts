@@ -1,33 +1,24 @@
+import {
+  ATTENDANCE_STATUS_LABEL,
+  PAYMENT_STATUS_LABEL,
+  ROLE_LABEL,
+} from '@academy/shared';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Workbook } from 'exceljs';
+import { AttendanceStatus, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportPaymentsDto } from './dto/report-payments.dto';
 import { ReportAttendanceDto } from './dto/report-attendance.dto';
 import { ReportStudentsDto } from './dto/report-students.dto';
 import { buildReportSheet, ReportColumn, SummaryRow } from './xlsx-builder';
 
-const PAYMENT_STATUS_LABEL: Record<string, string> = {
-  PENDING: 'Oczekuje',
-  PAID: 'Zapłacone',
-  OVERDUE: 'Zaległe',
-  REFUNDED: 'Zwrot',
-  CANCELLED: 'Anulowane',
-};
-
-// Jasne tła komórek statusu (ARGB) — spójne z kolorystyką w aplikacji.
+// Light status cell backgrounds (ARGB), matching the colours in the app
 const PAYMENT_STATUS_FILL: Record<string, string> = {
-  Zapłacone: 'FFD1FAE5',
-  Oczekuje: 'FFFEF3C7',
-  Zaległe: 'FFFEE2E2',
-  Zwrot: 'FFDBEAFE',
-  Anulowane: 'FFF3F4F6',
-};
-
-const ROLE_LABEL: Record<string, string> = {
-  ADMIN: 'Administrator',
-  TEACHER: 'Nauczyciel',
-  STUDENT: 'Uczeń',
-  PARENT: 'Rodzic',
+  [PAYMENT_STATUS_LABEL.PAID]: 'FFD1FAE5',
+  [PAYMENT_STATUS_LABEL.PENDING]: 'FFFEF3C7',
+  [PAYMENT_STATUS_LABEL.OVERDUE]: 'FFFEE2E2',
+  [PAYMENT_STATUS_LABEL.REFUNDED]: 'FFF3F4F6',
+  [PAYMENT_STATUS_LABEL.CANCELLED]: 'FFF3F4F6',
 };
 
 /**
@@ -114,7 +105,7 @@ export class ReportsService {
       email: p.student.email,
       description: p.description,
       amount: Number(p.amount),
-      status: PAYMENT_STATUS_LABEL[p.status] ?? p.status,
+      status: PAYMENT_STATUS_LABEL[p.status],
       dueDate: p.dueDate,
       paidAt: p.paidAt ?? null,
     }));
@@ -131,13 +122,13 @@ export class ReportsService {
     for (const p of payments) {
       const amount = Number(p.amount);
       acc.total += amount;
-      if (p.status === 'PAID') {
+      if (p.status === PaymentStatus.PAID) {
         acc.paid += amount;
         acc.paidCount++;
-      } else if (p.status === 'OVERDUE') {
+      } else if (p.status === PaymentStatus.OVERDUE) {
         acc.overdue += amount;
         acc.overdueCount++;
-      } else if (p.status === 'PENDING') {
+      } else if (p.status === PaymentStatus.PENDING) {
         acc.pending += amount;
         acc.pendingCount++;
       }
@@ -239,10 +230,10 @@ export class ReportsService {
       }
       if (r.class.group?.name) entry.groups.add(r.class.group.name);
       entry.total++;
-      if (r.status === 'PRESENT') entry.present++;
-      else if (r.status === 'LATE') entry.late++;
-      else if (r.status === 'ABSENT') entry.absent++;
-      else if (r.status === 'EXCUSED') entry.excused++;
+      if (r.status === AttendanceStatus.PRESENT) entry.present++;
+      else if (r.status === AttendanceStatus.LATE) entry.late++;
+      else if (r.status === AttendanceStatus.ABSENT) entry.absent++;
+      else if (r.status === AttendanceStatus.EXCUSED) entry.excused++;
     }
 
     const entries = Array.from(byStudent.values()).sort((a, b) =>
@@ -256,9 +247,13 @@ export class ReportsService {
       { header: 'Uczeń', key: 'student', type: 'text' },
       { header: 'Grupy', key: 'groups', type: 'text' },
       { header: 'Zajęć', key: 'total', type: 'number' },
-      { header: 'Obecny', key: 'present', type: 'number' },
-      { header: 'Spóźniony', key: 'late', type: 'number' },
-      { header: 'Nieobecny', key: 'absent', type: 'number' },
+      {
+        header: ATTENDANCE_STATUS_LABEL.PRESENT,
+        key: 'present',
+        type: 'number',
+      },
+      { header: ATTENDANCE_STATUS_LABEL.LATE, key: 'late', type: 'number' },
+      { header: ATTENDANCE_STATUS_LABEL.ABSENT, key: 'absent', type: 'number' },
       { header: 'Usprawiedl.', key: 'excused', type: 'number' },
       { header: 'Frekwencja', key: 'rate', type: 'percent' },
     ];
@@ -379,7 +374,7 @@ export class ReportsService {
         firstName: u.firstName,
         lastName: u.lastName,
         email: u.email,
-        role: ROLE_LABEL[u.role] ?? u.role,
+        role: ROLE_LABEL[u.role],
         phone: u.phone ?? '—',
         isMinor: u.isMinor ? 'Tak' : 'Nie',
         parent: parent ? `${parent.firstName} ${parent.lastName}` : '—',

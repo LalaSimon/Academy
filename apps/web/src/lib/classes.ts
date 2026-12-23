@@ -1,3 +1,4 @@
+import { ClassStatus } from '@academy/shared';
 import type { Class } from '@/hooks/useClasses';
 
 export type ClassState = 'cancelled' | 'upcoming' | 'live' | 'unmarked' | 'done';
@@ -20,7 +21,7 @@ export function formatTime(date: Date) {
 
 /** Stan wynika z zegara i obecności, bo statusu nikt nie musi przestawiać ręcznie. */
 export function classState(cls: Class, now: Date): ClassState {
-  if (cls.status === 'CANCELLED') return 'cancelled';
+  if (cls.status === ClassStatus.CANCELLED) return 'cancelled';
   if (classStart(cls) > now) return 'upcoming';
   if (classEnd(cls) > now) return 'live';
   return cls._count.attendances === 0 && studentCount(cls) > 0 ? 'unmarked' : 'done';

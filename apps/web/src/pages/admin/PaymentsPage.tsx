@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
+import { PaymentStatus } from '@academy/shared';
 import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
 import { PaymentsTable } from '@/components/payments/PaymentsTable';
 import { ExportButton } from '@/components/reports/ExportButton';
@@ -13,7 +14,7 @@ import { usePaymentReturn } from '@/hooks/usePaymentReturn';
 import { usePayments, usePaymentStats } from '@/hooks/usePayments';
 import { formatMoney } from '@/lib/payments';
 
-const STATUS_OF_TAB: Record<string, string | undefined> = { zalegle: 'OVERDUE', oczekuja: 'PENDING', zaplacone: 'PAID' };
+const STATUS_OF_TAB: Record<string, PaymentStatus | undefined> = { zalegle: PaymentStatus.OVERDUE, oczekuja: PaymentStatus.PENDING, zaplacone: PaymentStatus.PAID };
 
 export function PaymentsPage() {
   usePaymentReturn();

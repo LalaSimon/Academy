@@ -1,3 +1,4 @@
+import type { NotificationType } from '@academy/shared';
 import { useState } from 'react';
 import { Popover } from '@base-ui/react/popover';
 import {
@@ -16,7 +17,6 @@ import {
   useMarkNotificationRead,
   useMarkAllNotificationsRead,
   type AppNotification,
-  type NotificationType,
 } from '@/hooks/useNotifications';
 
 const TYPE_META: Record<

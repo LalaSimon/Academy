@@ -1,4 +1,5 @@
 import { endOfDay, startOfDay, subDays } from 'date-fns';
+import { PaymentStatus } from '@academy/shared';
 import { classState } from '@/lib/classes';
 import { useClasses } from './useClasses';
 import { useNow } from './useNow';
@@ -18,7 +19,7 @@ export function useAttention() {
     to: new Date(day.getTime() - 1).toISOString(),
     limit: 200,
   });
-  const overdue = usePayments({ status: 'OVERDUE', limit: 100 });
+  const overdue = usePayments({ status: PaymentStatus.OVERDUE, limit: 100 });
 
   const classes = [...(recent.data?.data ?? []), ...(today.data?.data ?? [])];
   const unmarked = classes.filter((c) => classState(c, now) === 'unmarked').reverse();

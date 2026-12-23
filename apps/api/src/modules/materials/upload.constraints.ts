@@ -1,3 +1,4 @@
+import { MAX_UPLOAD_MB } from '@academy/shared';
 import { extname } from 'path';
 
 /**
@@ -19,8 +20,7 @@ import { extname } from 'path';
  *    na naszej domenie.
  */
 
-/** 50 MB — tyle deklarował poprzedni (nieskuteczny) walidator. */
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024;
 
 /**
  * Dozwolone typy MIME wraz z rozszerzeniem, którego użyjemy w kluczu MinIO.

@@ -3,6 +3,7 @@ import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
 import { addDays, addMonths, addWeeks, endOfDay, endOfMonth, endOfWeek, format, getDay, parse, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { Role } from '@academy/shared';
 import { ClassFormModal } from '@/components/classes/ClassFormModal';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
@@ -57,7 +58,7 @@ export function ClassesPage() {
     teacherId: teacherId || undefined,
     limit: 200,
   });
-  const { data: teachers } = useUsers({ role: 'TEACHER', limit: 100 });
+  const { data: teachers } = useUsers({ role: Role.TEACHER, limit: 100 });
 
   const classes = useMemo(() => data?.data ?? [], [data]);
   const toMark = teacherId ? unmarked.filter((c) => classTeacher(c)?.id === teacherId) : unmarked;
