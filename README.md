@@ -31,19 +31,19 @@ npm install
 
 # 2. Skopiuj i uzupełnij zmienne środowiskowe
 cp .env.example .env
-# Wypełnij: DATABASE_URL, JWT_*, RESEND_API_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, MINIO_*
+# Wypełnij: DATABASE_URL, POSTGRES_APP_PASSWORD, JWT_*, RESEND_API_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, MINIO_*
 
-# 3. Uruchom cały stack (Postgres + Redis + MinIO + API + Web)
+# 3. Uruchom cały stack (Postgres + MinIO + API + Web)
 docker compose up -d
 
 # 4. Otwórz aplikację
 open http://localhost:5173
 ```
 
-Po starcie stack uruchamia: Postgres (5432), Redis (6379), MinIO (9000/9001), API (3000), Web (5173).
+Po starcie stack uruchamia: Postgres (5432), MinIO (9000/9001), API (3000), Web (5173).
 
-> ⚠ **Redis stoi w `docker-compose.yml`, ale nie jest używany** — w kodzie API nie
-> ma ani jednego odwołania (BullMQ nigdy nie wszedł). Do usunięcia przed produkcją.
+> API łączy się z bazą na ograniczonym koncie `POSTGRES_APP_USER` (bez praw do zmiany
+> schematu). Migracje uruchamiaj na koncie właściciela: `docker compose run --rm migrate`.
 
 ## Struktura monorepo
 

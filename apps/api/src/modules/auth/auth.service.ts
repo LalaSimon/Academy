@@ -61,26 +61,23 @@ export class AuthService {
       where: { email: dto.email, isActive: true },
     });
 
+    // Zablokowane konto idzie tą samą ścieżką co nieistniejące: ten sam komunikat
+    // i ten sam koszt argon2. Szybka odmowa zdradzała, że konto istnieje.
+    //
     // Nieistniejące konto też „weryfikuje hasło" — na haszu-atrapie.
     // Bez tego brak konta odpowiadał natychmiast, a istniejące dopiero po
     // ~50–100 ms argon2. Różnica jest mierzalna zdalnie i pozwalała odsiać
     // prawdziwe adresy przed atakiem słownikowym, mimo identycznego komunikatu.
-    if (!user) {
+    if (!user || (user.lockedUntil && user.lockedUntil > new Date())) {
       await argon2
         .verify(await this.dummyHash(), dto.password)
         .catch(() => false);
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    if (user.lockedUntil && user.lockedUntil > new Date()) {
-      // Ten sam komunikat co przy złym haśle — inaczej odpowiedź zdradzałaby,
-      // że konto istnieje i że trafiono w nie serią prób.
-      throw new UnauthorizedException('Invalid credentials');
-    }
-
     const passwordValid = await argon2.verify(user.passwordHash, dto.password);
     if (!passwordValid) {
-      await this.registerFailedLogin(user.id, user.failedLoginAttempts);
+      await this.registerFailedLogin(user.id);
       throw new UnauthorizedException('Invalid credentials');
     }
 
@@ -143,7 +140,7 @@ export class AuthService {
         phone: dto.phone,
         role,
         emailVerified: false,
-        emailVerificationToken: verificationToken,
+        emailVerificationToken: this.hashToken(verificationToken),
         emailVerificationExpiry: verificationExpiry,
       },
     });
@@ -179,7 +176,7 @@ export class AuthService {
 
   async verifyEmail(token: string) {
     const user = await this.prisma.user.findUnique({
-      where: { emailVerificationToken: token },
+      where: { emailVerificationToken: this.hashToken(token) },
     });
 
     if (!user) throw new BadRequestException('INVALID_TOKEN');
@@ -212,7 +209,7 @@ export class AuthService {
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
-        emailVerificationToken: verificationToken,
+        emailVerificationToken: this.hashToken(verificationToken),
         emailVerificationExpiry: verificationExpiry,
       },
     });
@@ -347,6 +344,10 @@ export class AuthService {
           passwordHash,
           passwordResetToken: null,
           passwordResetExpiry: null,
+          // Reset potwierdza dostęp do skrzynki, więc zdejmuje też blokadę —
+          // inaczej atakujący mógł trwale odcinać właściciela od konta.
+          failedLoginAttempts: 0,
+          lockedUntil: null,
         },
       }),
       // Unieważnij wszystkie sesje po zmianie hasła
@@ -444,19 +445,15 @@ export class AuthService {
    * rosnący z liczbą prób. Blokada jest jedyną obroną przed zgadywaniem hasła
    * rozłożonym po wielu adresach IP, którego limit żądań nie zauważa.
    */
-  private async registerFailedLogin(
-    userId: string,
-    currentAttempts: number,
-  ): Promise<void> {
-    const attempts = currentAttempts + 1;
-
-    if (attempts < MAX_FAILED_LOGINS) {
-      await this.prisma.user.update({
-        where: { id: userId },
-        data: { failedLoginAttempts: attempts },
-      });
-      return;
-    }
+  private async registerFailedLogin(userId: string): Promise<void> {
+    // `increment` w bazie, nie odczyt + 1: równoległe próby czytały tę samą
+    // wartość i 30 błędnych haseł liczyło się jako jedno.
+    const { failedLoginAttempts: attempts } = await this.prisma.user.update({
+      where: { id: userId },
+      data: { failedLoginAttempts: { increment: 1 } },
+      select: { failedLoginAttempts: true },
+    });
+    if (attempts < MAX_FAILED_LOGINS) return;
 
     const step = Math.min(
       Math.floor(attempts / MAX_FAILED_LOGINS) - 1,
@@ -464,10 +461,7 @@ export class AuthService {
     );
     await this.prisma.user.update({
       where: { id: userId },
-      data: {
-        failedLoginAttempts: attempts,
-        lockedUntil: new Date(Date.now() + LOCKOUT_STEPS_MS[step]),
-      },
+      data: { lockedUntil: new Date(Date.now() + LOCKOUT_STEPS_MS[step]) },
     });
   }
 

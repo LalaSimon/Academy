@@ -6,27 +6,29 @@
 services:
   postgres:
     image: postgres:16-alpine
-    ports: ["5432:5432"]
+    ports: ["127.0.0.1:5432:5432"]
     volumes: [postgres_data:/var/lib/postgresql/data]
     environment:
       POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD
 
-  redis:
-    image: redis:7-alpine
-    ports: ["6379:6379"]
-
   minio:
     image: minio/minio
-    ports: ["9000:9000", "9001:9001"]  # API + Console
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]  # API + Console
     command: server /data --console-address ":9001"
     volumes: [minio_data:/data]
     environment:
       MINIO_ROOT_USER, MINIO_ROOT_PASSWORD
 
+  db-role:   # zakłada ograniczone konto POSTGRES_APP_USER i kończy pracę
+    image: postgres:16-alpine
+
+  migrate:   # profil `tools`, uruchamiany ręcznie
+    command: npx prisma migrate deploy
+
   api:
     build: ./apps/api
     ports: ["3000:3000"]
-    depends_on: [postgres, redis, minio]
+    depends_on: [postgres, db-role]
     volumes: [./apps/api:/app]  # hot reload
     environment: .env
 
@@ -54,9 +56,6 @@ MINIO_PORT=9000
 MINIO_ACCESS_KEY=minioadmin
 MINIO_SECRET_KEY=minioadmin
 MINIO_BUCKET=academy-files
-
-# Redis
-REDIS_URL=redis://redis:6379
 
 # Email
 SMTP_HOST=smtp.example.com
@@ -87,10 +86,11 @@ API_URL=http://localhost:3000
 docker-compose up -d
 
 # Tylko baza danych (do lokalnego developmentu API bez Dockera)
-docker-compose up -d postgres redis minio
+docker-compose up -d postgres minio
 
-# Migracje Prisma
-docker-compose exec api npx prisma migrate dev
+# Migracje Prisma — na koncie właściciela; API ma konto bez praw do schematu
+docker compose run --rm migrate
+docker compose run --rm migrate npx prisma migrate dev --name nazwa
 
 # Prisma Studio (UI do bazy)
 docker-compose exec api npx prisma studio

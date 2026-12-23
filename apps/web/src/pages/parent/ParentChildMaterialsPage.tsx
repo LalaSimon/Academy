@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { FileText, Video, Music, Image, Link2, File, ExternalLink, FolderOpen } from 'lucide-react';
 import { toast } from 'sonner';
+import { openExternalUrl } from '@/lib/utils';
 import { api } from '@/lib/api';
 import { useChildProfile } from '@/hooks/useParentProfile';
 import { useGroupMaterials, type MaterialType } from '@/hooks/useMaterials';
@@ -26,7 +27,7 @@ function GroupMaterialsSection({ groupId, groupName }: { groupId: string; groupN
   const { data: materials, isLoading } = useGroupMaterials(groupId);
 
   const handleOpen = async (m: Material) => {
-    if (!m.fileKey) { window.open(m.url, '_blank'); return; }
+    if (!m.fileKey) { openExternalUrl(m.url); return; }
     try {
       const response = await api.get(`/materials/${m.id}/file`, { responseType: 'blob' });
       const disposition = response.headers['content-disposition'] as string | undefined;

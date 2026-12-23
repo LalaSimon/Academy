@@ -1,5 +1,5 @@
 import { Throttle } from '@nestjs/throttler';
-import { THROTTLE_LIMITS, THROTTLE_TTL } from './throttle.config';
+import { ipTracker, THROTTLE_LIMITS, THROTTLE_TTL } from './throttle.config';
 
 /**
  * Zaostrzenia limitu dla operacji drogich albo nadających się do nadużycia.
@@ -14,11 +14,18 @@ import { THROTTLE_LIMITS, THROTTLE_TTL } from './throttle.config';
 const tighten = (limit: number) =>
   Throttle({ default: { limit, ttl: THROTTLE_TTL } });
 
+/**
+ * Dla tras PUBLICZNYCH: kubełek zawsze po IP. Nagłówka `Authorization` nikt tam
+ * nie weryfikuje, więc losowy Bearer dawałby świeży limit przy każdym żądaniu.
+ */
+const tightenByIp = (limit: number) =>
+  Throttle({ default: { limit, ttl: THROTTLE_TTL, getTracker: ipTracker } });
+
 /** Logowanie, reset hasła — zgadywanie haseł i tokenów resetu. */
-export const ThrottleAuth = () => tighten(THROTTLE_LIMITS.auth);
+export const ThrottleAuth = () => tightenByIp(THROTTLE_LIMITS.auth);
 
 /** Każda trasa wysyłająca maila naszym kontem Resend. */
-export const ThrottleMail = () => tighten(THROTTLE_LIMITS.mail);
+export const ThrottleMail = () => tightenByIp(THROTTLE_LIMITS.mail);
 
 /** Upload pliku — RAM procesu przy odbiorze, rachunek za storage po zapisie. */
 export const ThrottleUpload = () => tighten(THROTTLE_LIMITS.upload);

@@ -400,4 +400,44 @@ describe('AccessControlService', () => {
       expect(prismaMock.class.findFirst).not.toHaveBeenCalled();
     });
   });
+
+  describe('assertStudentsInClass', () => {
+    const cls = {
+      studentId: null,
+      attendances: [{ studentId: 'byly' }],
+      group: { students: [{ studentId: 's1' }] },
+    };
+
+    it('przepuszcza uczniów grupy i tych z istniejącym wpisem', async () => {
+      prismaMock.class.findUnique.mockResolvedValue(cls);
+      await expect(
+        service.assertStudentsInClass('c1', ['s1', 'byly']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('przepuszcza ucznia zajęć 1:1, które nie mają grupy', async () => {
+      prismaMock.class.findUnique.mockResolvedValue({
+        studentId: 's1',
+        attendances: [],
+        group: null,
+      });
+      await expect(
+        service.assertStudentsInClass('c1', ['s1']),
+      ).resolves.toBeUndefined();
+    });
+
+    it('odrzuca całość, gdy choć jeden uczeń jest obcy', async () => {
+      prismaMock.class.findUnique.mockResolvedValue(cls);
+      await expect(
+        service.assertStudentsInClass('c1', ['s1', 'obcy']),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('rzuca 404 dla nieistniejących zajęć', async () => {
+      prismaMock.class.findUnique.mockResolvedValue(null);
+      await expect(service.assertStudentsInClass('x', ['s1'])).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
 });

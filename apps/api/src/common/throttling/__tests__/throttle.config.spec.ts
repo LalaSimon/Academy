@@ -1,5 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
+import { ThrottleAuth, ThrottleMail } from '../throttle.decorators';
 import {
+  ipTracker,
   THROTTLE_DEFAULTS,
   THROTTLE_LIMITS,
   throttlerTiers,
@@ -66,6 +68,25 @@ describe('throttle.config', () => {
         ),
       ).toBe('ip:10.9.9.9');
     });
+  });
+
+  it('logowanie i maile liczą po IP — losowy Bearer nie daje nowego limitu', () => {
+    class Trasy {
+      @ThrottleAuth()
+      login() {}
+      @ThrottleMail()
+      forgot() {}
+    }
+    for (const name of ['login', 'forgot']) {
+      const handler = Object.getOwnPropertyDescriptor(Trasy.prototype, name)!
+        .value as object;
+      expect(Reflect.getMetadata('THROTTLER:TRACKERdefault', handler)).toBe(
+        ipTracker,
+      );
+    }
+    expect(
+      ipTracker(req({ headers: { authorization: 'Bearer losowy' } })),
+    ).toBe('ip:10.0.0.1');
   });
 
   describe('warstwa ip — sufit na cały serwis', () => {

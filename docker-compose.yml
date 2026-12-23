@@ -8,7 +8,7 @@ services:
     container_name: academy_postgres
     restart: unless-stopped
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?wymagane — ustaw w .env (patrz .env.example)}
       POSTGRES_USER: ${POSTGRES_USER:?wymagane — ustaw w .env (patrz .env.example)}
@@ -21,27 +21,46 @@ services:
       timeout: 5s
       retries: 5
 
-  redis:
-    image: redis:7-alpine
-    container_name: academy_redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
+  # Zakłada ograniczone konto dla API i kończy pracę.
+  db-role:
+    image: postgres:16-alpine
+    restart: "no"
+    command: psql -h postgres -f /app-role.sql
     volumes:
-      - redis_data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
+      - ./docker/postgres/app-role.sql:/app-role.sql:ro
+    environment:
+      PGDATABASE: ${POSTGRES_DB:?wymagane — ustaw w .env (patrz .env.example)}
+      PGUSER: ${POSTGRES_USER:?wymagane — ustaw w .env (patrz .env.example)}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?wymagane — ustaw w .env (patrz .env.example)}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:?wymagane — ustaw w .env (patrz .env.example)}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?wymagane — ustaw w .env (patrz .env.example)}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # Migracje na koncie właściciela bazy: `docker compose run --rm migrate`.
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile.dev
+    image: academy-api
+    profiles: [tools]
+    command: npx prisma migrate deploy
+    volumes:
+      - ./apps/api/prisma:/app/apps/api/prisma
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   minio:
     image: minio/minio:latest
     container_name: academy_minio
     restart: unless-stopped
     ports:
-      - "9000:9000"
-      - "9001:9001"
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?wymagane — ustaw w .env (patrz .env.example)}
@@ -58,6 +77,7 @@ services:
     build:
       context: .
       dockerfile: apps/api/Dockerfile.dev
+    image: academy-api
     container_name: academy_api
     restart: unless-stopped
     ports:
@@ -68,8 +88,7 @@ services:
       - ./packages/shared/src:/app/packages/shared/src
     env_file: .env
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:?wymagane — ustaw w .env (patrz .env.example)}:${POSTGRES_PASSWORD:?wymagane — ustaw w .env (patrz .env.example)}@postgres:5432/${POSTGRES_DB:?wymagane — ustaw w .env (patrz .env.example)}
-      REDIS_URL: redis://redis:6379
+      DATABASE_URL: postgresql://${POSTGRES_APP_USER:?wymagane — ustaw w .env (patrz .env.example)}:${POSTGRES_APP_PASSWORD:?wymagane — ustaw w .env (patrz .env.example)}@postgres:5432/${POSTGRES_DB:?wymagane — ustaw w .env (patrz .env.example)}
       MINIO_ENDPOINT: minio
       FRONTEND_URL: http://localhost:5173
       # Zestaw E2E wykonuje setki żądań z jednego IP w kilkadziesiąt sekund.
@@ -86,8 +105,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
+      db-role:
+        condition: service_completed_successfully
 
   web:
     build:
@@ -119,5 +138,4 @@ services:
 
 volumes:
   postgres_data:
-  redis_data:
   minio_data:

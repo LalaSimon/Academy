@@ -42,12 +42,12 @@
     │  (port 80)  │    │  (port 3000) │
     └─────────────┘    └───────┬──────┘
                                │
-              ┌────────────────┼────────────────┐
-              │                │                │
-       ┌──────▼─────┐  ┌───────▼──────┐  ┌─────▼──────┐
-       │ PostgreSQL  │  │    MinIO     │  │   Redis    │
-       │  (port 5432)│  │  (port 9000) │  │(port 6379) │
-       └────────────┘  └──────────────┘  └────────────┘
+              ┌────────────────┤
+              │                │
+       ┌──────▼─────┐  ┌───────▼──────┐
+       │ PostgreSQL  │  │    MinIO     │
+       │  (port 5432)│  │  (port 9000) │
+       └────────────┘  └──────────────┘
 ```
 
 ## Struktura projektu (monorepo)
@@ -175,6 +175,7 @@ Cała logika „kto co może zobaczyć" siedzi w `common/access/access-control.s
 | `getAccessibleClassIds(user)` | Filtrowanie list zajęć i materiałów |
 | `assertCanReadGroup(user, id)` | 403 na cudzą grupę |
 | `assertCanAccessClass(user, id)` | Także dla **zapisu** (status, frekwencja) |
+| `assertStudentsInClass(classId, ids)` | Uczniowie z body frekwencji należą do zajęć |
 | `assertCanReadMaterial(user, id)` | Z grupy / z zajęć / własne wgranie (nauczyciel) |
 | `getVisibleStudentIds(user)` | Uczeń → on sam, rodzic → jego dzieci |
 
@@ -183,7 +184,7 @@ Każdy nowy endpoint przyjmujący `:id` lub zwracający listę **musi** z tego k
 ## Warstwa bezpieczeństwa HTTP
 
 - **`helmet`** — `X-Frame-Options`, `nosniff`, HSTS. CSP wyłączone (API zwraca JSON i pliki, nie HTML)
-- **`@nestjs/throttler`** — limity **wyłącznie na endpointach auth**, guard nie jest globalny:
+- **`@nestjs/throttler`** — limity globalne, liczone per tożsamość i trasa, plus sufit na IP. Trasy **publiczne** liczą zawsze po IP, bo nagłówka `Authorization` nikt tam nie weryfikuje:
   - `auth` (10/min): `login`, `reset-password` — brute force
   - `mail` (3/min): `register`, `resend-verification`, `forgot-password` — bez tego endpoint działa jak otwarty relay
   - `AUTH_THROTTLE_LIMIT` / `MAIL_THROTTLE_LIMIT` podnoszone w dev i CI (E2E loguje się wielokrotnie z jednego IP)

@@ -9,6 +9,7 @@ import {
   ExternalLink,
   CalendarCheck,
 } from 'lucide-react';
+import { safeExternalUrl } from '@/lib/utils';
 import { useClassesMaterials } from '@/hooks/useMaterials';
 import { api } from '@/lib/api';
 import type { Class } from '@/hooks/useClasses';
@@ -46,7 +47,7 @@ function MaterialChip({ material }: { material: Material }) {
   if (isLink) {
     return (
       <a
-        href={material.url}
+        href={safeExternalUrl(material.url)}
         target="_blank"
         rel="noreferrer"
         className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-muted text-[12px] text-foreground hover:bg-accent transition-colors"

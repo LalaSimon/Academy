@@ -62,6 +62,10 @@ export class AttendanceController {
   ) {
     // ZAPIS: oznaczenie nieobecności wysyła powiadomienie uczniowi i rodzicowi.
     await this.access.assertCanAccessClass(req.user, dto.classId);
+    await this.access.assertStudentsInClass(
+      dto.classId,
+      dto.items.map((i) => i.studentId),
+    );
     return this.attendanceService.bulkUpdate(dto);
   }
 

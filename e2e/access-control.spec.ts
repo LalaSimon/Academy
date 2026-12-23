@@ -451,6 +451,62 @@ test.describe('Kontrola dostępu — odczyt', () => {
     }
   });
 
+  // ── Pentest 2026-12-23 ────────────────────────────────────────────────────
+
+  test('nauczyciel NIE wpisze obcego ucznia do własnych zajęć', async ({
+    request,
+  }) => {
+    const created = await request.post('/api/v1/users', {
+      headers: auth(adminToken),
+      data: {
+        email: `acl-obca-frekwencja-${Date.now()}@test.academy`,
+        password: 'Student1234!',
+        firstName: 'Obcy',
+        lastName: 'Uczen',
+        role: 'STUDENT',
+      },
+    });
+    expect(created.ok()).toBeTruthy();
+    const studentId = (await created.json()).id as string;
+
+    try {
+      // Własne zajęcia nauczyciela z seeda.
+      const own = await request.get('/api/v1/attendance?classId=e2e-class-1', {
+        headers: auth(teacherToken),
+      });
+      expect(own.status()).toBe(200);
+      const ownStudentId = (await own.json())[0].student.id as string;
+
+      const save = (id: string) =>
+        request.patch('/api/v1/attendance/bulk', {
+          headers: auth(teacherToken),
+          data: {
+            classId: 'e2e-class-1',
+            items: [{ studentId: id, status: 'PRESENT' }],
+          },
+        });
+      expect((await save(studentId)).status()).toBe(403);
+      expect((await save(ownStudentId)).status()).toBe(200);
+    } finally {
+      await request.delete(`/api/v1/users/${studentId}`, {
+        headers: auth(adminToken),
+      });
+    }
+  });
+
+  for (const [opis, data] of [
+    ['cudzego fileKey', { url: 'https://example.com', fileKey: 'materials/x.pdf' }],
+    ['linku javascript:', { url: 'javascript:alert(1)' }],
+  ] as const) {
+    test(`materiał z linkiem NIE przyjmie ${opis}`, async ({ request }) => {
+      const res = await request.post('/api/v1/materials', {
+        headers: auth(teacherToken),
+        data: { title: 'ACL pentest', type: 'LINK', ...data },
+      });
+      expect(res.status()).toBe(400);
+    });
+  }
+
   test('uczeń pobiera własną frekwencję', async ({ request }) => {
     const me = await (
       await request.get('/api/v1/auth/me', { headers: auth(studentToken) })

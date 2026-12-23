@@ -93,7 +93,12 @@ test.describe('Płatności', () => {
     await expect(row).toBeVisible({ timeout: 10_000 });
 
     await row.getByRole('combobox').click();
+    // Bez czekania na zapis `reload` potrafi przerwać żądanie, zanim wyjdzie.
+    const saved = page.waitForResponse(
+      (r) => r.url().includes('/status') && r.request().method() === 'PATCH',
+    );
     await page.getByRole('option', { name: 'Zapłacone' }).click();
+    expect((await saved).status()).toBe(200);
 
     // Status wraca z backendu — po odświeżeniu musi być trwały.
     await page.reload();

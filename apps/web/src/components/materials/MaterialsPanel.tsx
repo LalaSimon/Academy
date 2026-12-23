@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { FileText, Video, Music, Image, Link2, File, Upload, Trash2, ExternalLink, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
+import { openExternalUrl } from '@/lib/utils';
 import { api } from '@/lib/api';
 import {
   useMaterials,
@@ -136,7 +137,7 @@ export function MaterialsPanel({ assigned, onRemove, onAssign, isRemoving }: Pro
   };
 
   const handleDownload = async (m: Material) => {
-    if (!m.fileKey) { window.open(m.url, '_blank'); return; }
+    if (!m.fileKey) { openExternalUrl(m.url); return; }
     try {
       const response = await api.get(`/materials/${m.id}/file`, { responseType: 'blob' });
       const objectUrl = URL.createObjectURL(response.data as Blob);
