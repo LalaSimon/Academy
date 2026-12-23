@@ -1,0 +1,29 @@
+# Nakładka na docker-compose.prod.yml: staging na tym komputerze, dostępny przez
+# darmowy Cloudflare Tunnel. Uruchamianie: scripts/staging.sh up
+name: academy-staging
+
+services:
+  api:
+    environment:
+      # Nie `production`: tylko wtedy działa MAIL_DEV_REDIRECT_TO.
+      NODE_ENV: staging
+      MAIL_DEV_REDIRECT_TO: ${MAIL_DEV_REDIRECT_TO:?wymagane}
+
+  web:
+    # Bez portów na hoście: wejście tylko przez tunel, a TLS robi Cloudflare.
+    ports: !reset []
+    environment:
+      DOMAIN: ":80"
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://web:80
+
+  # Potwierdza płatności testowe, jak w dev.
+  stripe:
+    image: stripe/stripe-cli:latest
+    restart: unless-stopped
+    command: listen --forward-to http://api:3000/api/v1/payments/webhook/stripe
+    environment:
+      STRIPE_API_KEY: ${STRIPE_SECRET_KEY}

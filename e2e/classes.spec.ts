@@ -41,6 +41,9 @@ test.describe('Classes — list view', () => {
 
     await expect(modal).not.toBeVisible({ timeout: 5_000 });
     await expect(page.getByText(title).first()).toBeVisible({ timeout: 5_000 });
+    // Zajęcia grupowe pokazują nazwę grupy, nie „undefined undefined (1:1)”.
+    await expect(page.getByText(/^E2E Angielski A1 · 11:00/).first()).toBeVisible();
+    await expect(page.getByText('undefined')).toHaveCount(0);
   });
 });
 

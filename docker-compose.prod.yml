@@ -80,6 +80,8 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_APP_USER}:${POSTGRES_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
       FRONTEND_URL: https://${DOMAIN:?wymagane}
       TRUST_PROXY_HOPS: "1"
+      # Godziny z grafiku grup są czasem polskim; w UTC zajęcia przesuwały się o 1-2 h.
+      TZ: Europe/Warsaw
       JWT_SECRET: ${JWT_SECRET:?wymagane}
       MINIO_ENDPOINT: minio
       MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}

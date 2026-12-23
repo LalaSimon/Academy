@@ -803,7 +803,8 @@ Dziś jedyne źródło wiedzy o produkcji to `docker logs`. Przy awarii w nocy t
 - [ ] **Pipeline deploy** — dziś jest tylko `ci.yml` (lint/test/build). Brak czegokolwiek,
       co wypycha kod na serwer
 - [ ] Sekrety w GitHub Actions (jeśli deploy ma iść z CI)
-- [ ] **Środowisko staging** — albo świadoma decyzja, że wdrażamy prosto na produkcję
+- [x] **Staging dla testera** — `scripts/staging.sh up` (lokalnie, przez tunel)
+- [ ] **Stałe środowisko staging** — albo świadoma decyzja, że wdrażamy prosto na produkcję
       (przy jednoosobowej szkole to obronne, ale ma być decyzją, nie przeoczeniem)
 - [ ] Procedura rollbacku — jak cofnąć nieudane wdrożenie **wraz z migracją bazy**
 - [ ] **Smoke test po wdrożeniu** — logowanie każdą rolą, utworzenie zajęć, płatność

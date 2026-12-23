@@ -202,6 +202,20 @@ API, a nieudana migracja go zatrzymuje. **Najpierw kopia bazy** (Faza 6.3).
 
 Nadal brakuje: backupów (6.3), monitoringu (6.6) i automatycznego wdrożenia (6.7).
 
+## Staging na własnym komputerze
+
+Do pokazania aplikacji testerowi, bez serwera i domeny:
+
+```bash
+scripts/staging.sh up      # wypisze adres, loginy i hasło
+scripts/staging.sh down    # wyłącza, dane zostają
+scripts/staging.sh reset   # wyłącza i kasuje dane stagingu
+```
+
+To stack produkcyjny z osobną bazą i zmyśloną szkołą, wystawiony przez Cloudflare Tunnel.
+Maile trafiają na `MAIL_DEV_REDIRECT_TO`, płatności są testowe. Działa, dopóki komputer
+nie śpi. Po `down` i `up` adres jest nowy. Nie wpisywać prawdziwych danych osobowych.
+
 ## Szacunkowy koszt miesięczny
 
 | Pozycja | Koszt |
