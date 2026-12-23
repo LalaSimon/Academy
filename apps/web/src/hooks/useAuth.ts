@@ -48,7 +48,7 @@ export function useLogout() {
   });
 }
 
-function getDashboardPath(role: Role): string {
+export function getDashboardPath(role: Role): string {
   const paths: Record<Role, string> = {
     ADMIN: '/admin',
     TEACHER: '/teacher',

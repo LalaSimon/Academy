@@ -1,4 +1,3 @@
-import React from 'react';
 import { render, screen, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -10,24 +9,6 @@ const mockNavigate = vi.fn();
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
   return { ...actual, useNavigate: () => mockNavigate };
-});
-
-vi.mock('framer-motion', () => {
-  const cache: Record<string, unknown> = {};
-  return {
-    motion: new Proxy({}, {
-      get: (_t: object, tag: string) => {
-        if (!cache[tag]) {
-          const Tag = tag as keyof JSX.IntrinsicElements;
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          cache[tag] = ({ children, initial: _i, animate: _a, exit: _e, transition: _tr, variants: _v, whileHover: _wh, whileTap: _wt, layout: _l, layoutId: _lid, ...rest }: any) =>
-            <Tag {...rest}>{children}</Tag>;
-        }
-        return cache[tag];
-      },
-    }),
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
 });
 
 const mockUseVerify = vi.fn();
@@ -123,20 +104,20 @@ describe('VerifyEmailPage — with token (verification flow)', () => {
   it('shows loading state while verifying', () => {
     verifyState = { isPending: true, isSuccess: false, isError: false };
     renderAtPath('?token=abc');
-    expect(screen.getByText('Weryfikacja...')).toBeInTheDocument();
+    expect(screen.getByText('Potwierdzamy adres email…')).toBeInTheDocument();
   });
 
   it('shows success state after verification', () => {
     verifyState = { isPending: false, isSuccess: true, isError: false };
     renderAtPath('?token=abc');
-    expect(screen.getByText('Email potwierdzony!')).toBeInTheDocument();
-    expect(screen.getByText(/Za chwilę zostaniesz przekierowany/i)).toBeInTheDocument();
+    expect(screen.getByText('Adres email potwierdzony')).toBeInTheDocument();
+    expect(screen.getByText(/Za chwilę przejdziesz do logowania/i)).toBeInTheDocument();
   });
 
   it('shows error state for invalid token', () => {
     verifyState = { isPending: false, isSuccess: false, isError: true };
     renderAtPath('?token=bad-token');
-    expect(screen.getByText('Link nieprawidłowy lub wygasł')).toBeInTheDocument();
+    expect(screen.getByText('Link jest nieprawidłowy lub wygasł')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Przejdź do logowania' })).toBeInTheDocument();
   });
 

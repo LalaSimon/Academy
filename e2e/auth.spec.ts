@@ -34,6 +34,19 @@ test.describe('Auth — login page', () => {
   });
 });
 
+test.describe('Home page', () => {
+  test('leads a visitor to registration and a signed-in user to their panel', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Załóż konto' }).first().click();
+    await expect(page).toHaveURL('/register');
+
+    await loginAsAdmin(page);
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Przejdź do panelu' }).click();
+    await expect(page).toHaveURL('/admin');
+  });
+});
+
 test.describe('Auth — protected routes', () => {
   test('redirects unauthenticated user from /admin/teachers to /login', async ({ page }) => {
     await page.goto('/admin/teachers');

@@ -11,7 +11,6 @@ React SPA — frontend platformy edukacyjnej dla prywatnej szkoły językowej.
 - **React Router v6** — routing z zagnieżdżonymi layoutami i PrivateRoute
 - **Tailwind CSS v4** — utility-first stylowanie
 - **shadcn/ui** — biblioteka komponentów (Button, Input, Dialog, Select...)
-- **Framer Motion** — animacje przejść między stronami i micro-interactions
 - **Recharts** — wykresy (dashboard, frekwencja, finanse)
 - **Axios** — HTTP client z interceptorem auto-refresh JWT
 - **Vitest + Testing Library** — testy jednostkowe
@@ -61,7 +60,6 @@ src/
 ├── router/
 │   └── PrivateRoute.tsx # Guard oparty na roli z redirect
 └── test/
-    └── motionMock.tsx   # Helper: cached framer-motion mock dla Vitest
 ```
 
 ## Komunikacja z API
@@ -200,27 +198,6 @@ Vitest konfiguracja w `vite.config.ts` (środowisko `jsdom`).
 `tsconfig.app.json` wyklucza pliki testowe z buildu produkcyjnego.
 
 ### Kluczowe pułapki testowe
-
-**framer-motion mock** — proxy musi cachować wyniki, inaczej React dostaje nowe referencje funkcji przy każdym renderze i unmountuje/remountuje drzewo, tracąc lokalny stan:
-
-```typescript
-vi.mock('framer-motion', () => {
-  const cache: Record<string, unknown> = {};
-  return {
-    motion: new Proxy({}, {
-      get: (_t, tag: string) => {
-        if (!cache[tag]) {
-          cache[tag] = ({ children, initial, animate, exit, transition,
-                          variants, whileHover, whileTap, layout, layoutId, ...rest }: any) =>
-            React.createElement(tag, rest, children);
-        }
-        return cache[tag];
-      },
-    }),
-    AnimatePresence: ({ children }: any) => <>{children}</>,
-  };
-});
-```
 
 **Formularze w jsdom** — `userEvent.click` na przycisku submit jest zawodny. Używaj `fireEvent.submit(form)`:
 
