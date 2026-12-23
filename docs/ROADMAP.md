@@ -744,12 +744,15 @@ Kod gotowy 2026-12-23, zostały kroki na serwerze. Instrukcja: `docs/technical/D
 > Backup, którego nie odtworzono, nie jest backupem. To największe ryzyko operacyjne
 > całego wdrożenia — większe niż jakakolwiek podatność z audytów.
 
-- [ ] `pg_dump` w cronie **systemowym** (nie w API), codziennie, z kompresją
-- [ ] Wysyłka **poza serwer** (B2/R2), szyfrowana, retencja 7 dziennych + 4 tygodniowe
-- [ ] **Backup bucketu z plikami** — sama baza nie wystarcza; materiały to osobny zasób
-- [ ] **Przećwiczone odtworzenie na czystej bazie** — i wpisany w kalendarz test
-      comiesięczny
-- [ ] Procedura odtworzenia spisana krok po kroku (do wykonania pod presją, nie z pamięci)
+Skrypt i próba odtworzenia gotowe 2026-12-23, instrukcja: `docs/technical/BACKUP.md`. Zostały kroki,
+które wymagają serwera i konta na dysk zewnętrzny.
+
+- [x] `scripts/backup.sh`: `pg_dump` + pliki w jednej kopii `restic`, szyfrowanie, retencja 7 dziennych + 4 tygodniowe
+- [ ] Na serwerze: konto B2, wpis w cronie **systemowym**, powiadomienie o nieudanej kopii
+- [x] **Backup bucketu z plikami** — sama baza nie wystarcza; materiały to osobny zasób
+- [x] **Przećwiczone odtworzenie na czystej bazie** — `scripts/test-backup.sh`, biegnie też w CI
+- [ ] Comiesięczny test na prawdziwej kopii wpisany w kalendarz
+- [x] Procedura odtworzenia spisana krok po kroku (do wykonania pod presją, nie z pamięci)
 
 ### 6.4 — Usługi zewnętrzne w trybie produkcyjnym 🟡
 

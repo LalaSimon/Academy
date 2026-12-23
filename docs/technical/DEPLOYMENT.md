@@ -143,7 +143,7 @@ Minimum, które faktycznie działa:
   będzie czas". [Backupy mają wartość tylko wtedy, gdy da się je odtworzyć, a regularne
   testy są jedynym sposobem, żeby to wiedzieć][backup-testing]
 
-Dla `pg_dump` w zupełności wystarczy `restic` albo prosty skrypt z `aws s3 cp`.
+Zrobione w `scripts/backup.sh` (`pg_dump` + `restic`), instrukcja: [BACKUP.md](BACKUP.md).
 [pgBackRest to standard dla kopii fizycznych z PITR][pgbackrest] i ma sens dopiero,
 gdy utrata jednego dnia danych zacznie być nie do przyjęcia — wtedy warto, ale
 [odtwarzanie z niego w Dockerze jest wyraźnie trudniejsze niż samo tworzenie kopii][pgbackrest-docker].
@@ -198,9 +198,11 @@ docker compose -f docker-compose.prod.yml exec api \
 ```
 
 Aktualizacja: `git pull` i to samo `up -d --build --wait`. Migracje idą same przed startem
-API, a nieudana migracja go zatrzymuje. **Najpierw kopia bazy** (Faza 6.3).
+API, a nieudana migracja go zatrzymuje. **Najpierw kopia**: `scripts/backup.sh run`.
 
-Nadal brakuje: backupów (6.3), monitoringu (6.6) i automatycznego wdrożenia (6.7).
+Kopie zapasowe włącz od razu po uruchomieniu: [BACKUP.md](BACKUP.md).
+
+Nadal brakuje: monitoringu (6.6) i automatycznego wdrożenia (6.7).
 
 ## Staging na własnym komputerze
 
