@@ -26,28 +26,6 @@ vi.mock('framer-motion', () => {
   };
 });
 
-// Recharts mierzy kontener przez ResizeObserver, którego jsdom nie ma —
-// zastępujemy wykres lekkim stubem wypisującym serie, żeby dało się
-// zweryfikować przekazane wartości.
-vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
-  BarChart: ({ data, children }: { data?: { name: string; value: number }[]; children?: React.ReactNode }) => (
-    <div data-testid="chart">
-      {(data ?? []).map((d) => (
-        <span key={d.name} data-testid={`chart-${d.name}`}>
-          {d.value}
-        </span>
-      ))}
-      {children}
-    </div>
-  ),
-  Bar: () => null,
-  XAxis: () => null,
-  YAxis: () => null,
-  Tooltip: () => null,
-  Cell: () => null,
-}));
-
 vi.mock('@/components/payments/PaymentFormModal', () => ({
   PaymentFormModal: ({ open }: { open: boolean }) =>
     open ? <div data-testid="payment-modal" /> : null,
@@ -58,6 +36,7 @@ vi.mock('@/components/payments/PaymentFormModal', () => ({
 const h = vi.hoisted(() => ({
   toast: { success: vi.fn(), info: vi.fn(), error: vi.fn() },
   invalidate: vi.fn(),
+  query: vi.fn(),
   updateStatus: vi.fn(),
   remove: vi.fn(),
   checkout: vi.fn(),
@@ -74,8 +53,10 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries: h.invalidate }),
 }));
 
+vi.mock('@/components/reports/ExportButton', () => ({ ExportButton: () => null }));
+
 vi.mock('@/hooks/usePayments', () => ({
-  usePayments: () => ({
+  usePayments: (query: unknown) => (h.query(query), {
     data: {
       data: h.state.payments,
       total: h.state.payments.length,
@@ -128,65 +109,22 @@ describe('PaymentsPage', () => {
     ];
     render(<PaymentsPage />, { wrapper: BrowserRouter });
 
-    expect(screen.getByText('Kurs angielskiego')).toBeInTheDocument();
-    expect(screen.getByText('Materiały')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Kurs angielskiego' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Materiały' })).toBeInTheDocument();
   });
 
-  describe('wyszukiwarka', () => {
-    beforeEach(() => {
-      h.state.payments = [
-        makePayment({ id: 'p1', description: 'Kurs angielskiego' }),
-        makePayment({
-          id: 'p2',
-          description: 'Materiały dodatkowe',
-          student: { id: 's2', firstName: 'Jan', lastName: 'Kowalski', email: 'jan@test.pl' },
-        }),
-      ];
-    });
-
-    it('filtruje po nazwisku ucznia', () => {
-      render(<PaymentsPage />, { wrapper: BrowserRouter });
-      fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: 'Kowalski' } });
-
-      expect(screen.queryByText('Kurs angielskiego')).not.toBeInTheDocument();
-      expect(screen.getByText('Materiały dodatkowe')).toBeInTheDocument();
-    });
-
-    it('filtruje po opisie płatności', () => {
-      render(<PaymentsPage />, { wrapper: BrowserRouter });
-      fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: 'angielskiego' } });
-
-      expect(screen.getByText('Kurs angielskiego')).toBeInTheDocument();
-      expect(screen.queryByText('Materiały dodatkowe')).not.toBeInTheDocument();
-    });
-
-    it('ignoruje wielkość liter', () => {
-      render(<PaymentsPage />, { wrapper: BrowserRouter });
-      fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: 'kOwAlSkI' } });
-
-      expect(screen.getByText('Materiały dodatkowe')).toBeInTheDocument();
-    });
+  it('szuka w całej bazie, nie tylko na widocznej stronie', async () => {
+    render(<PaymentsPage />, { wrapper: BrowserRouter });
+    fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: ' Kowalski ' } });
+    await waitFor(() => expect(h.query).toHaveBeenLastCalledWith(expect.objectContaining({ search: 'Kowalski', page: 1 })));
   });
 
-  describe('wykres — podział kwot', () => {
-    it('liczy „Oczekuje" jako resztę po zapłaconych i zaległych', () => {
-      // 10000 łącznie, 6000 zapłacone, 1500 zaległe → 2500 oczekujące
-      h.state.stats = {
-        total: 10, paid: 6, pending: 3, overdue: 1,
-        totalAmount: 10000, paidAmount: 6000, pendingAmount: 2500, overdueAmount: 1500,
-      };
-      render(<PaymentsPage />, { wrapper: BrowserRouter });
-
-      expect(screen.getByTestId('chart-Zapłacone')).toHaveTextContent('6000');
-      expect(screen.getByTestId('chart-Zaległe')).toHaveTextContent('1500');
-      expect(screen.getByTestId('chart-Oczekuje')).toHaveTextContent('2500');
-    });
-
-    it('nie renderuje wykresu, dopóki nie ma statystyk', () => {
-      h.state.stats = undefined;
-      render(<PaymentsPage />, { wrapper: BrowserRouter });
-      expect(screen.queryByTestId('chart-Zapłacone')).not.toBeInTheDocument();
-    });
+  it('zakładki pokazują kwoty i zawężają listę do statusu', () => {
+    h.state.stats = { total: 10, paid: 6, pending: 3, overdue: 1, totalAmount: 10000, paidAmount: 6000, pendingAmount: 2500, overdueAmount: 1500 };
+    render(<PaymentsPage />, { wrapper: BrowserRouter });
+    expect(screen.getByRole('link', { name: /Oczekują.*2.?500,00/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('link', { name: /Zaległe.*1.?500,00/ }));
+    expect(h.query).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'OVERDUE' }));
   });
 
   describe('usuwanie płatności', () => {

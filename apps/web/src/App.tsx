@@ -13,13 +13,10 @@ import { StudentsPage } from '@/pages/admin/StudentsPage';
 import { GroupsPage } from '@/pages/admin/GroupsPage';
 import { GroupDetailPage } from '@/pages/admin/GroupDetailPage';
 import { ClassesPage } from '@/pages/admin/ClassesPage';
-import { StudentAttendancePage } from '@/pages/admin/StudentAttendancePage';
 import { StudentProfilePage } from '@/pages/admin/StudentProfilePage';
 import { TeacherProfilePage } from '@/pages/admin/TeacherProfilePage';
-import { AttendancePage } from '@/pages/admin/AttendancePage';
 import MaterialsPage from '@/pages/admin/MaterialsPage';
 import { PaymentsPage } from '@/pages/admin/PaymentsPage';
-import { ReportsPage } from '@/pages/admin/ReportsPage';
 import { AdminLayout } from '@/layouts/AdminLayout';
 import { StudentLayout } from '@/layouts/StudentLayout';
 import { ParentLayout } from '@/layouts/ParentLayout';
@@ -30,16 +27,10 @@ import { TeacherStatsPage } from '@/pages/teacher/TeacherStatsPage';
 import { TeacherGroupsPage } from '@/pages/teacher/TeacherGroupsPage';
 import { TeacherGroupDetailPage } from '@/pages/teacher/TeacherGroupDetailPage';
 import ParentDashboardPage from '@/pages/parent/ParentDashboardPage';
-import ParentChildClassesPage from '@/pages/parent/ParentChildClassesPage';
-import ParentChildAttendancePage from '@/pages/parent/ParentChildAttendancePage';
-import ParentChildGroupsPage from '@/pages/parent/ParentChildGroupsPage';
-import ParentChildMaterialsPage from '@/pages/parent/ParentChildMaterialsPage';
-import ParentChildPaymentsPage from '@/pages/parent/ParentChildPaymentsPage';
+import { ParentChildPage, ParentChildRedirect } from '@/pages/parent/ParentChildPage';
 import { PrivateRoute } from '@/router/PrivateRoute';
 import StudentDashboardPage from '@/pages/student/StudentDashboardPage';
 import StudentClassesPage from '@/pages/student/StudentClassesPage';
-import StudentAttendancePage2 from '@/pages/student/StudentAttendancePage';
-import StudentGroupsPage from '@/pages/student/StudentGroupsPage';
 import StudentMaterialsPage from '@/pages/student/StudentMaterialsPage';
 import StudentPaymentsPage from '@/pages/student/StudentPaymentsPage';
 import LandingPage from '@/pages/LandingPage';
@@ -68,11 +59,9 @@ function App() {
               <Route path="/admin/classes" element={<ClassesPage />} />
               <Route path="/admin/teachers/:teacherId" element={<TeacherProfilePage />} />
               <Route path="/admin/students/:studentId" element={<StudentProfilePage />} />
-              <Route path="/admin/students/:studentId/attendance" element={<StudentAttendancePage />} />
-              <Route path="/admin/attendance" element={<AttendancePage />} />
+              <Route path="/admin/attendance" element={<Navigate to="/admin/classes?widok=obecnosc" replace />} />
               <Route path="/admin/materials" element={<MaterialsPage />} />
               <Route path="/admin/payments" element={<PaymentsPage />} />
-              <Route path="/admin/reports" element={<ReportsPage />} />
             </Route>
           </Route>
 
@@ -92,8 +81,8 @@ function App() {
               <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
               <Route path="/student/dashboard" element={<StudentDashboardPage />} />
               <Route path="/student/classes" element={<StudentClassesPage />} />
-              <Route path="/student/attendance" element={<StudentAttendancePage2 />} />
-              <Route path="/student/groups" element={<StudentGroupsPage />} />
+              <Route path="/student/attendance" element={<Navigate to="/student/classes?widok=obecnosc" replace />} />
+              <Route path="/student/groups" element={<Navigate to="/student/dashboard" replace />} />
               <Route path="/student/materials" element={<StudentMaterialsPage />} />
               <Route path="/student/payments" element={<StudentPaymentsPage />} />
             </Route>
@@ -103,11 +92,8 @@ function App() {
             <Route element={<ParentLayout />}>
               <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
               <Route path="/parent/dashboard" element={<ParentDashboardPage />} />
-              <Route path="/parent/children/:childId/classes" element={<ParentChildClassesPage />} />
-              <Route path="/parent/children/:childId/attendance" element={<ParentChildAttendancePage />} />
-              <Route path="/parent/children/:childId/groups" element={<ParentChildGroupsPage />} />
-              <Route path="/parent/children/:childId/materials" element={<ParentChildMaterialsPage />} />
-              <Route path="/parent/children/:childId/payments" element={<ParentChildPaymentsPage />} />
+              <Route path="/parent/children/:childId" element={<ParentChildPage />} />
+              <Route path="/parent/children/:childId/:section" element={<ParentChildRedirect />} />
             </Route>
           </Route>
 

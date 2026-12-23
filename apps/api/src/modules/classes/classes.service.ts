@@ -89,6 +89,16 @@ export class ClassesService {
       });
     }
 
+    // Zajęcia ucznia to także zajęcia jego grup, nie tylko 1:1
+    if (studentId) {
+      and.push({
+        OR: [
+          { studentId },
+          { group: { students: { some: { studentId, isActive: true } } } },
+        ],
+      });
+    }
+
     if (learnerScope) {
       // Zajęcia grupowe ucznia ORAZ jego zajęcia 1:1 (te nie mają `groupId`,
       // więc sam filtr po grupach by je zgubił).
@@ -102,7 +112,6 @@ export class ClassesService {
 
     const where = {
       ...(groupId && { groupId }),
-      ...(studentId && { studentId }),
       ...(status && { status }),
       ...(and.length > 0 && { AND: and }),
       ...((from || to) && {

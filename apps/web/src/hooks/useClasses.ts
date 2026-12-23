@@ -54,6 +54,7 @@ export interface ClassesResponse {
 export interface ClassQuery {
   groupId?: string;
   studentId?: string;
+  teacherId?: string;
   status?: ClassStatus;
   from?: string;
   to?: string;

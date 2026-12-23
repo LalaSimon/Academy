@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import { LogOut, Menu, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Sheet } from '@/components/ui/sheet';
@@ -86,6 +86,7 @@ function AccountActions() {
 /** Wspólna powłoka wszystkich paneli: menu z boku, a na telefonie pasek na dole. */
 export function AppShell({ sections, mobileItems }: Props) {
   const { pathname } = useLocation();
+  const navigation = useNavigationType();
   const isDark = useThemeStore((s) => s.isDark);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -93,6 +94,11 @@ export function AppShell({ sections, mobileItems }: Props) {
     document.documentElement.classList.toggle('dark', isDark);
     return () => document.documentElement.classList.remove('dark');
   }, [isDark]);
+
+  // „Wstecz” zostawia przeglądarce przywrócenie miejsca na liście
+  useEffect(() => {
+    if (navigation !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigation]);
 
   return (
     <div className="min-h-dvh bg-background md:flex">

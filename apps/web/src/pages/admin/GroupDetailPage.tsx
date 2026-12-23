@@ -2,21 +2,17 @@ import { ClassPanel } from "@/components/classes/ClassPanel";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useRowLink } from "@/hooks/useRowLink";
 import { useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
-import {
-  ArrowLeft,
-  UserPlus,
-  UserMinus,
-  Users,
-  BookOpen,
-  Pencil,
-  Calendar,
-  Plus,
-  Trash2,
-  Zap,
-} from "lucide-react";
+import { Link, useParams } from "react-router-dom";
+import { Pencil, Plus, Trash2, UserPlus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { PageHeader } from "@/components/ui/page-header";
+import { PageTabs, usePageTab, type PageTab } from "@/components/ui/page-tabs";
+import { EmptyState, RowList, Section } from "@/components/ui/section";
+import { ClassList } from "@/components/classes/ClassList";
+import { useNow } from "@/hooks/useNow";
+import { DAY_LABELS, scheduleLabel } from "@/lib/groups";
+import { formatMoney } from "@/lib/payments";
+import { startOfDay, subDays } from "date-fns";
 import {
   Dialog,
   DialogContent,
@@ -61,16 +57,6 @@ import {
   useUnassignMaterialFromGroup,
 } from "@/hooks/useMaterials";
 
-const DAY_LABELS = [
-  "Poniedziałek",
-  "Wtorek",
-  "Środa",
-  "Czwartek",
-  "Piątek",
-  "Sobota",
-  "Niedziela",
-];
-
 const DEFAULT_SLOT: GroupSchedulePayload = {
   dayOfWeek: 0,
   startTime: "18:00",
@@ -78,9 +64,17 @@ const DEFAULT_SLOT: GroupSchedulePayload = {
   pricePerClass: "",
 };
 
+const TAB_IDS: PageTab[] = [
+  { id: "zajecia", label: "" },
+  { id: "uczniowie", label: "" },
+  { id: "materialy", label: "" },
+];
+
 export function GroupDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
+  const now = useNow();
+  const tab = usePageTab(TAB_IDS);
+  const [showPast, setShowPast] = useState(false);
   const { data: group, isLoading } = useGroup(id!);
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -105,7 +99,13 @@ export function GroupDetailPage() {
   const removeSchedule = useRemoveGroupSchedule();
   const generateClasses = useGenerateClasses();
   const { data: groupMaterials = [] } = useGroupMaterials(id!);
-  const { data: upcomingClasses } = useClasses({ groupId: id!, limit: 10 });
+  const { data: classes } = useClasses({ groupId: id!, from: startOfDay(now).toISOString(), limit: 20 });
+  const { data: pastClasses } = useClasses({
+    groupId: id!,
+    from: startOfDay(subDays(now, 90)).toISOString(),
+    to: new Date(startOfDay(now).getTime() - 1).toISOString(),
+    limit: 200,
+  });
   const assignMaterial = useAssignMaterialToGroup();
   const unassignMaterial = useUnassignMaterialFromGroup();
 
@@ -127,382 +127,147 @@ export function GroupDetailPage() {
     );
   }
 
-  if (!group) return null;
+  if (!group) return <PageHeader title="Nie znaleziono grupy" back={{ to: "/admin/groups", label: "Grupy" }} />;
 
-  const selectedClass = upcomingClasses?.data.find((c) => c.id === selectedClassId);
+  const selectedClass = [...(classes?.data ?? []), ...(pastClasses?.data ?? [])].find((c) => c.id === selectedClassId);
+
+  const start = startOfDay(now);
+  const upcoming = (classes?.data ?? []).filter((c) => new Date(c.scheduledAt) >= start);
+  const past = (pastClasses?.data ?? []).slice().reverse();
+  const seats = `${group._count.students} z ${group.maxStudents}`;
+  const tabs: PageTab[] = [
+    { id: "zajecia", label: "Zajęcia" },
+    { id: "uczniowie", label: "Uczniowie", hint: seats },
+    { id: "materialy", label: "Materiały", hint: groupMaterials.length || undefined },
+  ];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate("/admin/groups")}
-          className="rounded-xl"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">{group.name}</h1>
-            <Badge
-              variant={group.isActive ? "default" : "secondary"}
-              className={
-                group.isActive
-                  ? "bg-success-subtle text-success hover:bg-success-subtle"
-                  : ""
-              }
-            >
-              {group.isActive ? "Aktywna" : "Nieaktywna"}
-            </Badge>
-          </div>
-          <p className="text-muted-foreground text-sm mt-0.5">
-            Nauczyciel: {group.teacher.firstName} {group.teacher.lastName}
-          </p>
-        </div>
-        <Button
-          variant="ghost"
-          className="gap-2 text-muted-foreground"
-          onClick={() => setEditModalOpen(true)}
-        >
-          <Pencil className="w-4 h-4" />
-          Edytuj
-        </Button>
-      </div>
-
-      {/* Info cards */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          {
-            label: "Język",
-            value: group.language ?? "—",
-            icon: BookOpen,
-            color: "bg-primary/10 text-primary",
-          },
-          {
-            label: "Poziom",
-            value: group.level ?? "—",
-            icon: BookOpen,
-            color: "bg-warning-subtle text-warning",
-          },
-          {
-            label: "Uczniowie",
-            value: `${group._count.students} / ${group.maxStudents}`,
-            icon: Users,
-            color: "bg-primary/10 text-primary",
-          },
-        ].map(({ label, value, icon: Icon, color }) => (
-          <div
-            key={label}
-            className="bg-card rounded-2xl border border-border shadow-sm p-4 flex items-center gap-3"
-          >
-            <div
-              className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}
-            >
-              <Icon className="w-5 h-5" />
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">{label}</p>
-              <p className="font-semibold text-foreground">{value}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Students table */}
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <h2 className="font-semibold text-foreground">Uczniowie w grupie</h2>
-          <Button
-            onClick={() => setAddModalOpen(true)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-xl h-9 gap-1.5"
-          >
-            <UserPlus className="w-4 h-4" />
-            Dodaj ucznia
-          </Button>
-        </div>
-
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-muted border-b border-border hover:bg-muted">
-              <TableHead className="py-4 pl-6 pr-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground w-[40%]">
-                Uczeń
-              </TableHead>
-              <TableHead className="py-4 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Email
-              </TableHead>
-              <TableHead className="py-4 px-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                Dołączył/a
-              </TableHead>
-              <TableHead className="py-4 pl-3 pr-6 w-16" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {group.students.length === 0 && (
-              <TableRow>
-                <TableCell
-                  colSpan={4}
-                  className="py-16 text-center text-muted-foreground"
-                >
-                  Brak uczniów w tej grupie
-                </TableCell>
-              </TableRow>
+      <PageHeader
+        back={{ to: "/admin/groups", label: "Grupy" }}
+        title={group.name}
+        meta={
+          <>
+            {(group.language || group.level) && (
+              <span>{[group.language, group.level].filter(Boolean).join(", ")}</span>
             )}
-            {group.students.map((gs) => (
-              <TableRow
-                key={gs.student.id}
-                onClick={rowLink(`/admin/students/${gs.student.id}`)}
-                className="cursor-pointer border-b border-border hover:bg-muted/50"
-              >
-                <TableCell className="py-4 pl-6 pr-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-sm font-semibold shrink-0">
-                      {`${gs.student.firstName?.[0] ?? ""}${gs.student.lastName?.[0] ?? ""}`.toUpperCase()}
-                    </div>
-                    <p className="font-medium text-foreground">
-                      <Link to={`/admin/students/${gs.student.id}`} className="underline-offset-4 hover:underline">
-                        {gs.student.firstName} {gs.student.lastName}
-                      </Link>
-                    </p>
-                  </div>
-                </TableCell>
-                <TableCell className="py-4 px-3 text-sm text-muted-foreground">
-                  {gs.student.email}
-                </TableCell>
-                <TableCell className="py-4 px-3 text-sm text-muted-foreground">
-                  {new Date(gs.joinedAt).toLocaleDateString("pl-PL")}
-                </TableCell>
-                <TableCell className="py-4 pl-3 pr-6">
-                  <div className="flex justify-end">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-muted-foreground hover:text-destructive rounded-lg"
-                      onClick={() =>
-                        removeStudent.mutate({
-                          groupId: id!,
-                          studentId: gs.student.id,
-                        })
-                      }
-                    >
-                      <UserMinus className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* Upcoming classes from calendar */}
-      <div className="bg-card rounded-2xl border border-border overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-            <h2 className="font-semibold text-foreground">
-              Zajęcia w kalendarzu
-            </h2>
-            <span className="text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">
-              {upcomingClasses?.total ?? 0}
+            <span>
+              prowadzi{" "}
+              <Link to={`/admin/teachers/${group.teacher.id}`} className="text-foreground underline-offset-4 hover:underline">
+                {group.teacher.firstName} {group.teacher.lastName}
+              </Link>
             </span>
-          </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(`/admin/classes`)}
-            className="text-xs text-muted-foreground gap-1.5"
+            <span>{scheduleLabel(group.schedules) || "brak stałych terminów"}</span>
+            {!group.isActive && <span className="font-medium text-warning">nieaktywna</span>}
+          </>
+        }
+      >
+        <Button variant="outline" onClick={() => setEditModalOpen(true)}><Pencil /> Edytuj</Button>
+        <Button onClick={() => setAddModalOpen(true)}><UserPlus /> Dodaj ucznia</Button>
+      </PageHeader>
+      <PageTabs tabs={tabs} active={tab} label="Grupa" />
+
+      {tab === "zajecia" && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+          <Section
+            title={showPast ? "Minione zajęcia" : "Nadchodzące zajęcia"}
+            action={
+              <Button variant="ghost" size="sm" onClick={() => setShowPast((v) => !v)}>
+                {showPast ? "Pokaż nadchodzące" : "Pokaż minione"}
+              </Button>
+            }
           >
-            Przejdź do zajęć →
-          </Button>
-        </div>
-        <div className="divide-y divide-border/50">
-          {!upcomingClasses || upcomingClasses.data.length === 0 ? (
-            <p className="text-sm text-muted-foreground text-center py-6">
-              Brak zajęć — dodaj w widoku Zajęcia lub wygeneruj z szablonu
-              poniżej
-            </p>
-          ) : (
-            upcomingClasses.data
-              .sort(
-                (a, b) =>
-                  new Date(a.scheduledAt).getTime() -
-                  new Date(b.scheduledAt).getTime(),
-              )
-              .map((cls) => {
-                const dt = new Date(cls.scheduledAt);
-                const STATUS_COLORS: Record<string, string> = {
-                  SCHEDULED: "bg-primary/10 text-primary",
-                  ONGOING: "bg-success-subtle text-success",
-                  COMPLETED: "bg-muted/40 text-muted-foreground",
-                  CANCELLED: "bg-destructive-subtle text-destructive",
-                };
-                const STATUS_LABELS: Record<string, string> = {
-                  SCHEDULED: "Zaplanowane",
-                  ONGOING: "W trakcie",
-                  COMPLETED: "Zakończone",
-                  CANCELLED: "Odwołane",
-                };
-                return (
-                  <div
-                    key={cls.id}
-                    className="relative flex items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/50"
-                  >
-                    <div className="w-10 text-center flex-shrink-0">
-                      <p className="text-[10px] text-muted-foreground uppercase">
-                        {dt.toLocaleDateString("pl-PL", { month: "short" })}
-                      </p>
-                      <p className="text-base font-bold text-foreground leading-tight">
-                        {dt.getDate()}
-                      </p>
-                      <p className="text-[10px] text-muted-foreground">
-                        {dt.toLocaleTimeString("pl-PL", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </p>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium text-foreground truncate">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedClassId(cls.id)}
-                          className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-                        >
-                          {cls.title}
-                        </button>
-                      </p>
-                      {cls.teacher && (
-                        <p className="text-xs text-muted-foreground">
-                          {cls.teacher.firstName} {cls.teacher.lastName}
-                        </p>
-                      )}
-                    </div>
-                    <span
-                      className={`text-[11px] px-2 py-0.5 rounded-full font-medium flex-shrink-0 ${STATUS_COLORS[cls.status] ?? ""}`}
-                    >
-                      {STATUS_LABELS[cls.status] ?? cls.status}
-                    </span>
-                  </div>
-                );
-              })
-          )}
-        </div>
-      </div>
-
-      {/* Schedule templates section */}
-      <div className="bg-card rounded-2xl border border-border overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-            <h2 className="font-semibold text-foreground">
-              Szablon harmonogramu
-            </h2>
-            <span className="text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">
-              {group.schedules.length}
-            </span>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setGenerateResult(null);
-                setGenerateModalOpen(true);
-              }}
-              className="gap-1.5 text-primary hover:text-primary/80"
-            >
-              <Zap className="w-3.5 h-3.5" />
-              Generuj zajęcia
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setNewSlot({ ...DEFAULT_SLOT });
-                setScheduleModalOpen(true);
-              }}
-              className="gap-1.5 text-muted-foreground hover:text-foreground"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Dodaj termin
-            </Button>
-          </div>
-        </div>
-
-        <div className="p-5">
-          {group.schedules.length === 0 ? (
-            <div className="py-5 text-center space-y-1">
-              <p className="text-sm text-muted-foreground">
-                Brak terminów — dodaj co najmniej jeden żeby generować zajęcia
-              </p>
-              <p className="text-xs text-muted-foreground/60">
-                Każdy termin to jeden dzień w tygodniu z godziną. Dwa terminy =
-                2x w tygodniu.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {group.schedules.map((s) => (
-                <div
-                  key={s.id}
-                  className="flex items-center justify-between p-3 rounded-xl border border-border bg-muted/30"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-primary/15 text-primary flex items-center justify-center text-xs font-bold">
-                      {DAY_LABELS[s.dayOfWeek].slice(0, 2).toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-foreground">
-                        {DAY_LABELS[s.dayOfWeek]}, {s.startTime} ·{" "}
-                        {s.durationMin} min
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {Number(s.pricePerClass).toFixed(2)} PLN/lekcję · od{" "}
-                        {new Date(s.effectiveFrom).toLocaleDateString("pl-PL")}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() =>
-                      removeSchedule.mutate({ groupId: id!, scheduleId: s.id })
-                    }
-                    className="text-muted-foreground/40 hover:text-destructive transition-colors p-1"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Materials section */}
-      <div className="bg-card rounded-2xl border border-border shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-border">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-muted-foreground" />
-            <h2 className="font-semibold text-foreground">Materiały grupy</h2>
-            <span className="text-xs text-muted-foreground bg-muted rounded-full px-2 py-0.5">
-              {groupMaterials.length}
-            </span>
-          </div>
-        </div>
-        <div className="p-5">
-          <MaterialsPanel
-            assigned={groupMaterials}
-            onAssign={(materialId) =>
-              assignMaterial.mutate({ materialId, groupId: id! })
+            <ClassList flat
+              classes={showPast ? past : upcoming}
+              onOpen={setSelectedClassId}
+              empty={showPast ? "Brak zajęć z ostatnich 90 dni." : "Brak zaplanowanych zajęć. Utwórz je ze stałych terminów obok."}
+            />
+          </Section>
+          <Section
+            title="Stałe terminy"
+            action={
+              <Button variant="ghost" size="sm" onClick={() => { setNewSlot({ ...DEFAULT_SLOT }); setScheduleModalOpen(true); }}>
+                <Plus /> Dodaj
+              </Button>
             }
-            onRemove={(materialId) =>
-              unassignMaterial.mutate({ materialId, groupId: id! })
-            }
-            isRemoving={unassignMaterial.isPending}
-          />
+          >
+            {group.schedules.length === 0 ? (
+              <EmptyState>Dodaj dzień i godzinę, a potem utworzysz z nich zajęcia na cały miesiąc.</EmptyState>
+            ) : (
+              <>
+                <RowList>
+                  {group.schedules.map((s) => (
+                    <div key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                      <div>
+                        <p className="font-medium">{DAY_LABELS[s.dayOfWeek]}, {s.startTime}</p>
+                        <p className="text-muted-foreground">{s.durationMin} min, {formatMoney(s.pricePerClass)} za zajęcia</p>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Usuń termin: ${DAY_LABELS[s.dayOfWeek]}, ${s.startTime}`}
+                        onClick={() => confirm("Usunąć ten termin? Utworzone już zajęcia zostaną.") && removeSchedule.mutate({ groupId: id!, scheduleId: s.id })}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </div>
+                  ))}
+                </RowList>
+                <Button variant="outline" className="mt-3 w-full" onClick={() => { setGenerateResult(null); setGenerateModalOpen(true); }}>
+                  Utwórz zajęcia na miesiąc
+                </Button>
+              </>
+            )}
+          </Section>
         </div>
-      </div>
+      )}
+
+      {tab === "uczniowie" && (
+        group.students.length === 0 ? <EmptyState>W tej grupie nie ma jeszcze uczniów.</EmptyState> : (
+          <div className="overflow-hidden rounded-lg border border-border bg-card">
+            <Table className="table-fixed sm:min-w-[560px]">
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="px-4 sm:w-[36%] text-muted-foreground">Imię i nazwisko</TableHead>
+                  <TableHead className="hidden px-4 text-muted-foreground sm:table-cell">E-mail</TableHead>
+                  <TableHead className="hidden w-32 px-4 text-muted-foreground sm:table-cell">W grupie od</TableHead>
+                  <TableHead className="w-28"><span className="sr-only">Akcje</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {group.students.map(({ student, joinedAt }) => (
+                  <TableRow key={student.id} onClick={rowLink(`/admin/students/${student.id}`)} className="cursor-pointer">
+                    <TableCell className="truncate px-4 py-3 font-medium">
+                      <Link to={`/admin/students/${student.id}`} className="underline-offset-4 hover:underline">{student.firstName} {student.lastName}</Link>
+                    </TableCell>
+                    <TableCell className="hidden truncate px-4 py-3 text-muted-foreground sm:table-cell">{student.email}</TableCell>
+                    <TableCell className="hidden px-4 py-3 text-muted-foreground sm:table-cell">{new Date(joinedAt).toLocaleDateString("pl-PL")}</TableCell>
+                    <TableCell className="px-2 py-2 text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Wypisz: ${student.firstName} ${student.lastName}`}
+                        onClick={() => confirm(`Wypisać z grupy: ${student.firstName} ${student.lastName}?`) && removeStudent.mutate({ groupId: id!, studentId: student.id })}
+                      >
+                        Wypisz
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )
+      )}
+
+      {tab === "materialy" && (
+        <MaterialsPanel
+          assigned={groupMaterials}
+          onAssign={(materialId) => assignMaterial.mutate({ materialId, groupId: id! })}
+          onRemove={(materialId) => unassignMaterial.mutate({ materialId, groupId: id! })}
+          isRemoving={unassignMaterial.isPending}
+        />
+      )}
 
       {/* Add student modal */}
       <Dialog
@@ -672,7 +437,7 @@ export function GroupDetailPage() {
       >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Generuj zajęcia</DialogTitle>
+            <DialogTitle>Utwórz zajęcia na miesiąc</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-2">
             {generateResult ? (
@@ -681,7 +446,7 @@ export function GroupDetailPage() {
                   <Zap className="w-6 h-6" />
                 </div>
                 <p className="font-medium text-foreground">
-                  Wygenerowano {generateResult.created} zajęć
+                  Utworzono zajęcia: {generateResult.created}
                 </p>
                 <p className="text-sm text-muted-foreground">
                   Istniejące zajęcia zostały pominięte
@@ -696,9 +461,7 @@ export function GroupDetailPage() {
             ) : (
               <>
                 <p className="text-sm text-muted-foreground">
-                  Generuje zajęcia dla <strong>{group.name}</strong> na
-                  podstawie harmonogramu. Istniejące zajęcia są pomijane
-                  (idempotentne).
+                  Zajęcia grupy <strong>{group.name}</strong> powstaną według stałych terminów. Te, które już są w kalendarzu, zostaną pominięte.
                 </p>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -762,7 +525,7 @@ export function GroupDetailPage() {
                       );
                     }}
                   >
-                    {generateClasses.isPending ? "Generowanie..." : "Generuj"}
+                    {generateClasses.isPending ? "Tworzę…" : "Utwórz zajęcia"}
                   </Button>
                 </div>
               </>

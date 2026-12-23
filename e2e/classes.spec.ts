@@ -4,13 +4,11 @@ import { loginAsAdmin } from './helpers/auth';
 test.describe('Classes — list view', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
-    await page.goto('/admin/classes');
-    const listBtn = page.getByRole('button', { name: 'Lista' });
-    if (await listBtn.isVisible()) await listBtn.click();
+    await page.goto('/admin/classes?widok=lista');
   });
 
   test('shows classes page with add button', async ({ page }) => {
-    await expect(page.getByRole('heading', { name: 'Zajęcia' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Kalendarz' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Dodaj zajęcia' })).toBeVisible();
   });
 
@@ -41,44 +39,21 @@ test.describe('Classes — list view', () => {
 
     await expect(modal).not.toBeVisible({ timeout: 5_000 });
     await expect(page.getByText(title).first()).toBeVisible({ timeout: 5_000 });
-    // Zajęcia grupowe pokazują nazwę grupy, nie „undefined undefined (1:1)”.
-    await expect(page.getByText(/^E2E Angielski A1 · 11:00/).first()).toBeVisible();
+    // Wiersz zajęć grupowych pokazuje nazwę grupy, nie „undefined undefined (1:1)”.
+    await expect(page.getByText(/^E2E Angielski A1 · do /).first()).toBeVisible();
     await expect(page.getByText('undefined')).toHaveCount(0);
-  });
-});
-
-test.describe('Classes — status transitions', () => {
-  test.beforeEach(async ({ page }) => {
-    await loginAsAdmin(page);
-    await page.goto('/admin/classes');
-    const listBtn = page.getByRole('button', { name: 'Lista' });
-    if (await listBtn.isVisible()) await listBtn.click();
-  });
-
-  test('can start a scheduled class', async ({ page }) => {
-    // Seeded class 'E2E Scheduled Class' has status SCHEDULED
-    const startBtn = page.getByRole('button', { name: 'Rozpocznij' }).first();
-    await expect(startBtn).toBeVisible({ timeout: 5_000 });
-    await startBtn.click();
-
-    await expect(page.getByRole('button', { name: 'Zakończ' }).first()).toBeVisible({ timeout: 3_000 });
   });
 });
 
 test.describe('Attendance — marking', () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
-    await page.goto('/admin/classes');
-    const listBtn = page.getByRole('button', { name: 'Lista' });
-    if (await listBtn.isVisible()) await listBtn.click();
+    await page.goto('/admin/classes?widok=lista');
   });
 
   test('marks attendance in the class panel, also before the class', async ({ page }) => {
     // Zajęcia z seeda są jutro, więc obejmują też zaznaczanie z wyprzedzeniem
-    const row = page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first();
-    const attendanceBtn = row.locator('xpath=ancestor::div[contains(@class,"bg-card")][1]').getByRole('button', { name: 'Obecność' });
-    await expect(attendanceBtn).toBeVisible({ timeout: 5_000 });
-    await attendanceBtn.click();
+    await page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first().click();
 
     const modal = page.getByRole('dialog');
     await expect(modal).toBeVisible({ timeout: 3_000 });

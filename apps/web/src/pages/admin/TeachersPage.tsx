@@ -2,6 +2,6 @@ import { UsersTable } from '@/components/users/UsersTable';
 
 export function TeachersPage() {
   return (
-    <UsersTable roleFilter="TEACHER" title="Nauczyciele" />
+    <UsersTable role="TEACHER" title="Nauczyciele" />
   );
 }

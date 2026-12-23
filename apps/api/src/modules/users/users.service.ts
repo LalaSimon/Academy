@@ -52,6 +52,18 @@ export class UsersService {
               parent: { select: { id: true, firstName: true, lastName: true } },
             },
           },
+          asParent: {
+            select: {
+              student: {
+                select: { id: true, firstName: true, lastName: true },
+              },
+            },
+          },
+          studentGroups: {
+            where: { isActive: true },
+            select: { group: { select: { id: true, name: true } } },
+          },
+          payments: { where: { status: 'OVERDUE' }, select: { amount: true } },
         },
         skip,
         take: limit,
@@ -69,6 +81,7 @@ export class UsersService {
       select: {
         ...USER_SELECT,
         studentGroups: {
+          where: { isActive: true },
           select: {
             group: { select: { id: true, name: true, language: true } },
           },

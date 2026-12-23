@@ -8,7 +8,9 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet } from '@/components/ui/sheet';
-import { useUpdateClassStatus, type Class } from '@/hooks/useClasses';
+import { MaterialsPanel } from '@/components/materials/MaterialsPanel';
+import { useDeleteBatch, useDeleteClass, useUpdateClassStatus, type Class } from '@/hooks/useClasses';
+import { useAssignMaterialToClass, useClassMaterials, useUnassignMaterialFromClass } from '@/hooks/useMaterials';
 import { useNow } from '@/hooks/useNow';
 import { classEnd, classStart, classState, classTeacher, formatTime, fullName } from '@/lib/classes';
 import { safeExternalUrl } from '@/lib/utils';
@@ -16,16 +18,41 @@ import { safeExternalUrl } from '@/lib/utils';
 interface Props {
   cls: Class;
   onClose: () => void;
+  /** Admin zarządza zajęciami; nauczyciel prowadzi: obecność, zakończenie, materiały. */
+  manage?: boolean;
+}
+
+function ClassMaterials({ classId }: { classId: string }) {
+  const { data: materials = [] } = useClassMaterials(classId);
+  const assign = useAssignMaterialToClass();
+  const unassign = useUnassignMaterialFromClass();
+  return (
+    <MaterialsPanel
+      assigned={materials}
+      onAssign={(materialId) => assign.mutate({ materialId, classId })}
+      onRemove={(materialId) => unassign.mutate({ materialId, classId })}
+      isRemoving={unassign.isPending}
+    />
+  );
 }
 
 /** Szczegóły zajęć obok planu: spotkanie, zmiany i obecność bez opuszczania strony. */
-export function ClassPanel({ cls, onClose }: Props) {
+export function ClassPanel({ cls, onClose, manage = true }: Props) {
   const now = useNow();
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [markEarly, setMarkEarly] = useState(false);
   const [reason, setReason] = useState('');
   const updateStatus = useUpdateClassStatus();
+  const deleteClass = useDeleteClass();
+  const deleteBatch = useDeleteBatch();
+  const removed = {
+    onSuccess: () => {
+      toast.success('Zajęcia usunięte');
+      onClose();
+    },
+    onError: () => toast.error('Nie udało się usunąć zajęć'),
+  };
 
   const state = classState(cls, now);
   const start = classStart(cls);
@@ -52,6 +79,7 @@ export function ClassPanel({ cls, onClose }: Props) {
       title={cls.title}
       description={`${day.charAt(0).toUpperCase()}${day.slice(1)}, ${formatTime(start)}–${formatTime(classEnd(cls))}, prowadzi ${fullName(classTeacher(cls))}`}
     >
+      {cls.description && <p className="mb-5 text-sm">{cls.description}</p>}
       {state === 'cancelled' ? (
         <p className="rounded-md bg-muted px-3 py-2 text-sm">
           Zajęcia odwołane{cls.cancelReason ? `: ${cls.cancelReason}` : '.'}
@@ -64,7 +92,7 @@ export function ClassPanel({ cls, onClose }: Props) {
                 <Video /> Dołącz do Meet
               </a>
             )}
-            {isPast && cls.status !== 'COMPLETED' && (
+            {state !== 'upcoming' && cls.status !== 'COMPLETED' && (
               <Button
                 variant="outline"
                 disabled={updateStatus.isPending}
@@ -73,8 +101,8 @@ export function ClassPanel({ cls, onClose }: Props) {
                 Oznacz jako zakończone
               </Button>
             )}
-            <Button variant="outline" onClick={() => setEditing(true)}>{isPast ? 'Edytuj' : 'Przełóż'}</Button>
-            {!isPast && !cancelling && <Button variant="outline" onClick={() => setCancelling(true)}>Odwołaj</Button>}
+            {manage && <Button variant="outline" onClick={() => setEditing(true)}>{isPast ? 'Edytuj' : 'Przełóż'}</Button>}
+            {manage && !isPast && !cancelling && <Button variant="outline" onClick={() => setCancelling(true)}>Odwołaj</Button>}
           </div>
 
           {cancelling && (
@@ -109,13 +137,37 @@ export function ClassPanel({ cls, onClose }: Props) {
         </>
       )}
 
+      <h3 className="mt-7 mb-3 font-semibold">Materiały</h3>
+      <ClassMaterials classId={cls.id} />
+
       {cls.group && (
         <p className="mt-7 text-sm">
-          <Link to={`/admin/groups/${cls.group.id}`} className="text-primary underline-offset-4 hover:underline">
+          <Link to={`/${manage ? 'admin' : 'teacher'}/groups/${cls.group.id}`} className="text-primary underline-offset-4 hover:underline">
             Otwórz grupę {cls.group.name}
           </Link>
         </p>
       )}
+
+      {manage && <div className="mt-7 flex flex-wrap gap-2 border-t border-border pt-4">
+        <Button
+          variant="ghost"
+          className="text-destructive hover:text-destructive"
+          disabled={deleteClass.isPending}
+          onClick={() => confirm('Usunąć te zajęcia razem z obecnością?') && deleteClass.mutate(cls.id, removed)}
+        >
+          Usuń zajęcia
+        </Button>
+        {cls.batchId && (
+          <Button
+            variant="ghost"
+            className="text-destructive hover:text-destructive"
+            disabled={deleteBatch.isPending}
+            onClick={() => confirm('Usunąć WSZYSTKIE zajęcia z tej serii, także minione, razem z obecnością?') && deleteBatch.mutate(cls.batchId!, removed)}
+          >
+            Usuń całą serię
+          </Button>
+        )}
+      </div>}
 
       {editing && <ClassFormModal open onClose={() => setEditing(false)} editClass={cls} />}
     </Sheet>

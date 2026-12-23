@@ -44,6 +44,7 @@ export class PaymentsService {
     const {
       studentId,
       groupId,
+      search,
       status,
       from,
       to,
@@ -66,6 +67,23 @@ export class PaymentsService {
       where.student = {
         studentGroups: { some: { groupId, isActive: true } },
       };
+    }
+
+    if (search) {
+      // Każde słowo osobno, żeby działało „imię nazwisko”
+      where.AND = search
+        .trim()
+        .split(/\s+/)
+        .map((word) => {
+          const match = { contains: word, mode: 'insensitive' as const };
+          return {
+            OR: [
+              { description: match },
+              { student: { firstName: match } },
+              { student: { lastName: match } },
+            ],
+          };
+        });
     }
 
     const [data, total] = await Promise.all([

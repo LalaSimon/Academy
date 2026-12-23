@@ -133,10 +133,10 @@ export function useAddStudentToGroup() {
   return useMutation({
     mutationFn: ({ groupId, studentId }: { groupId: string; studentId: string }) =>
       api.post(`/groups/${groupId}/students/${studentId}`),
-    onSuccess: (_d, vars) => {
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
       // Student's profile includes studentGroups — must refresh after membership change
-      void qc.invalidateQueries({ queryKey: ['users', vars.studentId] });
+      void qc.invalidateQueries({ queryKey: ['users'] });
     },
   });
 }
@@ -146,9 +146,9 @@ export function useRemoveStudentFromGroup() {
   return useMutation({
     mutationFn: ({ groupId, studentId }: { groupId: string; studentId: string }) =>
       api.delete(`/groups/${groupId}/students/${studentId}`),
-    onSuccess: (_d, vars) => {
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
-      void qc.invalidateQueries({ queryKey: ['users', vars.studentId] });
+      void qc.invalidateQueries({ queryKey: ['users'] });
     },
   });
 }

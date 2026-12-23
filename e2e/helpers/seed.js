@@ -28,6 +28,13 @@ const FIXTURES = {
     lastName: 'Nowak',
     role: 'STUDENT',
   },
+  parent: {
+    email: 'parent@test.academy',
+    password: 'Parent1234!',
+    firstName: 'Ewa',
+    lastName: 'Nowak',
+    role: 'PARENT',
+  },
 };
 
 async function seed() {
@@ -69,6 +76,12 @@ async function seed() {
       where: { groupId_studentId: { groupId: group.id, studentId: users.student.id } },
       create: { groupId: group.id, studentId: users.student.id, isActive: true },
       update: { isActive: true },
+    });
+
+    await prisma.parentStudent.upsert({
+      where: { parentId_studentId: { parentId: users.parent.id, studentId: users.student.id } },
+      create: { parentId: users.parent.id, studentId: users.student.id },
+      update: {},
     });
 
     // One SCHEDULED class for status transition + attendance tests

@@ -204,7 +204,7 @@ Moduł `reports/` generuje pliki Excel **server-side** (ma dostęp do danych i a
 - **Biblioteka:** `exceljs` (czysty JS, bez headless browsera) — nowa zależność `apps/api`, wymaga rebuildu obrazu.
 - **Wspólny styl:** `reports/xlsx-builder.ts` — jeden builder dla wszystkich raportów: blok tytułowy + opis filtrów + data generowania, nagłówek (biały na fioletowym, zamrożony), formaty (waluta `#,##0.00 zł`, data, procent), kolor tła statusu, wiersze podsumowania, auto-szerokość kolumn.
 - **Walidacja:** DTO z `@IsDateString` (zły `from`/`to` → 400) — ten sam wzorzec co `QueryStatsDto`. Inline typ = brak walidacji (patrz sekcja logowania).
-- **Frontend:** `ReportsPage` (3 karty filtrów + „Generuj XLSX"), hook `useReportDownload` pobiera blob i czyta nazwę pliku z nagłówka `Content-Disposition` (jak streaming materiałów — nie presigned URL).
+- **Frontend:** `ExportButton` na stronach Płatności, Kalendarz i Uczniowie, hook `useReportDownload` pobiera blob i czyta nazwę pliku z nagłówka `Content-Disposition` (jak streaming materiałów — nie presigned URL).
 
 ## Autoryzacja i role
 

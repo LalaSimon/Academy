@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 export interface Payment {
@@ -32,6 +32,7 @@ export interface PaymentStats {
 interface PaymentsQuery {
   studentId?: string;
   groupId?: string;
+  search?: string;
   status?: string;
   from?: string;
   to?: string;
@@ -41,6 +42,13 @@ interface PaymentsQuery {
 }
 
 const PAYMENTS_KEY = 'payments';
+
+/** Lista uczniów pokazuje kwotę zaległą, więc odświeża się razem z płatnościami. */
+const invalidatePayments = (qc: QueryClient) =>
+  Promise.all([
+    qc.invalidateQueries({ queryKey: [PAYMENTS_KEY] }),
+    qc.invalidateQueries({ queryKey: ['users'] }),
+  ]);
 
 export function usePayments({ enabled = true, ...query }: PaymentsQuery = {}) {
   return useQuery({
@@ -81,7 +89,7 @@ export function useCreatePayment() {
       periodStart?: string;
       periodEnd?: string;
     }) => api.post<Payment>('/payments', data).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [PAYMENTS_KEY] }),
+    onSuccess: () => invalidatePayments(qc),
   });
 }
 
@@ -97,7 +105,7 @@ export function useCreateBulkPayments() {
       periodStart?: string;
       periodEnd?: string;
     }) => api.post<Payment[]>('/payments/bulk', data).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [PAYMENTS_KEY] }),
+    onSuccess: () => invalidatePayments(qc),
   });
 }
 
@@ -106,7 +114,7 @@ export function useUpdatePaymentStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       api.patch<Payment>(`/payments/${id}/status`, { status }).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [PAYMENTS_KEY] }),
+    onSuccess: () => invalidatePayments(qc),
   });
 }
 
@@ -114,7 +122,7 @@ export function useDeletePayment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete(`/payments/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [PAYMENTS_KEY] }),
+    onSuccess: () => invalidatePayments(qc),
   });
 }
 

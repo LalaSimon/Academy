@@ -20,6 +20,10 @@ export interface User {
   updatedAt: string;
   // Obecne na liście (findAll) — powiązania rodzic-uczeń; pusta tablica dla nie-uczniów
   asStudent?: { parent: ParentRef }[];
+  asParent?: { student: ParentRef }[];
+  studentGroups?: { group: { id: string; name: string } }[];
+  /** Tylko zaległe. */
+  payments?: { amount: string }[];
 }
 
 export interface UserDetail extends User {

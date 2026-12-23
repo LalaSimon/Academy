@@ -76,7 +76,7 @@ test.describe('Auth — session persistence', () => {
 
     await page.goto('/admin/classes');
     await expect(page).toHaveURL('/admin/classes');
-    await expect(page.getByRole('heading', { name: 'Zajęcia' })).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('heading', { name: 'Kalendarz' })).toBeVisible({ timeout: 5_000 });
 
     await page.goto('/admin/teachers');
     await expect(page).toHaveURL('/admin/teachers');

@@ -1,30 +1,9 @@
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { TeacherGroupDetailPage } from '../TeacherGroupDetailPage';
 import type { GroupDetail } from '@/hooks/useGroups';
 
 // ── Mocks ──────────────────────────────────────────────────────────────────
-
-vi.mock('framer-motion', () => {
-  const cache: Record<string, unknown> = {};
-  return {
-    motion: new Proxy(
-      {},
-      {
-        get: (_t: object, tag: string) => {
-          if (!cache[tag]) {
-            const Tag = tag as keyof JSX.IntrinsicElements;
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            cache[tag] = ({ children, ...rest }: any) => <Tag {...rest}>{children}</Tag>;
-          }
-          return cache[tag];
-        },
-      },
-    ),
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
-});
 
 vi.mock('@/components/materials/MaterialsPanel', () => ({
   MaterialsPanel: ({ assigned }: { assigned: { id: string }[] }) => (
@@ -48,6 +27,9 @@ vi.mock('@/hooks/useGroups', () => ({
     isError: h.state.isError,
   }),
 }));
+
+vi.mock('@/hooks/useClasses', () => ({ useClasses: () => ({ data: { data: [] } }) }));
+vi.mock('@/components/classes/ClassPanel', () => ({ ClassPanel: () => null }));
 
 vi.mock('@/hooks/useMaterials', () => ({
   useGroupMaterials: () => ({ data: h.state.materials }),
@@ -114,7 +96,7 @@ describe('TeacherGroupDetailPage', () => {
   it('pokazuje licznik uczniów wobec limitu', () => {
     h.state.group = makeGroup({ maxStudents: 10 });
     renderPage();
-    expect(screen.getByText('2 / 10')).toBeInTheDocument();
+    expect(screen.getByText('2 z 10')).toBeInTheDocument();
   });
 
   it('informuje, gdy grupa jest pusta', () => {
@@ -125,7 +107,7 @@ describe('TeacherGroupDetailPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('renderuje harmonogram z nazwą dnia', () => {
+  it('renderuje harmonogram z nazwą dnia (0 = poniedziałek, jak w bazie)', () => {
     h.state.group = makeGroup({
       schedules: [
         {
@@ -139,7 +121,7 @@ describe('TeacherGroupDetailPage', () => {
       ],
     });
     renderPage();
-    expect(screen.getByText(/Poniedziałek 17:00 · 60 min/)).toBeInTheDocument();
+    expect(screen.getByText('wt. 17:00')).toBeInTheDocument();
   });
 
   it('przekazuje materiały grupy do panelu', () => {

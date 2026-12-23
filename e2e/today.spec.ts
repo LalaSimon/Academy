@@ -55,8 +55,8 @@ test.describe('Ekran „Dziś”', () => {
     await page.setViewportSize({ width: 375, height: 812 });
     await loginAsAdmin(page);
     await page.getByRole('button', { name: 'Menu' }).click();
-    await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Raporty' }).click();
-    await expect(page).toHaveURL(/\/admin\/reports/);
+    await page.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Materiały' }).click();
+    await expect(page).toHaveURL(/\/admin\/materials/);
     await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
   });
 });

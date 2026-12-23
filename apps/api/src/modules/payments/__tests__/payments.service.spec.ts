@@ -147,6 +147,29 @@ describe('PaymentsService', () => {
         }),
       );
     });
+
+    it('searches every word in names and description, within other filters', async () => {
+      prismaMock.payment.findMany.mockResolvedValue([]);
+      prismaMock.payment.count.mockResolvedValue(0);
+
+      await service.findAll({ studentId: 'stu1', search: ' Jan  Nowak ' });
+
+      const where = prismaMock.payment.findMany.mock.calls[0][0].where;
+      const word = (contains: string) => {
+        const match = { contains, mode: 'insensitive' };
+        return {
+          OR: [
+            { description: match },
+            { student: { firstName: match } },
+            { student: { lastName: match } },
+          ],
+        };
+      };
+      expect(where).toEqual({
+        studentId: 'stu1',
+        AND: [word('Jan'), word('Nowak')],
+      });
+    });
   });
 
   describe('getStats', () => {

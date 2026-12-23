@@ -1,129 +1,54 @@
-import { useMemo } from 'react';
-import { Link } from 'react-router-dom';
-import { Calendar, Clock, ArrowRight, CheckCircle2 } from 'lucide-react';
-import { useAuthStore } from '@/store/auth.store';
+import { useState } from 'react';
+import { startOfDay, subDays } from 'date-fns';
+import { ClassList } from '@/components/classes/ClassList';
+import { ClassPanel } from '@/components/classes/ClassPanel';
+import { PageHeader } from '@/components/ui/page-header';
+import { Section } from '@/components/ui/section';
 import { useClasses } from '@/hooks/useClasses';
-import { useTeacherStats } from '@/hooks/useUsers';
-import { TodaySchedule } from '@/components/classes/TodaySchedule';
+import { useNow } from '@/hooks/useNow';
+import { classStart, classState } from '@/lib/classes';
+import { useAuthStore } from '@/store/auth.store';
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' });
-}
+const LOOKBACK_DAYS = 14;
 
-function formatDay(iso: string) {
-  return new Date(iso).toLocaleDateString('pl-PL', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
-}
-
+/** Dzień nauczyciela: dzisiejsze zajęcia, zaległa obecność i co dalej. */
 export function TeacherDashboardPage() {
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const now = useNow();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const today = startOfDay(now);
+  // Backend sam zawęża wynik do zajęć zalogowanego nauczyciela
+  const { data, isLoading, isError } = useClasses({ from: subDays(today, LOOKBACK_DAYS).toISOString(), limit: 200 });
 
-  // Backend zawęża listę do zajęć zalogowanego nauczyciela.
-  const { data: classesData, isLoading } = useClasses({ limit: 200 });
-  const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: stats } = useTeacherStats(user?.id ?? '', { from });
-
-  const { today, upcoming } = useMemo(() => {
-    const all = classesData?.data ?? [];
-    const now = new Date();
-    const endOfDay = new Date(now);
-    endOfDay.setHours(23, 59, 59, 999);
-
-    const active = all
-      .filter((c) => c.status !== 'CANCELLED')
-      .sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-
-    return {
-      today: active.filter((c) => {
-        const d = new Date(c.scheduledAt);
-        return d >= now && d <= endOfDay;
-      }),
-      upcoming: active
-        .filter((c) => new Date(c.scheduledAt) > endOfDay && c.status !== 'COMPLETED')
-        .slice(0, 5),
-    };
-  }, [classesData]);
+  const classes = data?.data ?? [];
+  const isToday = (d: Date) => d.toDateString() === now.toDateString();
+  const todays = classes.filter((c) => isToday(classStart(c)));
+  const unmarked = classes.filter((c) => classState(c, now) === 'unmarked').reverse();
+  const later = classes.filter((c) => classStart(c) > now && !isToday(classStart(c))).slice(0, 6);
+  const open = classes.find((c) => c.id === openId);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Cześć, {user?.firstName}
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {today.length > 0
-            ? `Masz dziś jeszcze ${today.length} ${today.length === 1 ? 'zajęcia' : 'zajęć'} do poprowadzenia.`
-            : 'Na dziś nie masz już zaplanowanych zajęć.'}
-        </p>
-      </div>
-
-      {/* Skrót statystyk z ostatnich 30 dni */}
-      <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <Clock className="w-4 h-4 text-primary" />
-          <p className="text-2xl font-semibold text-foreground mt-2 tabular-nums">
-            {stats ? `${stats.overall.hours.toFixed(1)} h` : '—'}
-          </p>
-          <p className="text-[12.5px] text-muted-foreground mt-0.5">Godziny (30 dni)</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <CheckCircle2 className="w-4 h-4 text-success" />
-          <p className="text-2xl font-semibold text-foreground mt-2 tabular-nums">
-            {stats?.overall.completed ?? '—'}
-          </p>
-          <p className="text-[12.5px] text-muted-foreground mt-0.5">Zakończone (30 dni)</p>
-        </div>
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <Calendar className="w-4 h-4 text-primary" />
-          <p className="text-2xl font-semibold text-foreground mt-2 tabular-nums">
-            {stats?.overall.scheduled ?? '—'}
-          </p>
-          <p className="text-[12.5px] text-muted-foreground mt-0.5">Zaplanowane</p>
+      <PageHeader title={`Cześć, ${user?.firstName ?? ''}`} meta={<span>{now.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</span>} />
+      {isError && <p role="alert" className="text-sm text-destructive">Nie udało się pobrać zajęć.</p>}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <Section title="Dzisiejsze zajęcia">
+          {isLoading ? <p className="text-sm text-muted-foreground">Ładowanie…</p> : (
+            <ClassList hideTeacher flat classes={todays} onOpen={setOpenId} empty="Dziś nie prowadzisz zajęć." />
+          )}
+        </Section>
+        <div className="space-y-8">
+          {unmarked.length > 0 && (
+            <Section title={`Uzupełnij obecność (${unmarked.length})`}>
+              <ClassList hideTeacher flat classes={unmarked} onOpen={setOpenId} empty="" />
+            </Section>
+          )}
+          <Section title="Kolejne dni">
+            <ClassList hideTeacher flat classes={later} onOpen={setOpenId} empty="Brak zaplanowanych zajęć." />
+          </Section>
         </div>
       </div>
-
-      {/* Wspólny komponent — ten sam widok u ucznia i rodzica */}
-      <TodaySchedule
-        classes={classesData?.data ?? []}
-        isLoading={isLoading}
-        emptyText="Na dziś nie masz zaplanowanych zajęć."
-      />
-
-      {/* Najbliższe */}
-      <section className="space-y-2.5">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[14px] font-medium text-foreground">Najbliższe zajęcia</h2>
-          <Link
-            to="/teacher/classes"
-            className="flex items-center gap-1 text-[12.5px] text-primary hover:underline"
-          >
-            Wszystkie
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
-        {!isLoading && upcoming.length === 0 && (
-          <div className="rounded-2xl border border-border bg-card p-6 text-center">
-            <p className="text-sm text-muted-foreground">Brak nadchodzących zajęć.</p>
-          </div>
-        )}
-        {upcoming.map((cls) => (
-          <div
-            key={cls.id}
-            className="rounded-2xl border border-border bg-card p-4 flex items-center justify-between gap-4"
-          >
-            <div className="min-w-0">
-              <p className="text-[14px] text-foreground truncate">{cls.title}</p>
-              <p className="text-[12.5px] text-muted-foreground mt-1">
-                {formatDay(cls.scheduledAt)} · {formatTime(cls.scheduledAt)}
-                {cls.group ? ` · ${cls.group.name}` : ''}
-              </p>
-            </div>
-          </div>
-        ))}
-      </section>
+      {open && <ClassPanel key={open.id} cls={open} manage={false} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

@@ -1,34 +1,13 @@
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRef, useState } from 'react';
-import { FileText, Video, Music, Image, Link2, File, Upload, Trash2, ExternalLink, Plus, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { openExternalUrl } from '@/lib/utils';
-import { api } from '@/lib/api';
+import { Link2, Plus, Upload, X } from 'lucide-react';
+import { MaterialRows } from './MaterialRows';
 import {
   useMaterials,
   useUploadMaterial,
   useCreateLinkMaterial,
   type Material,
-  type MaterialType,
 } from '@/hooks/useMaterials';
-
-const TYPE_ICONS: Record<MaterialType, React.ReactNode> = {
-  PDF: <FileText size={14} />,
-  VIDEO: <Video size={14} />,
-  AUDIO: <Music size={14} />,
-  IMAGE: <Image size={14} />,
-  LINK: <Link2 size={14} />,
-  OTHER: <File size={14} />,
-};
-
-const TYPE_COLORS: Record<MaterialType, string> = {
-  PDF: 'bg-destructive-subtle text-destructive',
-  VIDEO: 'bg-primary/10 text-primary',
-  AUDIO: 'bg-warning-subtle text-warning',
-  IMAGE: 'bg-success-subtle text-success',
-  LINK: 'bg-primary/10 text-primary',
-  OTHER: 'bg-muted text-foreground',
-};
 
 interface Props {
   /** Materials already assigned to this context */
@@ -102,9 +81,6 @@ function PickFromLibrary({ onPick, assignedIds }: { onPick: (id: string) => void
         {data?.data.map(m => (
           <div key={m.id} className="flex items-center justify-between py-1.5 px-1">
             <div className="flex items-center gap-2 min-w-0">
-              <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium ${TYPE_COLORS[m.type]}`}>
-                {TYPE_ICONS[m.type]}
-              </span>
               <span className="text-sm text-foreground truncate">{m.title}</span>
             </div>
             {assignedIds.has(m.id) ? (
@@ -133,47 +109,18 @@ export function MaterialsPanel({ assigned, onRemove, onAssign, isRemoving }: Pro
       const formData = new FormData();
       formData.append('file', file);
       formData.append('title', file.name.replace(/\.[^.]+$/, ''));
-      const m = await uploadMaterial.mutateAsync(formData);
-      onAssign(m.id);
-    }
-  };
-
-  const handleDownload = async (m: Material) => {
-    if (!m.fileKey) { openExternalUrl(m.url); return; }
-    try {
-      const response = await api.get(`/materials/${m.id}/file`, { responseType: 'blob' });
-      const objectUrl = URL.createObjectURL(response.data as Blob);
-      const a = document.createElement('a');
-      a.href = objectUrl; a.download = m.title; a.click();
-      URL.revokeObjectURL(objectUrl);
-    } catch {
-      toast.error('Nie udało się pobrać pliku');
+      // Hook pokazuje błąd; jeden zły plik nie zatrzymuje reszty
+      const m = await uploadMaterial.mutateAsync(formData).catch(() => undefined);
+      if (m) onAssign(m.id);
     }
   };
 
   return (
     <div className="space-y-3">
-      {/* Assigned list */}
       {assigned.length > 0 ? (
-        <div className="divide-y divide-border border border-border rounded-lg overflow-hidden">
-          {assigned.map(m => (
-            <div key={m.id} className="flex items-center gap-3 px-3 py-2 bg-card hover:bg-muted">
-              <span className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium shrink-0 ${TYPE_COLORS[m.type]}`}>
-                {TYPE_ICONS[m.type]}
-              </span>
-              <span className="text-sm text-foreground flex-1 truncate">{m.title}</span>
-              <button onClick={() => handleDownload(m)} className="p-1 text-muted-foreground hover:text-primary/80" title="Otwórz">
-                <ExternalLink size={13} />
-              </button>
-              <button onClick={() => onRemove(m.id)} disabled={isRemoving}
-                className="p-1 text-muted-foreground hover:text-destructive disabled:opacity-40" title="Usuń">
-                <Trash2 size={13} />
-              </button>
-            </div>
-          ))}
-        </div>
+        <MaterialRows materials={assigned} onRemove={(m) => onRemove(m.id)} removeLabel="Odepnij" isRemoving={isRemoving} />
       ) : (
-        <p className="text-sm text-muted-foreground italic">Brak przypisanych materiałów</p>
+        <p className="text-sm text-muted-foreground">Brak przypisanych materiałów</p>
       )}
 
       {/* Actions */}

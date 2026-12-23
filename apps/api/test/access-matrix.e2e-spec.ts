@@ -51,7 +51,12 @@ const PAYER = [
 ];
 const ALLOWED: Record<string, string[]> = {
   STUDENT: [...EVERY_USER, ...MATERIALS_READ, ...PAYER],
-  PARENT: [...EVERY_USER, ...PAYER, 'POST /auth/setup-child'],
+  PARENT: [
+    ...EVERY_USER,
+    ...PAYER,
+    'GET /materials/:id/file',
+    'POST /auth/setup-child',
+  ],
   TEACHER: [
     ...EVERY_USER,
     ...MATERIALS_READ,

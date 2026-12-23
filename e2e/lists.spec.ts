@@ -20,7 +20,7 @@ test.describe('Listy admina', () => {
     const header = page.locator('thead');
     const before = await header.boundingBox();
     const requested = page.waitForRequest('**/api/v1/users?*search=*');
-    await page.getByPlaceholder(/Szukaj po imieniu/).pressSequentially('student@test', { delay: 20 });
+    await page.getByRole('searchbox', { name: 'Szukaj osoby' }).pressSequentially('student@test', { delay: 20 });
     await requested;
     await expect(rows.first().getByRole('link')).toBeVisible();
     expect(await header.boundingBox()).toEqual(before);
@@ -32,19 +32,22 @@ test.describe('Listy admina', () => {
 
   test('klik w wiersz otwiera ucznia, a karta grupy grupę', async ({ page }) => {
     await page.goto('/admin/students');
-    // Komórka z e-mailem, nie link: ma działać cały wiersz
-    await page.getByRole('cell', { name: 'student@test.academy', exact: true }).click();
+    // Adres e-mail, nie link: ma działać cały wiersz
+    await page.getByText('student@test.academy', { exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/students\/.+/);
+    await page.getByRole('link', { name: 'Obecność', exact: true }).click();
+    await expect(page).toHaveURL(/widok=obecnosc/);
 
     await page.goto('/admin/groups');
     await page.getByRole('link', { name: 'E2E Angielski A1', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/groups\/e2e-group-1/);
+    await page.getByRole('link', { name: /^Uczniowie \d/ }).click();
     await page.getByRole('cell', { name: 'student@test.academy', exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/students\/.+/);
   });
 
   test('klik w zajęcia otwiera panel, a przyciski w wierszu działają osobno', async ({ page }) => {
-    await page.goto('/admin/classes');
+    await page.goto('/admin/classes?widok=lista');
     await page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first().click();
     await expect(page.getByRole('dialog', { name: 'E2E Scheduled Class' })).toBeVisible();
     await page.keyboard.press('Escape');
