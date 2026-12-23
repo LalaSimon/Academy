@@ -3,15 +3,22 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { BulkUpdateAttendanceDto } from './dto/bulk-update-attendance.dto';
 import { NotificationsService } from '../notifications/notifications.service';
 
+const STUDENT_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+} as const;
+
 const ATTENDANCE_SELECT = {
   id: true,
   status: true,
   note: true,
   markedAt: true,
-  student: {
-    select: { id: true, firstName: true, lastName: true, email: true },
-  },
+  student: { select: STUDENT_SELECT },
 } as const;
+
+const RECENT_CLASSES = 6;
 
 @Injectable()
 export class AttendanceService {
@@ -20,58 +27,92 @@ export class AttendanceService {
     private notifications: NotificationsService,
   ) {}
 
+  /**
+   * Lista obecności razem z uczniami jeszcze niezaznaczonymi (`status: null`).
+   * Odczyt niczego nie zapisuje: wcześniej samo otwarcie listy tworzyło wpisy
+   * z domyślnym ABSENT i zaniżało frekwencję całej grupy.
+   */
   async getForClass(classId: string) {
     const cls = await this.prisma.class.findUnique({
       where: { id: classId },
       select: {
-        id: true,
+        student: { select: STUDENT_SELECT },
         group: {
           select: {
             students: {
               where: { isActive: true },
-              select: {
-                student: {
-                  select: {
-                    id: true,
-                    firstName: true,
-                    lastName: true,
-                    email: true,
-                  },
-                },
-              },
+              select: { student: { select: STUDENT_SELECT } },
             },
           },
         },
+        attendances: { select: ATTENDANCE_SELECT },
       },
     });
     if (!cls) throw new NotFoundException(`Class ${classId} not found`);
 
-    const existingMap = new Map(
-      (
-        await this.prisma.attendance.findMany({
-          where: { classId },
-          select: ATTENDANCE_SELECT,
-        })
-      ).map((a) => [a.student.id, a]),
+    const marked = new Set(cls.attendances.map((a) => a.student.id));
+    const expected = [
+      ...(cls.student ? [cls.student] : []),
+      ...(cls.group?.students ?? []).map((gs) => gs.student),
+    ];
+
+    return [
+      ...cls.attendances,
+      ...expected
+        .filter((student) => !marked.has(student.id))
+        .map((student) => ({
+          id: null,
+          status: null,
+          note: null,
+          markedAt: null,
+          student,
+        })),
+    ].sort((a, b) =>
+      (a.student.lastName ?? '').localeCompare(b.student.lastName ?? '', 'pl'),
     );
+  }
 
-    // Auto-create missing records for active group students
-    const missing = (cls.group?.students ?? [])
-      .map((gs) => gs.student)
-      .filter((s) => !existingMap.has(s.id));
-
-    if (missing.length > 0) {
-      await this.prisma.attendance.createMany({
-        data: missing.map((s) => ({ classId, studentId: s.id })),
-        skipDuplicates: true,
-      });
-    }
-
-    return this.prisma.attendance.findMany({
-      where: { classId },
-      select: ATTENDANCE_SELECT,
-      orderBy: { student: { lastName: 'asc' } },
+  /** Frekwencja aktywnych grup na ostatnich zajęciach, od najstarszych. */
+  async getRecentByGroup() {
+    const groups = await this.prisma.group.findMany({
+      where: { isActive: true, classes: { some: {} } },
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        classes: {
+          where: { scheduledAt: { lt: new Date() } },
+          orderBy: { scheduledAt: 'desc' },
+          take: RECENT_CLASSES,
+          select: {
+            id: true,
+            scheduledAt: true,
+            status: true,
+            attendances: { select: { status: true } },
+          },
+        },
+      },
     });
+
+    return groups
+      .filter((g) => g.classes.length > 0)
+      .map(({ classes, ...group }) => ({
+        ...group,
+        classes: classes
+          .map(({ attendances, ...cls }) => ({
+            ...cls,
+            attendanceRate: attendances.length
+              ? Math.round(
+                  (attendances.filter(
+                    (a) => a.status === 'PRESENT' || a.status === 'LATE',
+                  ).length /
+                    attendances.length) *
+                    100,
+                )
+              : null,
+          }))
+          .reverse(),
+      }));
   }
 
   async bulkUpdate(dto: BulkUpdateAttendanceDto) {

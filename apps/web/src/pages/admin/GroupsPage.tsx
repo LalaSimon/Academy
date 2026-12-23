@@ -1,255 +1,103 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { BookOpen, Pencil, Trash2, Users, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { GroupFormModal } from '@/components/groups/GroupFormModal';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useGroups, useDeleteGroup, type Group } from '@/hooks/useGroups';
-import { GroupFormModal } from '@/components/groups/GroupFormModal';
-
-const LANGUAGE_COLORS: Record<string, string> = {
-  default: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-};
-
-const LEVEL_COLORS: Record<string, string> = {
-  default: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-};
-
-function GroupCard({ group, onEdit, onDelete, onClick }: {
-  group: Group;
-  onEdit: (e: React.MouseEvent, g: Group) => void;
-  onDelete: (e: React.MouseEvent, id: string) => void;
-  onClick: () => void;
-}) {
-  const occupancy = group.maxStudents > 0 ? (group._count.students / group.maxStudents) : 0;
-  const isFull = occupancy >= 1;
-  const isNearFull = occupancy >= 0.8;
-
-  return (
-    <div
-      onClick={onClick}
-      className="relative bg-card rounded-2xl border border-border p-5 flex flex-col gap-4 cursor-pointer transition-all duration-200 group hover:border-violet-500/30"
-      style={{ '--hover-shadow': '0 0 24px rgba(139,92,246,0.08)' } as React.CSSProperties}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 0 24px rgba(139,92,246,0.08)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '';
-      }}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-foreground text-[14.5px] truncate">{group.name}</h3>
-          <p className="text-[12.5px] text-muted-foreground mt-0.5 truncate">
-            {group.teacher.firstName} {group.teacher.lastName}
-          </p>
-        </div>
-        <span
-          className={`text-[11px] font-medium px-2 py-0.5 rounded-full border shrink-0 ${
-            group.isActive
-              ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20'
-              : 'bg-muted/40 text-muted-foreground border-border'
-          }`}
-        >
-          {group.isActive ? 'Aktywna' : 'Nieaktywna'}
-        </span>
-      </div>
-
-      {(group.language || group.level) && (
-        <div className="flex items-center gap-2 flex-wrap">
-          {group.language && (
-            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${LANGUAGE_COLORS.default}`}>
-              {group.language}
-            </span>
-          )}
-          {group.level && (
-            <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full ${LEVEL_COLORS.default}`}>
-              {group.level}
-            </span>
-          )}
-        </div>
-      )}
-
-      {/* Capacity */}
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-            <Users className="w-3 h-3" />
-            <span>
-              {group._count.students} / {group.maxStudents}
-            </span>
-          </div>
-          <span
-            className={`text-[11px] font-medium ${
-              isFull ? 'text-red-400' : isNearFull ? 'text-amber-400' : 'text-muted-foreground'
-            }`}
-          >
-            {isFull ? 'Pełna' : isNearFull ? 'Prawie pełna' : `${group.maxStudents - group._count.students} miejsc`}
-          </span>
-        </div>
-        <div className="w-full h-1.5 bg-muted/40 rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${Math.min(100, occupancy * 100)}%` }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="h-full rounded-full"
-            style={{
-              background: isFull
-                ? 'linear-gradient(to right, #f87171, #ef4444)'
-                : isNearFull
-                ? 'linear-gradient(to right, #fbbf24, #f59e0b)'
-                : 'linear-gradient(to right, #8b5cf6, #6366f1)',
-            }}
-          />
-        </div>
-      </div>
-
-      {/* Actions */}
-      <div className="flex items-center justify-end gap-1 pt-0.5 border-t border-border/50 opacity-0 group-hover:opacity-100 transition-opacity">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg"
-          onClick={(e) => onEdit(e, group)}
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg"
-          onClick={(e) => onDelete(e, group.id)}
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function SkeletonCard() {
-  return (
-    <div className="bg-card rounded-2xl border border-border p-5 space-y-4">
-      <div className="flex items-start justify-between">
-        <div className="space-y-1.5">
-          <div className="h-4 w-32 rounded-md bg-muted/50 animate-pulse" />
-          <div className="h-3 w-24 rounded-md bg-muted/40 animate-pulse" />
-        </div>
-        <div className="h-5 w-14 rounded-full bg-muted/40 animate-pulse" />
-      </div>
-      <div className="flex gap-2">
-        <div className="h-4 w-16 rounded-full bg-muted/40 animate-pulse" />
-        <div className="h-4 w-12 rounded-full bg-muted/40 animate-pulse" />
-      </div>
-      <div className="space-y-1.5">
-        <div className="flex justify-between">
-          <div className="h-3 w-12 rounded bg-muted/40 animate-pulse" />
-          <div className="h-3 w-16 rounded bg-muted/40 animate-pulse" />
-        </div>
-        <div className="h-1.5 w-full rounded-full bg-muted/40 animate-pulse" />
-      </div>
-    </div>
-  );
-}
+import { PageHeader } from '@/components/ui/page-header';
+import { Pagination } from '@/components/ui/pagination';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useDeleteGroup, useGroups, type Group } from '@/hooks/useGroups';
+import { useRowLink } from '@/hooks/useRowLink';
+import { fullName, languageColors } from '@/lib/classes';
+import { scheduleLabel } from '@/lib/groups';
 
 export function GroupsPage() {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editGroup, setEditGroup] = useState<Group | null>(null);
-
-  const navigate = useNavigate();
-  const { data, isLoading } = useGroups({ search: search || undefined, page, limit: 20 });
+  const [form, setForm] = useState<{ group: Group | null } | null>(null);
+  const phrase = useDebouncedValue(search.trim());
+  const { data, isLoading, isError } = useGroups({ search: phrase || undefined, page, limit: 20 });
   const deleteGroup = useDeleteGroup();
-
-  const handleEdit = (e: React.MouseEvent, g: Group) => {
-    e.stopPropagation();
-    setEditGroup(g);
-    setModalOpen(true);
-  };
-  const handleCreate = () => { setEditGroup(null); setModalOpen(true); };
-  const handleDelete = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
-    if (confirm('Usunąć grupę i wszystkich jej uczniów?')) deleteGroup.mutate(id);
-  };
+  const rowLink = useRowLink();
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">Grupy</h1>
-          {data && !isLoading && (
-            <p className="text-sm text-muted-foreground mt-0.5">{data.total} grup</p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          <Input
-            placeholder="Szukaj grupy..."
-            value={search}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setSearch(e.target.value); setPage(1); }}
-            className="w-56 h-9 rounded-xl text-sm"
-          />
-          <Button
-            onClick={handleCreate}
-            className="h-9 rounded-xl px-4 gap-2 text-sm"
-            style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white' }}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            Dodaj grupę
-          </Button>
-        </div>
+    <div className="space-y-5">
+      <PageHeader title="Grupy">
+        <Button onClick={() => setForm({ group: null })}><Plus /> Dodaj grupę</Button>
+      </PageHeader>
+      <div className="flex items-center gap-5">
+        <Input
+          type="search"
+          aria-label="Szukaj grupy"
+          placeholder="Szukaj grupy…"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          className="w-full sm:w-80"
+        />
+        <p className="ml-auto shrink-0 text-sm text-muted-foreground tabular-nums">Łącznie: {data?.total ?? '…'}</p>
       </div>
+      {isError && <p role="alert" className="text-sm text-destructive">Nie udało się pobrać grup.</p>}
 
-      {isLoading && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
-        </div>
-      )}
-
-      {!isLoading && data?.data.length === 0 && (
-        <div className="bg-card rounded-2xl border border-border py-16 text-center">
-          <BookOpen className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
-          <p className="text-muted-foreground text-sm">Brak grup. Dodaj pierwszą grupę.</p>
-        </div>
-      )}
-
-      {!isLoading && (data?.data.length ?? 0) > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.data.map((group, i) => (
-            <motion.div
-              key={group.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04, duration: 0.2 }}
-            >
-              <GroupCard
-                group={group}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-                onClick={() => navigate(`/admin/groups/${group.id}`)}
-              />
-            </motion.div>
-          ))}
-        </div>
-      )}
-
-      {data && data.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
-          <p className="text-xs text-muted-foreground">
-            {data.total} grup, strona {data.page} z {data.totalPages}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="ghost" size="sm" className="h-8 rounded-lg text-xs" onClick={() => setPage((p) => p - 1)} disabled={page === 1}>
-              Poprzednia
-            </Button>
-            <Button variant="ghost" size="sm" className="h-8 rounded-lg text-xs" onClick={() => setPage((p) => p + 1)} disabled={page === data.totalPages}>
-              Następna
-            </Button>
-          </div>
-        </div>
-      )}
-
-      <GroupFormModal open={modalOpen} onClose={() => setModalOpen(false)} editGroup={editGroup} />
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <Table className="table-fixed sm:min-w-[820px]">
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              {[['Grupa', 'sm:w-[32%]'], ['Terminy', 'w-32 sm:w-auto'], ['Nauczyciel', 'hidden w-[20%] sm:table-cell'], ['Uczniowie', 'hidden w-40 sm:table-cell']].map(([t, w]) => (
+                <TableHead key={t} className={`px-4 text-muted-foreground ${w}`}>{t}</TableHead>
+              ))}
+              <TableHead className="hidden w-24 sm:table-cell"><span className="sr-only">Akcje</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {(isLoading || data?.data.length === 0) && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={5} className="py-12 text-center text-muted-foreground">
+                  {isLoading ? 'Ładowanie…' : phrase ? 'Żadna grupa nie pasuje do wyszukiwania.' : 'Brak grup. Dodaj pierwszą grupę.'}
+                </TableCell>
+              </TableRow>
+            )}
+            {data?.data.map((g) => {
+              const free = g.maxStudents - g._count.students;
+              return (
+                <TableRow key={g.id} onClick={rowLink(`/admin/groups/${g.id}`)} className="cursor-pointer">
+                  <TableCell className="px-4 py-2.5">
+                    <div className="flex items-center gap-3">
+                      <span className="h-9 w-1 shrink-0 rounded-full" style={{ backgroundColor: languageColors(g.language).color }} aria-hidden />
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">
+                          <Link to={`/admin/groups/${g.id}`} className="underline-offset-4 hover:underline">{g.name}</Link>
+                          {!g.isActive && <span className="ml-2 font-normal text-muted-foreground">(nieaktywna)</span>}
+                        </p>
+                        <p className="truncate text-muted-foreground">{[g.language, g.level].filter(Boolean).join(', ')}</p>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell className="truncate px-4 py-2.5">
+                    {scheduleLabel(g.schedules) || <span className="text-muted-foreground">Brak stałych terminów</span>}
+                  </TableCell>
+                  <TableCell className="hidden truncate px-4 py-2.5 sm:table-cell">
+                    <Link to={`/admin/teachers/${g.teacher.id}`} className="underline-offset-4 hover:underline">{fullName(g.teacher)}</Link>
+                  </TableCell>
+                  <TableCell className="hidden px-4 py-2.5 tabular-nums sm:table-cell">
+                    {g._count.students} z {g.maxStudents}
+                    <span className="ml-2 text-muted-foreground">{free > 0 ? `wolne: ${free}` : 'pełna'}</span>
+                  </TableCell>
+                  <TableCell className="hidden px-2 py-2.5 sm:table-cell">
+                    <div className="flex justify-end">
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edytuj: ${g.name}`} onClick={() => setForm({ group: g })}><Pencil /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${g.name}`} onClick={() => confirm(`Usunąć grupę ${g.name}? Uczniowie stracą do niej przypisanie.`) && deleteGroup.mutate(g.id)}><Trash2 /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      </div>
+      {data && <Pagination page={page} limit={data.limit} total={data.total} onChange={setPage} />}
+      <GroupFormModal open={!!form} onClose={() => setForm(null)} editGroup={form?.group ?? null} />
     </div>
   );
 }

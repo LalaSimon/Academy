@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
 export interface GroupTeacher {
@@ -86,6 +86,7 @@ export function useGroups(query: GroupQuery = {}) {
   return useQuery<GroupsResponse>({
     queryKey: [GROUPS_KEY, query],
     queryFn: () => api.get<GroupsResponse>('/groups', { params: query }).then((r) => r.data),
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -132,10 +133,12 @@ export function useAddStudentToGroup() {
   return useMutation({
     mutationFn: ({ groupId, studentId }: { groupId: string; studentId: string }) =>
       api.post(`/groups/${groupId}/students/${studentId}`),
-    onSuccess: (_d, vars) => {
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
       // Student's profile includes studentGroups — must refresh after membership change
-      void qc.invalidateQueries({ queryKey: ['users', vars.studentId] });
+      void qc.invalidateQueries({ queryKey: ['users'] });
+      // Zajęcia ucznia wynikają z jego grup
+      void qc.invalidateQueries({ queryKey: ['classes'] });
     },
   });
 }
@@ -145,9 +148,10 @@ export function useRemoveStudentFromGroup() {
   return useMutation({
     mutationFn: ({ groupId, studentId }: { groupId: string; studentId: string }) =>
       api.delete(`/groups/${groupId}/students/${studentId}`),
-    onSuccess: (_d, vars) => {
+    onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
-      void qc.invalidateQueries({ queryKey: ['users', vars.studentId] });
+      void qc.invalidateQueries({ queryKey: ['users'] });
+      void qc.invalidateQueries({ queryKey: ['classes'] });
     },
   });
 }

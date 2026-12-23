@@ -147,6 +147,29 @@ describe('PaymentsService', () => {
         }),
       );
     });
+
+    it('searches every word in names and description, within other filters', async () => {
+      prismaMock.payment.findMany.mockResolvedValue([]);
+      prismaMock.payment.count.mockResolvedValue(0);
+
+      await service.findAll({ studentId: 'stu1', search: ' Jan  Nowak ' });
+
+      const where = prismaMock.payment.findMany.mock.calls[0][0].where;
+      const word = (contains: string) => {
+        const match = { contains, mode: 'insensitive' };
+        return {
+          OR: [
+            { description: match },
+            { student: { firstName: match } },
+            { student: { lastName: match } },
+          ],
+        };
+      };
+      expect(where).toEqual({
+        studentId: 'stu1',
+        AND: [word('Jan'), word('Nowak')],
+      });
+    });
   });
 
   describe('getStats', () => {
@@ -156,14 +179,16 @@ describe('PaymentsService', () => {
         { status: 'PAID', amount: '150.00' },
         { status: 'PENDING', amount: '200.00' },
         { status: 'OVERDUE', amount: '100.00' },
+        { status: 'CANCELLED', amount: '999.00' },
       ]);
 
       const stats = await service.getStats({});
 
-      expect(stats.total).toBe(4);
+      expect(stats.total).toBe(5);
       expect(stats.paid).toBe(2);
       expect(stats.paidAmount).toBe(350);
       expect(stats.pending).toBe(1);
+      expect(stats.pendingAmount).toBe(200);
       expect(stats.overdue).toBe(1);
       expect(stats.overdueAmount).toBe(100);
     });

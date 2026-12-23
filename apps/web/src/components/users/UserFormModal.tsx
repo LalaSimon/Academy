@@ -176,8 +176,8 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                   disabled={isEdit && fixedRole !== undefined}
                   className={`px-3 py-2 rounded-xl text-sm font-medium border transition-all ${
                     accountType === t
-                      ? 'bg-violet-500 text-white border-violet-500'
-                      : 'bg-muted/40 text-muted-foreground border-border hover:border-violet-400'
+                      ? 'bg-primary text-primary-foreground border-primary'
+                      : 'bg-muted/40 text-muted-foreground border-border hover:border-primary'
                   } disabled:opacity-60 disabled:cursor-not-allowed`}
                 >
                   {ACCOUNT_TYPE_LABELS[t]}
@@ -196,26 +196,26 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
             <div className="space-y-1">
               <Label htmlFor="firstName">Imię</Label>
               <Input id="firstName" {...register('firstName', { required: true })} />
-              {errors.firstName && <p className="text-xs text-red-500">Wymagane</p>}
+              {errors.firstName && <p className="text-xs text-destructive">Wymagane</p>}
             </div>
             <div className="space-y-1">
               <Label htmlFor="lastName">Nazwisko</Label>
               <Input id="lastName" {...register('lastName', { required: true })} />
-              {errors.lastName && <p className="text-xs text-red-500">Wymagane</p>}
+              {errors.lastName && <p className="text-xs text-destructive">Wymagane</p>}
             </div>
           </div>
 
           <div className="space-y-1">
             <Label htmlFor="email">Email</Label>
             <Input id="email" type="email" {...register('email', { required: true })} disabled={isEdit} />
-            {errors.email && <p className="text-xs text-red-500">Wymagane</p>}
+            {errors.email && <p className="text-xs text-destructive">Wymagane</p>}
           </div>
 
           {!isEdit && (
             <div className="space-y-1">
               <Label htmlFor="password">Hasło</Label>
               <Input id="password" type="password" {...register('password', { required: !isEdit, minLength: 8 })} placeholder="Min. 8 znaków" />
-              {errors.password && <p className="text-xs text-red-500">Min. 8 znaków</p>}
+              {errors.password && <p className="text-xs text-destructive">Min. 8 znaków</p>}
             </div>
           )}
 
@@ -243,14 +243,14 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                     <button
                       type="button"
                       onClick={() => setValue('parentMode', 'existing')}
-                      className={`flex-1 px-3 py-2 font-medium transition-colors ${parentMode === 'existing' ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:bg-muted/40'}`}
+                      className={`flex-1 px-3 py-2 font-medium transition-colors ${parentMode === 'existing' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/40'}`}
                     >
                       Istniejące konto
                     </button>
                     <button
                       type="button"
                       onClick={() => setValue('parentMode', 'new')}
-                      className={`flex-1 px-3 py-2 font-medium transition-colors ${parentMode === 'new' ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:bg-muted/40'}`}
+                      className={`flex-1 px-3 py-2 font-medium transition-colors ${parentMode === 'new' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted/40'}`}
                     >
                       Nowe konto
                     </button>
@@ -294,7 +294,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                       <div className="space-y-1">
                         <Label>Hasło rodzica</Label>
                         <Input type="password" {...register('parentPassword', { minLength: 8 })} placeholder="Min. 8 znaków" />
-                        {errors.parentPassword && <p className="text-xs text-red-500">Min. 8 znaków</p>}
+                        {errors.parentPassword && <p className="text-xs text-destructive">Min. 8 znaków</p>}
                       </div>
                       <div className="space-y-1">
                         <Label>Telefon rodzica (opcjonalnie)</Label>
@@ -308,12 +308,12 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
           )}
 
           {apiError && (
-            <p className="text-sm text-red-500 bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">{apiError}</p>
+            <p className="text-sm text-destructive bg-destructive-subtle px-3 py-2 rounded-lg border border-destructive/25">{apiError}</p>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={onClose}>Anuluj</Button>
-            <Button type="submit" disabled={isSubmitting} className="text-white" style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}>
+            <Button type="submit" disabled={isSubmitting} className="text-primary-foreground" style={{ background: 'var(--primary)' }}>
               {isSubmitting ? 'Zapisywanie...' : isEdit ? 'Zapisz zmiany' : 'Utwórz'}
             </Button>
           </div>

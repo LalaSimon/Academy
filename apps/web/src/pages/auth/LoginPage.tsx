@@ -35,7 +35,7 @@ export function LoginPage() {
     : null;
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-950 flex items-center justify-center px-4 py-12">
+    <div className="dark min-h-[100dvh] bg-zinc-950 flex items-center justify-center px-4 py-12">
       <motion.div
         initial={{ opacity: 0, y: 24 }}
         animate={{ opacity: 1, y: 0 }}
@@ -43,7 +43,7 @@ export function LoginPage() {
         className="w-full max-w-sm"
       >
         <div className="flex items-center gap-2.5 mb-10">
-          <div className="w-8 h-8 rounded-lg bg-violet-600 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
             <GraduationCap className="w-[18px] h-[18px] text-white" strokeWidth={2} />
           </div>
           <span className="text-white font-semibold tracking-tight text-lg">Academy</span>
@@ -52,7 +52,7 @@ export function LoginPage() {
         <h1 className="text-2xl font-bold text-white tracking-tight mb-1">Zaloguj się</h1>
         <p className="text-zinc-400 text-sm mb-8">
           Nie masz konta?{' '}
-          <Link to="/register" className="text-violet-400 hover:text-violet-300 transition-colors">
+          <Link to="/register" className="text-primary hover:text-primary/80 transition-colors">
             Zarejestruj się
           </Link>
         </p>
@@ -67,7 +67,7 @@ export function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="jan@example.com"
-              className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 transition-colors"
+              className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-primary transition-colors"
             />
           </div>
 
@@ -76,7 +76,7 @@ export function LoginPage() {
               <label className="block text-xs font-medium text-zinc-400">Hasło</label>
               <Link
                 to="/forgot-password"
-                className="text-xs text-violet-400 hover:text-violet-300 transition-colors"
+                className="text-xs text-primary hover:text-primary/80 transition-colors"
               >
                 Zapomniałeś hasła?
               </Link>
@@ -89,7 +89,7 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-violet-500 transition-colors"
+                className="w-full bg-zinc-900 border border-zinc-700 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-white placeholder-zinc-600 focus:outline-none focus:border-primary transition-colors"
               />
               <button
                 type="button"
@@ -110,14 +110,14 @@ export function LoginPage() {
                 exit={{ opacity: 0, height: 0 }}
                 className="overflow-hidden"
               >
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-xl px-4 py-3">
-                  <p className="text-sm text-amber-400 mb-2">
+                <div className="bg-warning-subtle border border-warning/25 rounded-xl px-4 py-3">
+                  <p className="text-sm text-warning mb-2">
                     Adres email nie został jeszcze potwierdzony.
                   </p>
                   <Link
                     to="/verify-email"
                     state={{ email: unverifiedEmail }}
-                    className="text-xs text-amber-300 hover:text-amber-200 transition-colors underline"
+                    className="text-xs text-warning hover:text-warning transition-colors underline"
                   >
                     Wyślij link weryfikacyjny ponownie →
                   </Link>
@@ -130,7 +130,7 @@ export function LoginPage() {
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
                 exit={{ opacity: 0, height: 0 }}
-                className="text-sm text-red-400 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3 overflow-hidden"
+                className="text-sm text-destructive bg-destructive-subtle border border-destructive/25 rounded-xl px-4 py-3 overflow-hidden"
               >
                 {errorMsg}
               </motion.p>
@@ -140,7 +140,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={login.isPending}
-            className="w-full flex items-center justify-center gap-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-60 text-white font-semibold rounded-xl py-3 text-sm transition-colors duration-150 active:scale-[0.99] mt-2"
+            className="w-full flex items-center justify-center gap-2 bg-primary hover:bg-primary/90 disabled:opacity-60 text-primary-foreground font-semibold rounded-xl py-3 text-sm transition-colors duration-150 active:scale-[0.99] mt-2"
           >
             {login.isPending ? 'Logowanie...' : 'Zaloguj się'}
             {!login.isPending && <ArrowRight className="w-4 h-4" strokeWidth={2.5} />}

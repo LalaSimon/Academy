@@ -839,13 +839,35 @@ Pytania, na które trzeba odpowiedzieć świadomie — nie mają jednej poprawne
 - [x] Ochrona `main` + secret scanning + Dependabot (Faza 0)
 ---
 
+## Faza 7 — Redesign
+
+Kierunek „Plan lekcji”: plan dnia na osi czasu, sprawy do załatwienia pod nim, szczegóły
+zajęć w panelu bocznym. Zasady: kolory tylko z tokenów w `apps/web/src/index.css`, akcent
+wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradientów i animacji wejścia.
+
+- [x] **7.1 Fundament i ekran „Dziś”** — tokeny (jasny domyślny, ciemny do wyboru), Instrument Sans,
+  wspólna powłoka `AppShell` z menu na telefonie, `/admin` jako pulpit dnia, `ClassPanel` z obecnością.
+  Przy okazji naprawione: samo otwarcie listy obecności zapisywało całą grupę jako nieobecną,
+  a zajęć 1:1 nie dało się zaznaczyć.
+- [x] **7.2 Pozostałe ekrany admina** — menu z 9 pozycji do 7. Frekwencja jest zakładką Kalendarza
+  („Do uzupełnienia”) i profilu ucznia, rodzice zakładką Uczniów, a eksport XLSX przyciskiem na stronie,
+  której dotyczy (osobna strona Raportów zniknęła). Kwoty płatności są w zakładkach statusów, wyszukiwanie płatności działa po
+  stronie API (wcześniej tylko na widocznej stronie).
+- [x] **7.3 Panele nauczyciela, ucznia i rodzica** — rodzic ma jedną stronę na dziecko z zakładkami, uczeń
+  i rodzic wspólne widoki (`components/learner`), nauczyciel panel zajęć bez opcji zarządzania.
+  Przy okazji naprawione: nauczyciel widział zły dzień stałych terminów, uczniowi i rodzicowi ginęły
+  zajęcia 1:1, a rodzic dostawał 403 przy pobieraniu pliku. Stare adresy przekierowują.
+- [ ] **7.4 Logowanie i strona główna** — bez zmyślonych opinii i liczb
+
+---
+
 ## Stan testów (2026-12-23)
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (20 suite'ów) | 254 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — jednostkowe (20 suite'ów) | 257 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (6 spec) | 50 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
-| Web — jednostkowe (9 plików, Vitest) | 87 | `cd apps/web && npm test` | ✅ | ✅ |
-| E2E — Playwright (6 spec) | 51 | `npx playwright test` | ❌ (Docker) | ✅ |
+| Web — jednostkowe (13 plików, Vitest) | 86 | `cd apps/web && npm test` | ✅ | ✅ |
+| E2E — Playwright (9 spec) | 58 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 442 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 451 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

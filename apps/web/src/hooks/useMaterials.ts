@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
 
@@ -41,6 +41,7 @@ interface CreateLinkPayload {
 export function useMaterials(query: MaterialQuery = {}) {
   return useQuery<MaterialsPage>({
     queryKey: ['materials', query],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const params = new URLSearchParams();
       if (query.type) params.set('type', query.type);

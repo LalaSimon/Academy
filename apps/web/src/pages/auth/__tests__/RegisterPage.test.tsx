@@ -75,7 +75,7 @@ describe('RegisterPage', () => {
   it('defaults to "student" account type', () => {
     renderPage();
     const studentCard = screen.getByText('Uczeń dorosły').closest('button')!;
-    expect(studentCard).toHaveClass('border-violet-500');
+    expect(studentCard).toHaveClass('border-primary');
   });
 
   it('switches to parent account type on click', async () => {
@@ -83,7 +83,7 @@ describe('RegisterPage', () => {
     renderPage();
     await user.click(screen.getByText('Rodzic').closest('button')!);
     const parentCard = screen.getByText('Rodzic').closest('button')!;
-    expect(parentCard).toHaveClass('border-violet-500');
+    expect(parentCard).toHaveClass('border-primary');
   });
 
   it('shows parent info box when parent type is selected', async () => {

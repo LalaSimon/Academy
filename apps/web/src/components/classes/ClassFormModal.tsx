@@ -194,14 +194,14 @@ export function ClassFormModal({
             <button
               type="button"
               onClick={() => setEditScope("single")}
-              className={`flex-1 py-2 font-medium transition-colors ${editScope === "single" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 font-medium transition-colors ${editScope === "single" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Tylko te zajęcia
             </button>
             <button
               type="button"
               onClick={() => setEditScope("batch")}
-              className={`flex-1 py-2 font-medium transition-colors ${editScope === "batch" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 font-medium transition-colors ${editScope === "batch" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Całą serię
             </button>
@@ -214,14 +214,14 @@ export function ClassFormModal({
             <button
               type="button"
               onClick={() => handleModeChange("group")}
-              className={`flex-1 py-2 font-medium transition-colors ${mode === "group" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 font-medium transition-colors ${mode === "group" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Dla grupy
             </button>
             <button
               type="button"
               onClick={() => handleModeChange("student")}
-              className={`flex-1 py-2 font-medium transition-colors ${mode === "student" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 font-medium transition-colors ${mode === "student" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Dla ucznia (1:1)
             </button>
@@ -236,7 +236,7 @@ export function ClassFormModal({
               {...register("title", { required: true })}
               placeholder="np. Angielski — lekcja 5"
             />
-            {errors.title && <p className="text-xs text-red-500">Wymagane</p>}
+            {errors.title && <p className="text-xs text-destructive">Wymagane</p>}
           </div>
 
           {/* Group or Student selector */}
@@ -372,7 +372,7 @@ export function ClassFormModal({
                 </p>
               )}
               {errors.scheduledAt && (
-                <p className="text-xs text-red-500">Wymagane</p>
+                <p className="text-xs text-destructive">Wymagane</p>
               )}
             </div>
             <div className="space-y-1">
@@ -419,7 +419,7 @@ export function ClassFormModal({
           </div>
 
           {apiError && (
-            <p className="text-sm text-red-500 bg-red-500/10 border border-red-500/20 px-3 py-2 rounded-lg">
+            <p className="text-sm text-destructive bg-destructive-subtle border border-destructive/25 px-3 py-2 rounded-lg">
               {apiError}
             </p>
           )}
@@ -431,7 +431,7 @@ export function ClassFormModal({
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="bg-violet-500 hover:bg-violet-600 text-white"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               {isSubmitting
                 ? "Zapisywanie..."

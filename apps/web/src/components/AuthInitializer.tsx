@@ -41,8 +41,8 @@ export function AuthInitializer({ children }: { children: React.ReactNode }) {
 
   if (status !== 'done') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="w-8 h-8 border-4 border-violet-300 border-t-violet-600 rounded-full animate-spin" />
+      <div className="min-h-screen flex items-center justify-center bg-muted">
+        <div className="w-8 h-8 border-4 border-primary/30 border-t-primary rounded-full animate-spin" />
       </div>
     );
   }

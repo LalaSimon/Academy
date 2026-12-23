@@ -1,398 +1,170 @@
-import { useState, useMemo } from 'react';
-import { Calendar, dateFnsLocalizer, Views } from 'react-big-calendar';
-import type { ToolbarProps } from 'react-big-calendar';
-import { format, parse, startOfWeek, getDay, startOfWeek as soW, endOfWeek } from 'date-fns';
+import { useMemo, useState } from 'react';
+import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
+import { addDays, addMonths, addWeeks, endOfDay, endOfMonth, endOfWeek, format, getDay, parse, startOfDay, startOfMonth, startOfWeek } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { motion } from 'framer-motion';
-import { Plus, Video, Calendar as CalIcon, List, Pencil, Trash2, ChevronLeft, ChevronRight, ChevronDown, RefreshCw, Users, BookOpen, X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useClasses, useDeleteClass, useDeleteBatch, useUpdateClassStatus, type Class, type ClassStatus } from '@/hooks/useClasses';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { ClassFormModal } from '@/components/classes/ClassFormModal';
-import { AttendanceModal } from '@/components/attendance/AttendanceModal';
-import { MaterialsPanel } from '@/components/materials/MaterialsPanel';
-import { useClassMaterials, useAssignMaterialToClass, useUnassignMaterialFromClass } from '@/hooks/useMaterials';
-import 'react-big-calendar/lib/css/react-big-calendar.css';
+import { ClassList } from '@/components/classes/ClassList';
+import { ClassPanel } from '@/components/classes/ClassPanel';
+import { ExportButton } from '@/components/reports/ExportButton';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/ui/page-header';
+import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useAttention } from '@/hooks/useAttention';
+import { useClasses, type Class } from '@/hooks/useClasses';
+import { useUsers } from '@/hooks/useUsers';
+import { classEnd, classStart, classState, classTeacher, fullName, languageColors } from '@/lib/classes';
 
-const MONTHS = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec','Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+const WEEK = { weekStartsOn: 1 } as const;
+const LIST_DAYS = 14;
 
-function calLabel(date: Date, view: string) {
-  if (view === 'month') return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
-  if (view === 'week') {
-    const s = soW(date, { weekStartsOn: 1 });
-    const e = endOfWeek(date, { weekStartsOn: 1 });
-    if (s.getMonth() === e.getMonth())
-      return `${s.getDate()}–${e.getDate()} ${MONTHS[s.getMonth()]} ${s.getFullYear()}`;
-    return `${s.getDate()} ${MONTHS[s.getMonth()]} – ${e.getDate()} ${MONTHS[e.getMonth()]} ${e.getFullYear()}`;
-  }
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+const localizer = dateFnsLocalizer({ format, parse, startOfWeek: (d: Date) => startOfWeek(d, WEEK), getDay, locales: { pl } });
+
+const weekday = (d: Date) => d.toLocaleDateString('pl-PL', { weekday: 'short' });
+const shortDay = (d: Date) => d.toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' });
+
+/** Zakres dat widoku: tyle pobieramy i tyle pokazuje nagłówek. */
+function viewRange(view: string, date: Date) {
+  if (view === 'miesiac') return { from: startOfWeek(startOfMonth(date), WEEK), to: endOfWeek(endOfMonth(date), WEEK) };
+  if (view === 'lista') return { from: startOfDay(date), to: endOfDay(addDays(date, LIST_DAYS - 1)) };
+  return { from: startOfWeek(date, WEEK), to: endOfWeek(date, WEEK) };
 }
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function CalToolbar({ date, view, onNavigate, onView }: ToolbarProps<any, any>) {
-  return (
-    <div className="grid grid-cols-3 items-center mb-4">
-      <div className="flex items-center gap-2">
-        <button onClick={() => onNavigate('TODAY')} className="px-3 py-1 text-sm rounded-lg border border-border text-muted-foreground hover:bg-accent hover:text-foreground transition-colors">
-          Dziś
-        </button>
-      </div>
-      <div className="flex items-center justify-center gap-1">
-        <button onClick={() => onNavigate('PREV')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-accent text-muted-foreground transition-colors">
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <span className="text-base font-semibold text-foreground min-w-52 text-center select-none">
-          {calLabel(date, view)}
-        </span>
-        <button onClick={() => onNavigate('NEXT')} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-accent text-muted-foreground transition-colors">
-          <ChevronRight className="w-4 h-4" />
-        </button>
-      </div>
-      <div className="flex items-center justify-end">
-        <div className="flex rounded-lg border border-border overflow-hidden">
-          {(['month', 'week', 'day'] as const).map((v) => (
-            <button key={v} onClick={() => onView(v)}
-              className={`px-3 py-1 text-sm transition-colors ${view === v ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:bg-accent hover:text-foreground'}`}>
-              {v === 'month' ? 'Miesiąc' : v === 'week' ? 'Tydzień' : 'Dzień'}
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const localizer = dateFnsLocalizer({
-  format,
-  parse,
-  startOfWeek: () => startOfWeek(new Date(), { weekStartsOn: 1 }),
-  getDay,
-  locales: { pl },
-});
-
-const STATUS_LABELS: Record<ClassStatus, string> = {
-  SCHEDULED: 'Zaplanowane',
-  ONGOING: 'W trakcie',
-  COMPLETED: 'Zakończone',
-  CANCELLED: 'Odwołane',
-};
-
-const STATUS_COLORS: Record<ClassStatus, string> = {
-  SCHEDULED: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  ONGOING: 'bg-amber-500/15 text-amber-400 border border-amber-500/20',
-  COMPLETED: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
-  CANCELLED: 'bg-muted/40 text-muted-foreground border border-border',
-};
-
-const CALENDAR_EVENT_COLORS: Record<ClassStatus, string> = {
-  SCHEDULED: '#8b5cf6',
-  ONGOING: '#f59e0b',
-  COMPLETED: '#10b981',
-  CANCELLED: '#ef4444',
-};
-
-type ViewMode = 'calendar' | 'list';
 
 export function ClassesPage() {
-  const [view, setView] = useState<ViewMode>('list');
-  const [calDate, setCalDate] = useState(new Date());
-  const [calView, setCalView] = useState<'month' | 'week' | 'day'>(Views.MONTH);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editClass, setEditClass] = useState<Class | null>(null);
-  const [defaultScheduledAt, setDefaultScheduledAt] = useState<string | undefined>();
+  const { unmarked, now } = useAttention();
+  const tabs: PageTab[] = [
+    { id: 'tydzien', label: 'Tydzień' },
+    { id: 'miesiac', label: 'Miesiąc' },
+    { id: 'lista', label: 'Lista' },
+    { id: 'obecnosc', label: 'Do uzupełnienia', hint: unmarked.length || undefined },
+  ];
+  // Siatka tygodnia nie mieści się na telefonie, więc tam startujemy od listy
+  const [narrow] = useState(() => window.matchMedia('(max-width: 767px)').matches);
+  const ordered = narrow ? [tabs[2], tabs[3]] : tabs;
+  const view = usePageTab(ordered);
 
-  const { data, isLoading } = useClasses({ limit: 200 });
-  const deleteClass = useDeleteClass();
-  const deleteBatch = useDeleteBatch();
-  const updateStatus = useUpdateClassStatus();
-  const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
-  const [attendanceClass, setAttendanceClass] = useState<Class | null>(null);
-  const [materialsClass, setMaterialsClass] = useState<Class | null>(null);
+  const [date, setDate] = useState(() => new Date());
+  const [teacherId, setTeacherId] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [creating, setCreating] = useState<{ at?: string } | null>(null);
 
-  const toggleBatch = (batchId: string) =>
-    setExpandedBatches((prev) => {
-      const next = new Set(prev);
-      next.has(batchId) ? next.delete(batchId) : next.add(batchId);
-      return next;
-    });
+  const range = viewRange(view, date);
+  // shortcut: 200 zajęć na widok (limit API); przy większej szkole komunikat niżej odsyła do filtra
+  const { data, isLoading, isError, refetch } = useClasses({
+    from: range.from.toISOString(),
+    to: range.to.toISOString(),
+    teacherId: teacherId || undefined,
+    limit: 200,
+  });
+  const { data: teachers } = useUsers({ role: 'TEACHER', limit: 100 });
 
-  const events = useMemo(() =>
-    (data?.data ?? []).map((cls) => ({
-      id: cls.id,
-      title: cls.title,
-      start: new Date(cls.scheduledAt),
-      end: new Date(new Date(cls.scheduledAt).getTime() + cls.durationMin * 60_000),
-      resource: cls,
-    })),
-    [data],
+  const classes = useMemo(() => data?.data ?? [], [data]);
+  const toMark = teacherId ? unmarked.filter((c) => classTeacher(c)?.id === teacherId) : unmarked;
+  const selected = [...classes, ...unmarked].find((c) => c.id === selectedId);
+  const events = useMemo(
+    () => classes.map((c) => ({ title: c.title, start: classStart(c), end: classEnd(c), resource: c })),
+    [classes],
   );
 
-  const pad = (n: number) => String(n).padStart(2, '0');
-  const toLocalDateTimeStr = (d: Date) =>
-    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
-  const handleEdit = (cls: Class) => { setEditClass(cls); setDefaultScheduledAt(undefined); setModalOpen(true); };
-  const handleCreate = () => { setEditClass(null); setDefaultScheduledAt(undefined); setModalOpen(true); };
-  const handleSlotSelect = ({ start, action }: { start: Date; action: string }) => {
-    // on month view clicking a day gives action='click' with midnight — round up to 09:00
-    const date = new Date(start);
-    if (action === 'click' && date.getHours() === 0) date.setHours(9, 0, 0, 0);
-    setEditClass(null);
-    setDefaultScheduledAt(toLocalDateTimeStr(date));
-    setModalOpen(true);
-  };
-  const handleDelete = (id: string) => {
-    if (confirm('Usunąć te zajęcia?')) deleteClass.mutate(id);
-  };
-  const handleStatus = (id: string, status: ClassStatus) => {
-    updateStatus.mutate({ id, status });
-  };
+  const move = (n: number) =>
+    setDate((d) => (view === 'miesiac' ? addMonths(d, n) : view === 'lista' ? addDays(d, n * LIST_DAYS) : addWeeks(d, n)));
+  const rangeLabel =
+    view === 'miesiac'
+      ? date.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' })
+      : `${shortDay(range.from)} – ${shortDay(range.to)} ${range.to.getFullYear()}`;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl font-semibold text-foreground">Zajęcia</h2>
-        <div className="flex items-center gap-2">
-          <div className="flex rounded-xl border border-border overflow-hidden">
-            <button
-              onClick={() => setView('calendar')}
-              className={`px-3 py-1.5 text-sm flex items-center gap-1.5 transition-colors ${view === 'calendar' ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
-            >
-              <CalIcon className="w-3.5 h-3.5" />
-              Kalendarz
-            </button>
-            <button
-              onClick={() => setView('list')}
-              className={`px-3 py-1.5 text-sm flex items-center gap-1.5 transition-colors ${view === 'list' ? 'bg-violet-500 text-white' : 'text-muted-foreground hover:text-foreground hover:bg-accent'}`}
-            >
-              <List className="w-3.5 h-3.5" />
-              Lista
-            </button>
-          </div>
-          <Button onClick={handleCreate} className="rounded-xl h-9 px-4 gap-2 text-white" style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)' }}>
-            <Plus className="w-4 h-4" />
-            Dodaj zajęcia
-          </Button>
-        </div>
+    <div className="space-y-5">
+      <PageHeader title="Kalendarz">
+        <ExportButton type="attendance" label="Eksport frekwencji" />
+        <Button onClick={() => setCreating({})}><Plus /> Dodaj zajęcia</Button>
+      </PageHeader>
+
+      <PageTabs tabs={ordered} active={view} label="Widok kalendarza" />
+
+      <div className="flex flex-wrap items-center gap-2">
+        {view !== 'obecnosc' && (
+          <>
+            <Button variant="outline" size="icon" aria-label="Wcześniej" onClick={() => move(-1)}><ChevronLeft /></Button>
+            <Button variant="outline" size="icon" aria-label="Później" onClick={() => move(1)}><ChevronRight /></Button>
+            <Button variant="outline" onClick={() => setDate(new Date())}>Dziś</Button>
+            <p className="px-2 font-medium" aria-live="polite">{rangeLabel}</p>
+          </>
+        )}
+        {view === 'obecnosc' && <p className="text-sm text-muted-foreground">Zajęcia z ostatnich 14 dni, na których nikt nie zaznaczył obecności.</p>}
+        <Select value={teacherId} onValueChange={(v: string | null) => setTeacherId(v ?? '')}>
+          <SelectTrigger className="ml-auto w-52" aria-label="Nauczyciel">
+            <SelectValue>{(v: string) => (v ? fullName(teachers?.data.find((t) => t.id === v) ?? null) : 'Wszyscy nauczyciele')}</SelectValue>
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="">Wszyscy nauczyciele</SelectItem>
+            {teachers?.data.map((t) => <SelectItem key={t.id} value={t.id}>{fullName(t)}</SelectItem>)}
+          </SelectContent>
+        </Select>
       </div>
 
-      {view === 'calendar' && (
-        <div className="bg-card rounded-2xl border border-border overflow-hidden">
-          <div className="p-4" style={{ height: 640 }}>
-            <Calendar
-              localizer={localizer}
-              events={events}
-              date={calDate}
-              view={calView}
-              onNavigate={setCalDate}
-              onView={(v) => setCalView(v as 'month' | 'week' | 'day')}
-              selectable
-              onSelectEvent={(e) => handleEdit(e.resource as Class)}
-              onSelectSlot={handleSlotSelect}
-              min={new Date(0, 0, 0, 6, 0)}
-              max={new Date(0, 0, 0, 22, 0)}
-              scrollToTime={new Date(0, 0, 0, 6, 0)}
-              culture="pl"
-              components={{ toolbar: CalToolbar }}
-              messages={{ showMore: (count) => `+${count} więcej` }}
-              eventPropGetter={(e) => ({
+      {isError && (
+        <p role="alert" className="text-sm text-destructive">
+          Nie udało się pobrać zajęć. <button type="button" className="underline" onClick={() => void refetch()}>Spróbuj ponownie</button>
+        </p>
+      )}
+      {view !== 'obecnosc' && data && data.total > data.data.length && (
+        <p className="text-sm text-warning">Pokazuję {data.data.length} z {data.total} zajęć. Wybierz nauczyciela albo krótszy okres.</p>
+      )}
+
+      {view === 'obecnosc' ? (
+        <ClassList classes={toMark} onOpen={setSelectedId} empty="Wszystkie obecności są uzupełnione." />
+      ) : view === 'lista' ? (
+        isLoading ? <p className="py-10 text-center text-sm text-muted-foreground">Ładowanie…</p> : (
+          <ClassList classes={classes} onOpen={setSelectedId} empty="Brak zajęć w tym okresie." />
+        )
+      ) : (
+        <div className="school-calendar h-[calc(100dvh-15rem)] min-h-[520px] rounded-lg border border-border bg-card p-3">
+          <Calendar
+            localizer={localizer}
+            culture="pl"
+            toolbar={false}
+            events={events}
+            date={date}
+            view={view === 'miesiac' ? 'month' : 'week'}
+            onNavigate={setDate}
+            onView={() => undefined}
+            drilldownView={null}
+            selectable
+            popup
+            onSelectEvent={(e) => setSelectedId((e.resource as Class).id)}
+            onSelectSlot={({ start }) => {
+              const at = new Date(start);
+              if (view === 'miesiac') at.setHours(9);
+              setCreating({ at: format(at, "yyyy-MM-dd'T'HH:mm") });
+            }}
+            tooltipAccessor={(e) => `${e.title}, ${fullName(classTeacher(e.resource as Class))}`}
+            min={new Date(2000, 0, 1, 7)}
+            max={new Date(2000, 0, 1, 22)}
+            formats={{
+              dayFormat: (d: Date) => `${weekday(d)} ${d.getDate()}`,
+              weekdayFormat: (d: Date) => weekday(d),
+              eventTimeRangeFormat: ({ start }: { start: Date }) => format(start, 'HH:mm'),
+            }}
+            messages={{ showMore: (n) => `+${n} więcej` }}
+            eventPropGetter={(e) => {
+              const cls = e.resource as Class;
+              const state = classState(cls, now);
+              return {
+                className: state === 'cancelled' ? 'line-through opacity-60' : undefined,
                 style: {
-                  backgroundColor: CALENDAR_EVENT_COLORS[(e.resource as Class).status],
-                  borderRadius: '6px',
-                  border: 'none',
-                  fontSize: '12px',
-                  padding: '2px 6px',
+                  ...languageColors(cls.group?.language),
+                  border: state === 'unmarked' ? '2px dashed var(--warning)' : 'none',
                 },
-              })}
-            />
-          </div>
+              };
+            }}
+          />
         </div>
       )}
 
-      {view === 'list' && (
-        <div className="space-y-2">
-          {isLoading && <p className="text-center py-16 text-muted-foreground">Ładowanie...</p>}
-          {!isLoading && data?.data.length === 0 && (
-            <div className="bg-card rounded-2xl border border-border py-16 text-center">
-              <CalIcon className="w-8 h-8 mx-auto mb-2 text-muted-foreground/30" />
-              <p className="text-muted-foreground text-sm">Brak zajęć. Dodaj pierwsze zajęcia.</p>
-            </div>
-          )}
-          {(() => {
-            const classes = data?.data ?? [];
-            // Separate singles from batches
-            const singles = classes.filter((c) => !c.batchId);
-            const batchMap = new Map<string, Class[]>();
-            classes.filter((c) => c.batchId).forEach((c) => {
-              const list = batchMap.get(c.batchId!) ?? [];
-              list.push(c);
-              batchMap.set(c.batchId!, list);
-            });
-
-            const ClassRow = ({ cls, i }: { cls: Class; i: number }) => {
-              const teacher = cls.teacher ?? cls.group?.teacher;
-              return (
-                <motion.div
-                  key={cls.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.02 }}
-                  className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-violet-500/25 transition-colors group"
-                >
-                  <div className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
-                    style={{ background: 'rgba(139,92,246,0.1)' }}>
-                    <span className="text-xs font-bold text-violet-400 leading-none">
-                      {new Date(cls.scheduledAt).toLocaleDateString('pl-PL', { day: '2-digit' })}
-                    </span>
-                    <span className="text-[10px] text-violet-500/70 mt-0.5">
-                      {new Date(cls.scheduledAt).toLocaleDateString('pl-PL', { month: 'short' })}
-                    </span>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium text-foreground text-[13.5px] truncate">{cls.title}</p>
-                      <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLORS[cls.status]}`}>
-                        {STATUS_LABELS[cls.status]}
-                      </span>
-                    </div>
-                    <p className="text-[12px] text-muted-foreground mt-0.5">
-                      {cls.group?.name ?? (cls.student ? `${cls.student.firstName} ${cls.student.lastName} (1:1)` : '—')} &middot; {new Date(cls.scheduledAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} &middot; {cls.durationMin} min
-                      {' '}&middot;{' '}{(teacher as { firstName: string | null; lastName: string | null }).firstName} {(teacher as { firstName: string | null; lastName: string | null }).lastName}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    {cls.meetLink && (
-                      <a href={cls.meetLink} target="_blank" rel="noreferrer">
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-blue-400 hover:text-blue-300 hover:bg-blue-500/10 rounded-lg">
-                          <Video className="w-3.5 h-3.5" />
-                        </Button>
-                      </a>
-                    )}
-                    {cls.status === 'SCHEDULED' && (
-                      <Button variant="ghost" size="sm" className="h-7 text-xs text-amber-400 hover:text-amber-300 hover:bg-amber-500/10 rounded-lg px-2"
-                        onClick={() => handleStatus(cls.id, 'ONGOING')}>Rozpocznij</Button>
-                    )}
-                    {cls.status === 'ONGOING' && (
-                      <Button variant="ghost" size="sm" className="h-7 text-xs text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-lg px-2"
-                        onClick={() => handleStatus(cls.id, 'COMPLETED')}>Zakończ</Button>
-                    )}
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg" title="Materiały"
-                      onClick={() => setMaterialsClass(cls)}>
-                      <BookOpen className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg" title="Obecność"
-                      onClick={() => setAttendanceClass(cls)}>
-                      <Users className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg" onClick={() => handleEdit(cls)}>
-                      <Pencil className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg" onClick={() => handleDelete(cls.id)}>
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </motion.div>
-              );
-            };
-
-            return (
-              <>
-                {/* Batch groups */}
-                {Array.from(batchMap.entries()).map(([batchId, items], bi) => {
-                  const expanded = expandedBatches.has(batchId);
-                  const sorted = [...items].sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
-                  const first = sorted[0];
-                  const last = sorted[sorted.length - 1];
-                  return (
-                    <motion.div key={batchId} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: bi * 0.03 }}>
-                      {/* Batch header */}
-                      <div
-                        className="bg-card border border-violet-500/20 rounded-2xl px-5 py-3.5 flex items-center gap-3 cursor-pointer hover:bg-violet-500/5 transition-colors"
-                        onClick={() => toggleBatch(batchId)}
-                      >
-                        <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
-                          style={{ background: 'rgba(139,92,246,0.15)' }}>
-                          <RefreshCw className="w-4 h-4 text-violet-400" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-foreground text-[13.5px]">{first.title}</p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {items.length} zajęć &middot; {first.group?.name ?? `${first.student?.firstName} ${first.student?.lastName} (1:1)`} &middot;{' '}
-                            {new Date(first.scheduledAt).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}
-                            {' - '}
-                            {new Date(last.scheduledAt).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' })}
-                          </p>
-                        </div>
-                        <Button
-                          variant="ghost" size="sm"
-                          className="h-7 text-xs text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg px-2 shrink-0"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            if (confirm(`Usunąć wszystkie ${items.length} zajęcia z tej serii?`)) deleteBatch.mutate(batchId);
-                          }}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 mr-1" />
-                          Usuń serię
-                        </Button>
-                        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform shrink-0 ${expanded ? 'rotate-180' : ''}`} />
-                      </div>
-                      {/* Batch items */}
-                      {expanded && (
-                        <div className="mt-1.5 ml-4 space-y-1.5 border-l-2 border-violet-500/20 pl-4">
-                          {sorted.map((cls, i) => <ClassRow key={cls.id} cls={cls} i={i} />)}
-                        </div>
-                      )}
-                    </motion.div>
-                  );
-                })}
-                {/* Single classes */}
-                {singles.map((cls, i) => <ClassRow key={cls.id} cls={cls} i={i} />)}
-              </>
-            );
-          })()}
-        </div>
-      )}
-
-      <ClassFormModal open={modalOpen} onClose={() => setModalOpen(false)} editClass={editClass} defaultScheduledAt={defaultScheduledAt} />
-      {attendanceClass && (
-        <AttendanceModal
-          open={!!attendanceClass}
-          onClose={() => setAttendanceClass(null)}
-          classId={attendanceClass.id}
-          classTitle={attendanceClass.title}
-        />
-      )}
-      {materialsClass && (
-        <ClassMaterialsModal
-          cls={materialsClass}
-          onClose={() => setMaterialsClass(null)}
-        />
-      )}
-    </div>
-  );
-}
-
-function ClassMaterialsModal({ cls, onClose }: { cls: Class; onClose: () => void }) {
-  const { data: materials = [] } = useClassMaterials(cls.id);
-  const assign = useAssignMaterialToClass();
-  const unassign = useUnassignMaterialFromClass();
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-      <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-semibold">{cls.title}</h2>
-            <p className="text-sm text-gray-500">Materiały do zajęć</p>
-          </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600"><X size={20} /></button>
-        </div>
-        <MaterialsPanel
-          assigned={materials}
-          onAssign={(materialId) => assign.mutate({ materialId, classId: cls.id })}
-          onRemove={(materialId) => unassign.mutate({ materialId, classId: cls.id })}
-          isRemoving={unassign.isPending}
-        />
-      </div>
+      {creating && <ClassFormModal open onClose={() => setCreating(null)} defaultScheduledAt={creating.at} />}
+      {selected && <ClassPanel key={selected.id} cls={selected} onClose={() => setSelectedId(null)} />}
     </div>
   );
 }

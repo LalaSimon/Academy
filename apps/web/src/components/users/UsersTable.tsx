@@ -1,319 +1,160 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Pencil, Trash2, UserPlus, BarChart2, Baby, UserX } from 'lucide-react';
+import { Pencil, Trash2, UserPlus } from 'lucide-react';
+import { ExportButton } from '@/components/reports/ExportButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PageHeader } from '@/components/ui/page-header';
+import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useRowLink } from '@/hooks/useRowLink';
 import { useDeleteUser, useUsers, type User } from '@/hooks/useUsers';
+import { formatMoney } from '@/lib/payments';
 import { UserFormModal } from './UserFormModal';
 
-const ROLE_LABELS: Record<User['role'], string> = {
-  ADMIN: 'Admin',
-  TEACHER: 'Nauczyciel',
-  STUDENT: 'Uczeń',
-  PARENT: 'Rodzic',
-};
+export type PeopleRole = 'STUDENT' | 'PARENT' | 'TEACHER';
 
-const ROLE_COLORS: Record<User['role'], string> = {
-  ADMIN: 'bg-red-500/15 text-red-400 border border-red-500/20',
-  TEACHER: 'bg-violet-500/15 text-violet-400 border border-violet-500/20',
-  STUDENT: 'bg-blue-500/15 text-blue-400 border border-blue-500/20',
-  PARENT: 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20',
-};
+const none = <span className="text-muted-foreground">–</span>;
+const linkClass = 'underline-offset-4 hover:underline';
 
-const AVATAR_COLORS: Record<User['role'], string> = {
-  ADMIN: 'bg-red-500/20 text-red-400',
-  TEACHER: 'bg-violet-500/20 text-violet-400',
-  STUDENT: 'bg-blue-500/20 text-blue-400',
-  PARENT: 'bg-emerald-500/20 text-emerald-400',
-};
-
-function initials(user: User) {
-  return `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase();
+function StudentLinks({ people }: { people: { id: string; firstName: string; lastName: string }[] }) {
+  return people.length === 0 ? none : people.map((p, i) => (
+    <span key={p.id}>{i > 0 && ', '}<Link to={`/admin/students/${p.id}`} className={linkClass}>{p.firstName} {p.lastName}</Link></span>
+  ));
 }
 
-function SkeletonRow({ showParent }: { showParent: boolean }) {
-  return (
-    <TableRow className="border-b border-border/50">
-      <TableCell className="py-4 pl-6 pr-3">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-full bg-muted/50 animate-pulse" />
-          <div className="space-y-1.5">
-            <div className="h-3.5 w-28 rounded-md bg-muted/50 animate-pulse" />
-            <div className="h-2.5 w-20 rounded-md bg-muted/40 animate-pulse" />
-          </div>
-        </div>
-      </TableCell>
-      <TableCell className="py-4 px-3">
-        <div className="h-3 w-40 rounded-md bg-muted/50 animate-pulse" />
-      </TableCell>
-      <TableCell className="py-4 px-3">
-        <div className="h-5 w-20 rounded-full bg-muted/50 animate-pulse" />
-      </TableCell>
-      <TableCell className="py-4 px-3">
-        <div className="h-5 w-16 rounded-full bg-muted/50 animate-pulse" />
-      </TableCell>
-      {showParent && (
-        <TableCell className="py-4 px-3">
-          <div className="h-5 w-24 rounded-full bg-muted/50 animate-pulse" />
-        </TableCell>
-      )}
-      <TableCell className="py-4 pl-3 pr-6">
-        <div className="flex justify-end gap-1.5">
-          <div className="h-7 w-7 rounded-lg bg-muted/50 animate-pulse" />
-          <div className="h-7 w-7 rounded-lg bg-muted/50 animate-pulse" />
-        </div>
-      </TableCell>
-    </TableRow>
-  );
+// Kolumny mówią to, po co się na daną listę wchodzi; rola i „aktywny” były wszędzie takie same
+const COLUMNS: Record<PeopleRole, { title: string; className?: string; cell: (u: User) => ReactNode }[]> = {
+  STUDENT: [
+    {
+      title: 'Grupy',
+      className: 'hidden sm:table-cell',
+      cell: (u) => (u.studentGroups?.length ? u.studentGroups.map(({ group: g }, i) => (
+        <span key={g.id}>{i > 0 && ', '}<Link to={`/admin/groups/${g.id}`} className={linkClass}>{g.name}</Link></span>
+      )) : none),
+    },
+    {
+      title: 'Opiekun',
+      className: 'hidden w-[20%] sm:table-cell',
+      cell: (u) => {
+        const parent = u.asStudent?.[0]?.parent;
+        if (parent) return `${parent.firstName} ${parent.lastName}`;
+        return u.isMinor ? <span className="font-medium text-warning">Brak opiekuna</span> : none;
+      },
+    },
+    {
+      title: 'Zaległości',
+      className: 'w-28 text-right sm:w-32',
+      cell: (u) => {
+        const due = (u.payments ?? []).reduce((sum, p) => sum + Number(p.amount), 0);
+        return due > 0 ? <span className="font-medium text-destructive tabular-nums">{formatMoney(due)}</span> : none;
+      },
+    },
+  ],
+  PARENT: [
+    { title: 'Dzieci', cell: (u) => <StudentLinks people={(u.asParent ?? []).map((a) => a.student)} /> },
+    { title: 'Telefon', className: 'hidden w-44 sm:table-cell', cell: (u) => u.phone ?? none },
+  ],
+  TEACHER: [{ title: 'Telefon', className: 'hidden sm:table-cell', cell: (u) => u.phone ?? none }],
+};
+
+const TEXT: Record<PeopleRole, { add: string; empty: string }> = {
+  STUDENT: { add: 'Dodaj ucznia', empty: 'Brak uczniów.' },
+  PARENT: { add: 'Dodaj rodzica', empty: 'Brak rodziców.' },
+  TEACHER: { add: 'Dodaj nauczyciela', empty: 'Brak nauczycieli.' },
+};
+
+function profilePath(user: User) {
+  if (user.role === 'STUDENT') return `/admin/students/${user.id}`;
+  if (user.role === 'TEACHER') return `/admin/teachers/${user.id}`;
+  return null;
 }
 
-interface Props {
-  roleFilter?: User['role'];
-  title: string;
-}
-
-export function UsersTable({ roleFilter, title }: Props) {
+export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: string; tabs?: ReactNode }) {
   const [search, setSearch] = useState('');
   const [minorOnly, setMinorOnly] = useState(false);
   const [page, setPage] = useState(1);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editUser, setEditUser] = useState<User | null>(null);
-
-  const showParent = roleFilter === 'STUDENT';
-
-  const { data, isLoading } = useUsers({
-    role: roleFilter,
-    search: search || undefined,
-    isMinor: showParent && minorOnly ? true : undefined,
-    page,
-    limit: 20,
-  });
+  const [form, setForm] = useState<{ user: User | null } | null>(null);
+  const phrase = useDebouncedValue(search.trim());
+  const rowLink = useRowLink();
+  const columns = COLUMNS[role];
+  const query = { role, search: phrase || undefined, isMinor: minorOnly || undefined };
+  const { data, isLoading, isError } = useUsers({ ...query, page, limit: 20 });
   const deleteUser = useDeleteUser();
-
-  const handleEdit = (user: User) => { setEditUser(user); setModalOpen(true); };
-  const handleCreate = () => { setEditUser(null); setModalOpen(true); };
-  const handleDelete = (id: string) => { if (confirm('Usunąć użytkownika?')) deleteUser.mutate(id); };
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-          {data && !isLoading && (
-            <p className="text-sm text-muted-foreground mt-0.5">{data.total} rekordów</p>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          {showParent && (
-            <Button
-              variant="ghost"
-              onClick={() => { setMinorOnly((v) => !v); setPage(1); }}
-              className={`h-9 rounded-xl px-3.5 gap-2 text-sm border transition-colors ${
-                minorOnly
-                  ? 'bg-amber-500/15 text-amber-400 border-amber-500/30 hover:bg-amber-500/20'
-                  : 'text-muted-foreground border-border hover:bg-muted/30'
-              }`}
-              title="Pokaż tylko uczniów niepełnoletnich"
-            >
-              <Baby className="w-3.5 h-3.5" />
-              Tylko niepełnoletni
-            </Button>
-          )}
-          <Input
-            placeholder="Szukaj po imieniu, nazwisku, emailu..."
-            value={search}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setSearch(e.target.value); setPage(1); }}
-            className="w-72 h-9 rounded-xl text-sm"
-          />
-          <Button
-            onClick={handleCreate}
-            className="h-9 rounded-xl px-4 gap-2 text-sm"
-            style={{ background: 'linear-gradient(135deg, #8b5cf6, #6366f1)', color: 'white' }}
-          >
-            <UserPlus className="w-3.5 h-3.5" />
-            Dodaj
-          </Button>
-        </div>
+      <PageHeader title={title}>
+        <ExportButton type="students" params={{ role, search: query.search, isMinor: minorOnly ? 'true' : undefined }} />
+        <Button onClick={() => setForm({ user: null })}><UserPlus /> {TEXT[role].add}</Button>
+      </PageHeader>
+      {tabs}
+
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Input
+          type="search"
+          aria-label="Szukaj osoby"
+          placeholder="Szukaj po imieniu, nazwisku, e-mailu…"
+          value={search}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+          className="w-full sm:w-80"
+        />
+        {role === 'STUDENT' && (
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" className="size-4 accent-primary" checked={minorOnly} onChange={(e) => { setMinorOnly(e.target.checked); setPage(1); }} />
+            Tylko niepełnoletni
+          </label>
+        )}
+        <p className="ml-auto text-sm text-muted-foreground tabular-nums">Łącznie: {data?.total ?? '…'}</p>
       </div>
 
-      {/* Table */}
-      <div className="bg-card rounded-2xl border border-border overflow-hidden">
-        <Table>
+      {isError && <p role="alert" className="text-sm text-destructive">Nie udało się pobrać listy.</p>}
+      <div className="overflow-hidden rounded-lg border border-border bg-card">
+        <Table className="table-fixed sm:min-w-[760px]">
           <TableHeader>
-            <TableRow className="bg-muted/30 border-b border-border hover:bg-muted/30">
-              <TableHead className="py-3.5 pl-6 pr-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 w-[40%]">
-                Osoba
-              </TableHead>
-              <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                Email
-              </TableHead>
-              <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                Rola
-              </TableHead>
-              <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                Status
-              </TableHead>
-              {showParent && (
-                <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
-                  Rodzic
-                </TableHead>
-              )}
-              <TableHead className="py-3.5 pl-3 pr-6 w-28" />
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="px-4 sm:w-[34%] text-muted-foreground">Imię i nazwisko</TableHead>
+              {columns.map((c) => <TableHead key={c.title} className={`px-4 text-muted-foreground ${c.className ?? ''}`}>{c.title}</TableHead>)}
+              <TableHead className={role === 'PARENT' ? 'w-24' : 'hidden w-24 sm:table-cell'}><span className="sr-only">Akcje</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && Array.from({ length: 6 }).map((_, i) => <SkeletonRow key={i} showParent={showParent} />)}
-
-            {!isLoading && data?.data.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={showParent ? 6 : 5} className="py-16 text-center text-muted-foreground">
-                  Brak użytkowników
+            {(isLoading || data?.data.length === 0) && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columns.length + 2} className="py-12 text-center text-muted-foreground">
+                  {isLoading ? 'Ładowanie…' : phrase ? 'Nikt nie pasuje do wyszukiwania.' : TEXT[role].empty}
                 </TableCell>
               </TableRow>
             )}
-
-            {data?.data.map((user, i) => (
-              <motion.tr
-                key={user.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.025, duration: 0.2 }}
-                className="border-b border-border/40 hover:bg-muted/20 transition-colors group"
-              >
-                <TableCell className="py-3.5 pl-6 pr-3">
-                  <div className="flex items-center gap-3">
-                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 ${AVATAR_COLORS[user.role]}`}>
-                      {initials(user)}
-                    </div>
-                    <div>
-                      <p className="font-medium text-foreground text-[13.5px]">
-                        {user.firstName} {user.lastName}
-                      </p>
-                      {user.phone && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{user.phone}</p>
-                      )}
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="py-3.5 px-3 text-sm text-muted-foreground">
-                  {user.email}
-                </TableCell>
-                <TableCell className="py-3.5 px-3">
-                  <span className={`text-xs font-medium px-2.5 py-1 rounded-full ${ROLE_COLORS[user.role]}`}>
-                    {ROLE_LABELS[user.role]}
-                  </span>
-                </TableCell>
-                <TableCell className="py-3.5 px-3">
-                  <span
-                    className={`text-xs font-medium px-2.5 py-1 rounded-full border ${
-                      user.isActive
-                        ? 'bg-emerald-500/12 text-emerald-400 border-emerald-500/20'
-                        : 'bg-muted/50 text-muted-foreground border-border'
-                    }`}
-                  >
-                    {user.isActive ? 'Aktywny' : 'Nieaktywny'}
-                  </span>
-                </TableCell>
-                {showParent && (
-                  <TableCell className="py-3.5 px-3">
-                    {!user.isMinor ? (
-                      <span className="text-xs text-muted-foreground/60">Pełnoletni</span>
-                    ) : user.asStudent?.[0]?.parent ? (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/12 text-emerald-400 border border-emerald-500/20">
-                        {user.asStudent[0].parent.firstName} {user.asStudent[0].parent.lastName}
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-amber-500/12 text-amber-400 border border-amber-500/20">
-                        <UserX className="w-3 h-3" />
-                        Brak rodzica
-                      </span>
-                    )}
+            {data?.data.map((user) => {
+              const profile = profilePath(user);
+              const name = `${user.firstName} ${user.lastName}`;
+              return (
+                <TableRow key={user.id} onClick={profile ? rowLink(profile) : undefined} className={profile ? 'cursor-pointer' : undefined}>
+                  <TableCell className="px-4 py-2.5">
+                    <p className="truncate font-medium">
+                      {profile ? <Link to={profile} className={linkClass}>{name}</Link> : name}
+                      {!user.isActive && <span className="ml-2 font-normal text-muted-foreground">(nieaktywne konto)</span>}
+                    </p>
+                    <p className="truncate text-muted-foreground">{user.email}</p>
                   </TableCell>
-                )}
-                <TableCell className="py-3.5 pl-3 pr-6">
-                  <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {user.role === 'STUDENT' && (
-                      <Link to={`/admin/students/${user.id}`}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg"
-                          title="Profil ucznia"
-                        >
-                          <BarChart2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </Link>
-                    )}
-                    {user.role === 'TEACHER' && (
-                      <Link to={`/admin/teachers/${user.id}`}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg"
-                          title="Statystyki nauczyciela"
-                        >
-                          <BarChart2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </Link>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 rounded-lg"
-                      onClick={() => handleEdit(user)}
-                    >
-                      <Pencil className="w-3.5 h-3.5" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-red-400 hover:bg-red-500/10 rounded-lg"
-                      onClick={() => handleDelete(user.id)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </TableCell>
-              </motion.tr>
-            ))}
+                  {columns.map((c) => <TableCell key={c.title} className={`truncate px-4 py-2.5 ${c.className ?? ''}`}>{c.cell(user)}</TableCell>)}
+                  <TableCell className={role === 'PARENT' ? 'px-2 py-2.5' : 'hidden px-2 py-2.5 sm:table-cell'}>
+                    <div className="flex justify-end">
+                      <Button variant="ghost" size="icon-sm" aria-label={`Edytuj: ${name}`} onClick={() => setForm({ user })}><Pencil /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${name}`} onClick={() => confirm(`Usunąć konto: ${name}?`) && deleteUser.mutate(user.id)}><Trash2 /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
-
-        {data && data.totalPages > 1 && (
-          <div className="flex items-center justify-between px-6 py-3.5 border-t border-border bg-muted/10">
-            <p className="text-xs text-muted-foreground">
-              {data.total}{' '}
-              {roleFilter === 'TEACHER' ? 'nauczycieli' : roleFilter === 'STUDENT' ? 'uczniów' : 'użytkowników'},
-              strona {data.page} z {data.totalPages}
-            </p>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 rounded-lg text-xs"
-                onClick={() => setPage((p) => p - 1)}
-                disabled={page === 1}
-              >
-                Poprzednia
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 rounded-lg text-xs"
-                onClick={() => setPage((p) => p + 1)}
-                disabled={page === data.totalPages}
-              >
-                Następna
-              </Button>
-            </div>
-          </div>
-        )}
       </div>
+      {data && <Pagination page={page} limit={data.limit} total={data.total} onChange={setPage} />}
 
-      <UserFormModal open={modalOpen} onClose={() => setModalOpen(false)} editUser={editUser} fixedRole={roleFilter} />
+      <UserFormModal open={!!form} onClose={() => setForm(null)} editUser={form?.user} fixedRole={role} />
     </div>
   );
 }

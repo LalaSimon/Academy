@@ -9,7 +9,7 @@ interface ThemeStore {
 export const useThemeStore = create<ThemeStore>()(
   persist(
     (set) => ({
-      isDark: true,
+      isDark: false,
       toggle: () => set((s) => ({ isDark: !s.isDark })),
     }),
     { name: 'academy-theme' },

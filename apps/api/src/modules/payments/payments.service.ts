@@ -44,6 +44,7 @@ export class PaymentsService {
     const {
       studentId,
       groupId,
+      search,
       status,
       from,
       to,
@@ -66,6 +67,23 @@ export class PaymentsService {
       where.student = {
         studentGroups: { some: { groupId, isActive: true } },
       };
+    }
+
+    if (search) {
+      // Każde słowo osobno, żeby działało „imię nazwisko”
+      where.AND = search
+        .trim()
+        .split(/\s+/)
+        .map((word) => {
+          const match = { contains: word, mode: 'insensitive' as const };
+          return {
+            OR: [
+              { description: match },
+              { student: { firstName: match } },
+              { student: { lastName: match } },
+            ],
+          };
+        });
     }
 
     const [data, total] = await Promise.all([
@@ -110,7 +128,10 @@ export class PaymentsService {
           acc.paid++;
           acc.paidAmount += Number(p.amount);
         }
-        if (p.status === 'PENDING') acc.pending++;
+        if (p.status === 'PENDING') {
+          acc.pending++;
+          acc.pendingAmount += Number(p.amount);
+        }
         if (p.status === 'OVERDUE') {
           acc.overdue++;
           acc.overdueAmount += Number(p.amount);
@@ -124,6 +145,7 @@ export class PaymentsService {
         overdue: 0,
         totalAmount: 0,
         paidAmount: 0,
+        pendingAmount: 0,
         overdueAmount: 0,
       },
     );

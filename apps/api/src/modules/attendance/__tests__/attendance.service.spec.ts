@@ -21,7 +21,8 @@ const mockAttendance = {
 };
 
 const mockClass = {
-  id: 'cls1',
+  student: null,
+  attendances: [mockAttendance],
   group: {
     students: [
       {
@@ -38,6 +39,7 @@ const mockClass = {
 
 const prismaMock = {
   class: { findUnique: jest.fn() },
+  group: { findMany: jest.fn() },
   attendance: {
     findMany: jest.fn(),
     createMany: jest.fn(),
@@ -66,26 +68,34 @@ describe('AttendanceService', () => {
   });
 
   describe('getForClass', () => {
-    it('returns attendance list for class', async () => {
-      prismaMock.class.findUnique.mockResolvedValue(mockClass);
-      prismaMock.attendance.findMany
-        .mockResolvedValueOnce([mockAttendance]) // existing check
-        .mockResolvedValueOnce([mockAttendance]); // final result
+    it('returns unmarked students without writing anything', async () => {
+      const zofia = { ...mockAttendance.student, id: 'stu2', lastName: 'Bąk' };
+      prismaMock.class.findUnique.mockResolvedValue({
+        ...mockClass,
+        group: { students: [...mockClass.group.students, { student: zofia }] },
+      });
+
       const result = await service.getForClass('cls1');
-      expect(result).toHaveLength(1);
+
+      expect(result.map((r) => [r.student.id, r.status])).toEqual([
+        ['stu2', null],
+        ['stu1', 'PRESENT'],
+      ]);
+      expect(prismaMock.attendance.createMany).not.toHaveBeenCalled();
     });
 
-    it('auto-creates missing attendance records', async () => {
-      prismaMock.class.findUnique.mockResolvedValue(mockClass);
-      prismaMock.attendance.findMany
-        .mockResolvedValueOnce([]) // no existing records
-        .mockResolvedValueOnce([mockAttendance]); // after create
-      prismaMock.attendance.createMany.mockResolvedValue({ count: 1 });
-      await service.getForClass('cls1');
-      expect(prismaMock.attendance.createMany).toHaveBeenCalledWith({
-        data: [{ classId: 'cls1', studentId: 'stu1' }],
-        skipDuplicates: true,
+    it('lists the student of a 1:1 class', async () => {
+      prismaMock.class.findUnique.mockResolvedValue({
+        student: mockAttendance.student,
+        group: null,
+        attendances: [],
       });
+      expect(await service.getForClass('cls1')).toEqual([
+        expect.objectContaining({
+          status: null,
+          student: mockAttendance.student,
+        }),
+      ]);
     });
 
     it('throws NotFoundException for unknown class', async () => {
@@ -102,9 +112,6 @@ describe('AttendanceService', () => {
       prismaMock.attendance.upsert.mockResolvedValue(mockAttendance);
       // getForClass called at end
       prismaMock.class.findUnique.mockResolvedValue(mockClass);
-      prismaMock.attendance.findMany
-        .mockResolvedValueOnce([mockAttendance])
-        .mockResolvedValueOnce([mockAttendance]);
 
       const result = await service.bulkUpdate({
         classId: 'cls1',
@@ -121,6 +128,37 @@ describe('AttendanceService', () => {
           items: [{ studentId: 'stu1', status: AttendanceStatus.PRESENT }],
         }),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('getRecentByGroup', () => {
+    it('counts late as present and keeps unmarked classes empty', async () => {
+      const at = new Date();
+      const cls = (id: string, statuses: AttendanceStatus[]) => ({
+        id,
+        scheduledAt: at,
+        status: 'COMPLETED',
+        attendances: statuses.map((status) => ({ status })),
+      });
+      prismaMock.group.findMany.mockResolvedValue([
+        {
+          id: 'g1',
+          name: 'A',
+          classes: [
+            cls('new', []),
+            cls('old', ['PRESENT', 'LATE', 'ABSENT', 'ABSENT']),
+          ],
+        },
+        { id: 'g2', name: 'B', classes: [] },
+      ]);
+
+      const result = await service.getRecentByGroup();
+
+      expect(result).toHaveLength(1);
+      expect(result[0].classes.map((c) => [c.id, c.attendanceRate])).toEqual([
+        ['old', 50],
+        ['new', null],
+      ]);
     });
   });
 

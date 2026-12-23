@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
 export interface ParentRef {
@@ -20,6 +20,10 @@ export interface User {
   updatedAt: string;
   // Obecne na liście (findAll) — powiązania rodzic-uczeń; pusta tablica dla nie-uczniów
   asStudent?: { parent: ParentRef }[];
+  asParent?: { student: ParentRef }[];
+  studentGroups?: { group: { id: string; name: string } }[];
+  /** Tylko zaległe. */
+  payments?: { amount: string }[];
 }
 
 export interface UserDetail extends User {
@@ -81,6 +85,7 @@ export function useUsers(query: UserQuery = {}) {
     queryKey: [USERS_KEY, query],
     queryFn: () =>
       api.get<UsersResponse>('/users', { params: query }).then((r) => r.data),
+    placeholderData: keepPreviousData,
   });
 }
 

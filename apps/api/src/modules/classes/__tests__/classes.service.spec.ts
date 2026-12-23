@@ -123,6 +123,32 @@ describe('ClassesService', () => {
       );
     });
 
+    it('filters by student including classes of their active groups', async () => {
+      prismaMock.class.findMany.mockResolvedValue([]);
+      prismaMock.class.count.mockResolvedValue(0);
+      await service.findAll(
+        { studentId: 'stu1' },
+        { groupIds: ['g1'], studentIds: ['me'] },
+      );
+      const where = prismaMock.class.findMany.mock.calls[0][0].where;
+      // Zakres z tokenu zostaje osobnym warunkiem, więc obce `studentId` nic nie da
+      expect(where.AND).toEqual([
+        {
+          OR: [
+            { studentId: 'stu1' },
+            {
+              group: {
+                students: { some: { studentId: 'stu1', isActive: true } },
+              },
+            },
+          ],
+        },
+        {
+          OR: [{ groupId: { in: ['g1'] } }, { studentId: { in: ['me'] } }],
+        },
+      ]);
+    });
+
     // Portal nauczyciela: `Class.teacherId` bywa null i prowadzącym jest wtedy
     // nauczyciel grupy — bez gałęzi OR nauczyciel nie zobaczyłby takich zajęć.
     it('filters by teacher including classes inherited from the group', async () => {

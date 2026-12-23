@@ -18,37 +18,30 @@ test.describe('Portal nauczyciela', () => {
     await expect(page.getByRole('heading', { name: /Cześć,/ })).toBeVisible();
   });
 
-  test('sidebar pokazuje nawigację nauczyciela', async ({ page }) => {
+  test('menu prowadzi do zajęć, grup i godzin', async ({ page }) => {
     await loginAsTeacher(page);
-    await expect(page.getByRole('link', { name: 'Dashboard' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Moje zajęcia' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Rozliczenie godzin' })).toBeVisible();
+    const menu = page.getByRole('navigation', { name: 'Główne' });
+
+    await menu.getByRole('link', { name: 'Zajęcia' }).click();
+    await expect(page.getByRole('heading', { name: 'Zajęcia', exact: true })).toBeVisible();
+    await page.getByRole('link', { name: 'Minione' }).click();
+    await expect(page).toHaveURL(/widok=minione/);
+
+    await menu.getByRole('link', { name: 'Grupy' }).click();
+    await expect(page.getByRole('heading', { name: 'Grupy' })).toBeVisible();
+
+    await menu.getByRole('link', { name: 'Godziny' }).click();
+    await expect(page.getByRole('heading', { name: 'Godziny' })).toBeVisible();
+    await expect(page.getByText(/zakończone zajęcia: \d+/)).toBeVisible();
   });
 
-  test('lista zajęć renderuje się z zakładkami', async ({ page }) => {
+  test('panel zajęć nie pozwala nauczycielowi nimi zarządzać', async ({ page }) => {
     await loginAsTeacher(page);
-    await page.getByRole('link', { name: 'Moje zajęcia' }).click();
-    await expect(page).toHaveURL(/\/teacher\/classes/);
-    await expect(page.getByRole('heading', { name: 'Moje zajęcia' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Nadchodzące' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Poprzednie' })).toBeVisible();
-  });
-
-  test('rozliczenie godzin pokazuje karty podsumowania', async ({ page }) => {
-    await loginAsTeacher(page);
-    await page.getByRole('link', { name: 'Rozliczenie godzin' }).click();
-    await expect(page).toHaveURL(/\/teacher\/stats/);
-    await expect(page.getByRole('heading', { name: 'Rozliczenie godzin' })).toBeVisible();
-    await expect(page.getByText('Godziny', { exact: true })).toBeVisible();
-    await expect(page.getByText('Zakończone', { exact: true })).toBeVisible();
-  });
-
-  test('lista grup pokazuje tylko grupy nauczyciela', async ({ page }) => {
-    await loginAsTeacher(page);
-    await page.getByRole('link', { name: 'Moje grupy' }).click();
-
-    await expect(page).toHaveURL(/\/teacher\/groups/);
-    await expect(page.getByRole('heading', { name: 'Moje grupy' })).toBeVisible();
+    await page.goto('/teacher/classes');
+    await page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first().click();
+    const panel = page.getByRole('dialog');
+    await expect(panel.getByRole('heading', { name: 'Obecność' })).toBeVisible();
+    await expect(panel.getByRole('button', { name: /Przełóż|Odwołaj|Usuń/ })).toHaveCount(0);
   });
 
   test('szczegóły grupy pokazują uczniów i materiały', async ({ page }) => {
@@ -61,7 +54,7 @@ test.describe('Portal nauczyciela', () => {
     await firstGroup.click();
 
     await expect(page).toHaveURL(/\/teacher\/groups\/.+/);
-    await expect(page.getByRole('heading', { name: 'Uczniowie' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^Uczniowie/ })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Materiały grupy' })).toBeVisible();
   });
 

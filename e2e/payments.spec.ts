@@ -69,19 +69,19 @@ test.describe('Płatności', () => {
     await page.goto('/admin/payments');
 
     await expect(page.getByRole('heading', { name: 'Płatności' })).toBeVisible();
-    await expect(page.getByText(DESCRIPTION)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('cell', { name: DESCRIPTION, exact: true })).toBeVisible({ timeout: 10_000 });
   });
 
   test('wyszukiwarka zawęża listę do szukanej płatności', async ({ page }) => {
     await loginUi(page, ADMIN_EMAIL, ADMIN_PASSWORD, /\/admin/);
     await page.goto('/admin/payments');
-    await expect(page.getByText(DESCRIPTION)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('cell', { name: DESCRIPTION, exact: true })).toBeVisible({ timeout: 10_000 });
 
     await page.getByPlaceholder(/szukaj/i).fill(RUN_ID);
-    await expect(page.getByText(DESCRIPTION)).toBeVisible();
+    await expect(page.getByRole('cell', { name: DESCRIPTION, exact: true })).toBeVisible();
 
     await page.getByPlaceholder(/szukaj/i).fill('nieistniejąca-fraza-xyz');
-    await expect(page.getByText(DESCRIPTION)).not.toBeVisible();
+    await expect(page.getByRole('cell', { name: DESCRIPTION, exact: true })).not.toBeVisible();
   });
 
   test('admin oznacza płatność jako zapłaconą', async ({ page }) => {

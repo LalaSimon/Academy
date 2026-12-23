@@ -54,6 +54,13 @@ export class AttendanceController {
     return this.attendanceService.getForClass(query.classId);
   }
 
+  /** Przekrój całej szkoły, dlatego wyłącznie dla admina. */
+  @Get('recent')
+  @Roles(Role.ADMIN)
+  getRecentByGroup() {
+    return this.attendanceService.getRecentByGroup();
+  }
+
   @Patch('bulk')
   @Roles(Role.ADMIN, Role.TEACHER)
   async bulkUpdate(

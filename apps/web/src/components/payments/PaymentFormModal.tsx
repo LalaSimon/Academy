@@ -24,6 +24,8 @@ import { useGroups } from "@/hooks/useGroups";
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** Uczeń wybrany z góry, gdy płatność dodajemy z jego profilu. */
+  studentId?: string;
 }
 
 type Mode = "student" | "group";
@@ -38,7 +40,7 @@ interface FormValues {
   periodEnd: string;
 }
 
-export function PaymentFormModal({ open, onClose }: Props) {
+export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
   const createPayment = useCreatePayment();
   const createBulk = useCreateBulkPayments();
   const { data: studentsData } = useUsers({ role: "STUDENT", limit: 100 });
@@ -55,7 +57,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
   } = useForm<FormValues>({
     defaultValues: {
       mode: "student",
-      targetId: "",
+      targetId: studentId,
       amount: "",
       description: "",
       dueDate: "",
@@ -65,6 +67,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
   });
 
   const mode = watch("mode");
+  const targetId = watch("targetId");
 
   useEffect(() => {
     if (!open) reset();
@@ -106,7 +109,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
                 setValue("mode", "student");
                 setValue("targetId", "");
               }}
-              className={`flex-1 py-2 transition-colors ${mode === "student" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 transition-colors ${mode === "student" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
               Dla ucznia
             </button>
@@ -116,9 +119,9 @@ export function PaymentFormModal({ open, onClose }: Props) {
                 setValue("mode", "group");
                 setValue("targetId", "");
               }}
-              className={`flex-1 py-2 transition-colors ${mode === "group" ? "bg-violet-500 text-white" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
+              className={`flex-1 py-2 transition-colors ${mode === "group" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
-              Dla grupy (bulk)
+              Dla całej grupy
             </button>
           </div>
 
@@ -127,12 +130,18 @@ export function PaymentFormModal({ open, onClose }: Props) {
             <div className="space-y-1">
               <Label>Uczeń</Label>
               <Select
+                value={targetId}
                 onValueChange={(v: string | null) =>
                   v && setValue("targetId", v)
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Wybierz ucznia" />
+                  <SelectValue>
+                    {(v: string) => {
+                      const s = studentsData?.data.find((x) => x.id === v);
+                      return s ? `${s.firstName} ${s.lastName}` : "Wybierz ucznia";
+                    }}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {studentsData?.data.map((s) => (
@@ -147,12 +156,18 @@ export function PaymentFormModal({ open, onClose }: Props) {
             <div className="space-y-1">
               <Label>Grupa</Label>
               <Select
+                value={targetId}
                 onValueChange={(v: string | null) =>
                   v && setValue("targetId", v)
                 }
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Wybierz grupę" />
+                  <SelectValue>
+                    {(v: string) =>
+                      groupsData?.data.find((g) => g.id === v)?.name ??
+                      "Wybierz grupę"
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {groupsData?.data.map((g) => (
@@ -247,7 +262,7 @@ export function PaymentFormModal({ open, onClose }: Props) {
             <Button
               type="submit"
               disabled={isSubmitting}
-              className="flex-1 bg-violet-500 hover:bg-violet-600 text-white"
+              className="flex-1 bg-primary hover:bg-primary/90 text-primary-foreground"
             >
               {isSubmitting
                 ? "Tworzenie..."

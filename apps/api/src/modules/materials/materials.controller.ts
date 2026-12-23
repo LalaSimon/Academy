@@ -109,7 +109,7 @@ export class MaterialsController {
   // swoich materiałów legalny dostęp.
   @Get(':id/file')
   @ThrottleDownload()
-  @Roles(Role.ADMIN, Role.TEACHER, Role.STUDENT)
+  @Roles(Role.ADMIN, Role.TEACHER, Role.STUDENT, Role.PARENT)
   async streamFile(
     @Param('id') id: string,
     @Res() res: Response,

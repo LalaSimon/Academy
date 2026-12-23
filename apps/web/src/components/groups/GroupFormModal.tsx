@@ -116,7 +116,7 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
           <div className="space-y-1">
             <Label htmlFor="name">Nazwa grupy</Label>
             <Input id="name" {...register('name', { required: true })} placeholder="np. Angielski A1 — Poniedziałki" />
-            {errors.name && <p className="text-xs text-red-500">Wymagane</p>}
+            {errors.name && <p className="text-xs text-destructive">Wymagane</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -154,7 +154,7 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
                 ))}
               </SelectContent>
             </Select>
-            {errors.teacherId && <p className="text-xs text-red-500">Wymagane</p>}
+            {errors.teacherId && <p className="text-xs text-destructive">Wymagane</p>}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -176,7 +176,7 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
                   <p className="text-sm font-medium text-foreground">Harmonogram zajęć cyklicznych</p>
                   <p className="text-xs text-muted-foreground">Zajęcia generowane automatycznie co miesiąc</p>
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={addSlot} className="gap-1.5 text-violet-600 hover:text-violet-700">
+                <Button type="button" variant="ghost" size="sm" onClick={addSlot} className="gap-1.5 text-primary hover:text-primary/80">
                   <Plus className="w-3.5 h-3.5" />
                   Dodaj slot
                 </Button>
@@ -192,7 +192,7 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
                 <div key={i} className="border border-border rounded-xl p-3 space-y-2 bg-muted/30">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-medium text-muted-foreground">Slot {i + 1}</span>
-                    <button type="button" onClick={() => removeSlot(i)} className="text-muted-foreground hover:text-red-500 transition-colors">
+                    <button type="button" onClick={() => removeSlot(i)} className="text-muted-foreground hover:text-destructive transition-colors">
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -256,12 +256,12 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
           )}
 
           {apiError && (
-            <p className="text-sm text-red-500 bg-red-50 px-3 py-2 rounded-lg">{apiError}</p>
+            <p className="text-sm text-destructive bg-destructive-subtle px-3 py-2 rounded-lg">{apiError}</p>
           )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="ghost" onClick={onClose}>Anuluj</Button>
-            <Button type="submit" disabled={isSubmitting} className="bg-violet-500 hover:bg-violet-600 text-white">
+            <Button type="submit" disabled={isSubmitting} className="bg-primary hover:bg-primary/90 text-primary-foreground">
               {isSubmitting ? 'Zapisywanie...' : isEdit ? 'Zapisz zmiany' : 'Utwórz grupę'}
             </Button>
           </div>
