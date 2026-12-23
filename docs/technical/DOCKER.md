@@ -12,7 +12,7 @@ services:
       POSTGRES_DB, POSTGRES_USER, POSTGRES_PASSWORD
 
   minio:
-    image: minio/minio
+    image: pgsty/minio   # fork; oficjalny obraz zniknął z Docker Huba
     ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]  # API + Console
     command: server /data --console-address ":9001"
     volumes: [minio_data:/data]
