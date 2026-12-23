@@ -244,7 +244,7 @@ export function TodayPage() {
         </div>
       </div>
 
-      {selected && <ClassPanel key={selected.id} cls={selected} now={now} onClose={() => setSelectedId(null)} />}
+      {selected && <ClassPanel key={selected.id} cls={selected} onClose={() => setSelectedId(null)} />}
       <ClassFormModal open={creating} onClose={() => setCreating(false)} />
     </div>
   );

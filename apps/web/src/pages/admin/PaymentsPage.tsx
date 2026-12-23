@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom';
+import { useRowLink } from '@/hooks/useRowLink';
 import { useState, useEffect } from 'react';
 import { Plus, CreditCard, CheckCircle2, AlertCircle, Clock, Trash2, ExternalLink } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -61,6 +63,7 @@ export function PaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [page, setPage] = useState(1);
   const queryClient = useQueryClient();
+  const rowLink = useRowLink();
 
   const { data, isLoading } = usePayments({ status: statusFilter || undefined, page, limit: 25 });
   const { data: stats } = usePaymentStats();
@@ -212,27 +215,31 @@ export function PaymentsPage() {
       <div className="bg-card rounded-2xl border border-border overflow-hidden">
         {isLoading ? (
           <div className="flex items-center justify-center h-32 text-muted-foreground">Ładowanie...</div>
-        ) : payments.length === 0 ? (
-          <div className="flex items-center justify-center h-32 text-muted-foreground">Brak płatności.</div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[820px] table-fixed text-sm">
             <thead className="bg-muted/30 border-b border-border">
               <tr>
-                <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Uczeń</th>
+                <th className="text-left px-4 w-[19%] py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Uczeń</th>
                 <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Opis</th>
-                <th className="text-right px-4 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Kwota</th>
-                <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Termin</th>
-                <th className="text-left px-4 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Status</th>
-                <th className="px-4 py-3" />
+                <th className="text-right px-4 w-28 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Kwota</th>
+                <th className="text-left px-4 w-28 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Termin</th>
+                <th className="text-left px-4 w-44 py-3 text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-wider">Status</th>
+                <th className="w-24 px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border/40">
+              {payments.length === 0 && (
+                <tr><td colSpan={6} className="h-32 text-center text-muted-foreground">Brak płatności.</td></tr>
+              )}
               {payments.map((p) => (
-                <tr key={p.id} className="hover:bg-muted/20 transition-colors">
+                <tr key={p.id} onClick={rowLink(`/admin/students/${p.studentId}`)} className="cursor-pointer hover:bg-muted/50 transition-colors">
                   <td className="px-4 py-3 font-medium text-foreground text-[13px]">
-                    {p.student.firstName} {p.student.lastName}
+                    <Link to={`/admin/students/${p.studentId}`} className="underline-offset-4 hover:underline">
+                      {p.student.firstName} {p.student.lastName}
+                    </Link>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground text-[13px] max-w-xs truncate">{p.description}</td>
+                  <td className="px-4 py-3 text-muted-foreground text-[13px] truncate" title={p.description}>{p.description}</td>
                   <td className="px-4 py-3 text-right font-semibold text-foreground">
                     {fmt(Number(p.amount))}
                   </td>
@@ -283,6 +290,7 @@ export function PaymentsPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
 
         {/* Pagination */}

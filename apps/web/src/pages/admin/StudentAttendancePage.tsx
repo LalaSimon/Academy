@@ -112,7 +112,7 @@ export function StudentAttendancePage() {
                   <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_COLORS[h.status]}`} />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-foreground truncate">{h.class.title}</p>
-                    <p className="text-xs text-muted-foreground">{h.class.group.name}</p>
+                    <p className="text-xs text-muted-foreground">{h.class.group?.name ?? 'Zajęcia indywidualne'}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-xs text-muted-foreground">

@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
 import { BookOpen, Pencil, Trash2, Users, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useGroups, useDeleteGroup, type Group } from '@/hooks/useGroups';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { GroupFormModal } from '@/components/groups/GroupFormModal';
 
 const LANGUAGE_COLORS: Record<string, string> = {
@@ -15,31 +15,25 @@ const LEVEL_COLORS: Record<string, string> = {
   default: 'bg-warning-subtle text-warning border border-warning/25',
 };
 
-function GroupCard({ group, onEdit, onDelete, onClick }: {
+function GroupCard({ group, onEdit, onDelete }: {
   group: Group;
-  onEdit: (e: React.MouseEvent, g: Group) => void;
-  onDelete: (e: React.MouseEvent, id: string) => void;
-  onClick: () => void;
+  onEdit: (g: Group) => void;
+  onDelete: (id: string) => void;
 }) {
   const occupancy = group.maxStudents > 0 ? (group._count.students / group.maxStudents) : 0;
   const isFull = occupancy >= 1;
   const isNearFull = occupancy >= 0.8;
 
   return (
-    <div
-      onClick={onClick}
-      className="relative bg-card rounded-2xl border border-border p-5 flex flex-col gap-4 cursor-pointer transition-all duration-200 group hover:border-primary/30"
-      style={{ '--hover-shadow': '0 0 24px color-mix(in oklab, var(--primary) 8%, transparent)' } as React.CSSProperties}
-      onMouseEnter={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '0 0 24px color-mix(in oklab, var(--primary) 8%, transparent)';
-      }}
-      onMouseLeave={(e) => {
-        (e.currentTarget as HTMLDivElement).style.boxShadow = '';
-      }}
-    >
+    <div className="relative flex flex-col gap-4 rounded-lg border border-border bg-card p-5 transition-colors hover:border-primary/50">
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-foreground text-[14.5px] truncate">{group.name}</h3>
+          <h3 className="font-semibold text-foreground text-[14.5px] truncate">
+            {/* Link rozciągnięty na całą kartę; przyciski leżą nad nim */}
+            <Link to={`/admin/groups/${group.id}`} className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring">
+              {group.name}
+            </Link>
+          </h3>
           <p className="text-[12.5px] text-muted-foreground mt-0.5 truncate">
             {group.teacher.firstName} {group.teacher.lastName}
           </p>
@@ -88,29 +82,21 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
           </span>
         </div>
         <div className="w-full h-1.5 bg-muted/40 rounded-full overflow-hidden">
-          <motion.div
-            initial={{ width: 0 }}
-            animate={{ width: `${Math.min(100, occupancy * 100)}%` }}
-            transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
-            className="h-full rounded-full"
-            style={{
-              background: isFull
-                ? 'linear-gradient(to right, #f87171, #ef4444)'
-                : isNearFull
-                ? 'linear-gradient(to right, #fbbf24, #f59e0b)'
-                : 'var(--primary)',
-            }}
+          <div
+            className={`h-full rounded-full ${isFull ? 'bg-destructive' : isNearFull ? 'bg-warning' : 'bg-primary'}`}
+            style={{ width: `${Math.min(100, occupancy * 100)}%` }}
           />
         </div>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-end gap-1 pt-0.5 border-t border-border/50 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="relative z-10 -mb-2 flex items-center gap-1 self-end">
         <Button
           variant="ghost"
           size="icon"
           className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
-          onClick={(e) => onEdit(e, group)}
+          aria-label={`Edytuj: ${group.name}`}
+          onClick={() => onEdit(group)}
         >
           <Pencil className="w-3.5 h-3.5" />
         </Button>
@@ -118,7 +104,8 @@ function GroupCard({ group, onEdit, onDelete, onClick }: {
           variant="ghost"
           size="icon"
           className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg"
-          onClick={(e) => onDelete(e, group.id)}
+          aria-label={`Usuń: ${group.name}`}
+          onClick={() => onDelete(group.id)}
         >
           <Trash2 className="w-3.5 h-3.5" />
         </Button>
@@ -158,18 +145,16 @@ export function GroupsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editGroup, setEditGroup] = useState<Group | null>(null);
 
-  const navigate = useNavigate();
-  const { data, isLoading } = useGroups({ search: search || undefined, page, limit: 20 });
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const { data, isLoading } = useGroups({ search: debouncedSearch || undefined, page, limit: 20 });
   const deleteGroup = useDeleteGroup();
 
-  const handleEdit = (e: React.MouseEvent, g: Group) => {
-    e.stopPropagation();
+  const handleEdit = (g: Group) => {
     setEditGroup(g);
     setModalOpen(true);
   };
   const handleCreate = () => { setEditGroup(null); setModalOpen(true); };
-  const handleDelete = (e: React.MouseEvent, id: string) => {
-    e.stopPropagation();
+  const handleDelete = (id: string) => {
     if (confirm('Usunąć grupę i wszystkich jej uczniów?')) deleteGroup.mutate(id);
   };
 
@@ -178,9 +163,7 @@ export function GroupsPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">Grupy</h1>
-          {data && !isLoading && (
-            <p className="text-sm text-muted-foreground mt-0.5">{data.total} grup</p>
-          )}
+          <p className="text-sm text-muted-foreground mt-0.5">Łącznie: {data?.total ?? '…'}</p>
         </div>
         <div className="flex items-center gap-3">
           <Input
@@ -209,26 +192,14 @@ export function GroupsPage() {
       {!isLoading && data?.data.length === 0 && (
         <div className="bg-card rounded-2xl border border-border py-16 text-center">
           <BookOpen className="w-10 h-10 mx-auto mb-3 text-muted-foreground/30" />
-          <p className="text-muted-foreground text-sm">Brak grup. Dodaj pierwszą grupę.</p>
+          <p className="text-muted-foreground text-sm">{debouncedSearch ? 'Żadna grupa nie pasuje do wyszukiwania.' : 'Brak grup. Dodaj pierwszą grupę.'}</p>
         </div>
       )}
 
       {!isLoading && (data?.data.length ?? 0) > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {data?.data.map((group, i) => (
-            <motion.div
-              key={group.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04, duration: 0.2 }}
-            >
-              <GroupCard
-                group={group}
-                onEdit={handleEdit}
-                onDelete={handleDelete}
-                onClick={() => navigate(`/admin/groups/${group.id}`)}
-              />
-            </motion.div>
+          {data?.data.map((group) => (
+            <GroupCard key={group.id} group={group} onEdit={handleEdit} onDelete={handleDelete} />
           ))}
         </div>
       )}

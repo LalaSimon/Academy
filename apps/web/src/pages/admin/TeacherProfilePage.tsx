@@ -336,12 +336,14 @@ export function TeacherProfilePage() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.15 + i * 0.04 }}
-                    className="bg-card rounded-2xl border border-border shadow-sm px-5 py-4"
+                    className="relative transition-colors hover:border-primary/50 bg-card rounded-2xl border border-border shadow-sm px-5 py-4"
                   >
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium text-foreground">
-                          {bg.group.name}
+                          <Link to={`/admin/groups/${bg.group.id}`} className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring">
+                            {bg.group.name}
+                          </Link>
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {[bg.group.language, bg.group.level]

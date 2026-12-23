@@ -189,6 +189,8 @@
     @apply bg-background text-foreground tabular-nums;
     }
   html {
+    /* Pojawiający się pasek przewijania nie może przesuwać strony */
+    scrollbar-gutter: stable;
     @apply font-sans;
     }
 }

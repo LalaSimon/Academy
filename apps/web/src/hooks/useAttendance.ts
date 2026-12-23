@@ -40,7 +40,8 @@ export interface StudentStats {
   history: {
     status: AttendanceStatus;
     markedAt: string;
-    class: { id: string; title: string; scheduledAt: string; group: { id: string; name: string } };
+    /** `group` jest puste dla zajęć 1:1. */
+    class: { id: string; title: string; scheduledAt: string; group: { id: string; name: string } | null };
   }[];
 }
 

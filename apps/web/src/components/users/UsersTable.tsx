@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Pencil, Trash2, UserPlus, BarChart2, Baby, UserX } from 'lucide-react';
+import { Pencil, Trash2, UserPlus, Baby, UserX } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDeleteUser, useUsers, type User } from '@/hooks/useUsers';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useRowLink } from '@/hooks/useRowLink';
 import { UserFormModal } from './UserFormModal';
 
 const ROLE_LABELS: Record<User['role'], string> = {
@@ -28,6 +29,12 @@ const AVATAR_COLORS: Record<User['role'], string> = {
   STUDENT: 'bg-primary/10 text-primary',
   PARENT: 'bg-success-subtle text-success',
 };
+
+function profilePath(user: User) {
+  if (user.role === 'STUDENT') return `/admin/students/${user.id}`;
+  if (user.role === 'TEACHER') return `/admin/teachers/${user.id}`;
+  return null;
+}
 
 function initials(user: User) {
   return `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase();
@@ -83,9 +90,11 @@ export function UsersTable({ roleFilter, title }: Props) {
 
   const showParent = roleFilter === 'STUDENT';
 
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const rowLink = useRowLink();
   const { data, isLoading } = useUsers({
     role: roleFilter,
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     isMinor: showParent && minorOnly ? true : undefined,
     page,
     limit: 20,
@@ -102,9 +111,7 @@ export function UsersTable({ roleFilter, title }: Props) {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-foreground">{title}</h1>
-          {data && !isLoading && (
-            <p className="text-sm text-muted-foreground mt-0.5">{data.total} rekordów</p>
-          )}
+          <p className="text-sm text-muted-foreground mt-0.5">Łącznie: {data?.total ?? '…'}</p>
         </div>
         <div className="flex items-center gap-3">
           {showParent && (
@@ -141,13 +148,13 @@ export function UsersTable({ roleFilter, title }: Props) {
 
       {/* Table */}
       <div className="bg-card rounded-2xl border border-border overflow-hidden">
-        <Table>
+        <Table className="min-w-[760px] table-fixed">
           <TableHeader>
             <TableRow className="bg-muted/30 border-b border-border hover:bg-muted/30">
-              <TableHead className="py-3.5 pl-6 pr-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 w-[40%]">
+              <TableHead className="py-3.5 pl-6 pr-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 w-[26%]">
                 Osoba
               </TableHead>
-              <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
+              <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70 w-[24%]">
                 Email
               </TableHead>
               <TableHead className="py-3.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/70">
@@ -175,22 +182,26 @@ export function UsersTable({ roleFilter, title }: Props) {
               </TableRow>
             )}
 
-            {data?.data.map((user, i) => (
-              <motion.tr
+            {data?.data.map((user) => {
+              const profile = profilePath(user);
+              return (
+              <TableRow
                 key={user.id}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.025, duration: 0.2 }}
-                className="border-b border-border/40 hover:bg-muted/20 transition-colors group"
+                onClick={profile ? rowLink(profile) : undefined}
+                className={`border-b border-border/40 hover:bg-muted/50 ${profile ? 'cursor-pointer' : ''}`}
               >
                 <TableCell className="py-3.5 pl-6 pr-3">
                   <div className="flex items-center gap-3">
                     <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold shrink-0 ${AVATAR_COLORS[user.role]}`}>
                       {initials(user)}
                     </div>
-                    <div>
-                      <p className="font-medium text-foreground text-[13.5px]">
-                        {user.firstName} {user.lastName}
+                    <div className="min-w-0">
+                      <p className="truncate font-medium text-foreground text-sm">
+                        {profile ? (
+                          <Link to={profile} className="underline-offset-4 hover:underline">{user.firstName} {user.lastName}</Link>
+                        ) : (
+                          <>{user.firstName} {user.lastName}</>
+                        )}
                       </p>
                       {user.phone && (
                         <p className="text-xs text-muted-foreground mt-0.5">{user.phone}</p>
@@ -198,7 +209,7 @@ export function UsersTable({ roleFilter, title }: Props) {
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="py-3.5 px-3 text-sm text-muted-foreground">
+                <TableCell className="py-3.5 px-3 truncate text-sm text-muted-foreground" title={user.email}>
                   {user.email}
                 </TableCell>
                 <TableCell className="py-3.5 px-3">
@@ -234,35 +245,12 @@ export function UsersTable({ roleFilter, title }: Props) {
                   </TableCell>
                 )}
                 <TableCell className="py-3.5 pl-3 pr-6">
-                  <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    {user.role === 'STUDENT' && (
-                      <Link to={`/admin/students/${user.id}`}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
-                          title="Profil ucznia"
-                        >
-                          <BarChart2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </Link>
-                    )}
-                    {user.role === 'TEACHER' && (
-                      <Link to={`/admin/teachers/${user.id}`}>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
-                          title="Statystyki nauczyciela"
-                        >
-                          <BarChart2 className="w-3.5 h-3.5" />
-                        </Button>
-                      </Link>
-                    )}
+                  <div className="flex items-center justify-end gap-1">
                     <Button
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg"
+                      aria-label={`Edytuj: ${user.firstName} ${user.lastName}`}
                       onClick={() => handleEdit(user)}
                     >
                       <Pencil className="w-3.5 h-3.5" />
@@ -271,14 +259,16 @@ export function UsersTable({ roleFilter, title }: Props) {
                       variant="ghost"
                       size="icon"
                       className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive-subtle rounded-lg"
+                      aria-label={`Usuń: ${user.firstName} ${user.lastName}`}
                       onClick={() => handleDelete(user.id)}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
                 </TableCell>
-              </motion.tr>
-            ))}
+              </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
 

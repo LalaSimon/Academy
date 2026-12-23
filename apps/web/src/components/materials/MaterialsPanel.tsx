@@ -1,3 +1,4 @@
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRef, useState } from 'react';
 import { FileText, Video, Music, Image, Link2, File, Upload, Trash2, ExternalLink, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
@@ -78,7 +79,8 @@ function AddLinkInline({ onAdd }: { onAdd: (id: string) => void }) {
 function PickFromLibrary({ onPick, assignedIds }: { onPick: (id: string) => void; assignedIds: Set<string> }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const { data } = useMaterials({ search: search || undefined, limit: 50 });
+  const debouncedSearch = useDebouncedValue(search.trim());
+  const { data } = useMaterials({ search: debouncedSearch || undefined, limit: 50 });
 
   if (!open) {
     return (

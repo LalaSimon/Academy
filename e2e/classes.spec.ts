@@ -73,14 +73,17 @@ test.describe('Attendance — marking', () => {
     if (await listBtn.isVisible()) await listBtn.click();
   });
 
-  test('opens attendance modal and saves', async ({ page }) => {
-    const attendanceBtn = page.getByRole('button', { name: 'Obecność' }).first();
+  test('marks attendance in the class panel, also before the class', async ({ page }) => {
+    // Zajęcia z seeda są jutro, więc obejmują też zaznaczanie z wyprzedzeniem
+    const row = page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first();
+    const attendanceBtn = row.locator('xpath=ancestor::div[contains(@class,"bg-card")][1]').getByRole('button', { name: 'Obecność' });
     await expect(attendanceBtn).toBeVisible({ timeout: 5_000 });
     await attendanceBtn.click();
 
     const modal = page.getByRole('dialog');
     await expect(modal).toBeVisible({ timeout: 3_000 });
-    await expect(modal.getByText('Lista obecności')).toBeVisible();
+    await expect(modal.getByRole('heading', { name: 'Obecność' })).toBeVisible();
+    await modal.getByRole('button', { name: 'Zaznacz wcześniej' }).click();
 
     // Bez zaznaczenia nie ma czego zapisać
     await expect(modal.getByRole('button', { name: 'Zapisz' })).toBeDisabled();

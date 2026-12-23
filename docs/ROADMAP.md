@@ -862,6 +862,6 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 | API — jednostkowe (20 suite'ów) | 255 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (6 spec) | 50 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
 | Web — jednostkowe (11 plików, Vitest) | 97 | `cd apps/web && npm test` | ✅ | ✅ |
-| E2E — Playwright (7 spec) | 53 | `npx playwright test` | ❌ (Docker) | ✅ |
+| E2E — Playwright (8 spec) | 56 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 455 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 458 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

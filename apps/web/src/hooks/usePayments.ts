@@ -1,4 +1,4 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 export interface Payment {
@@ -45,6 +45,7 @@ const PAYMENTS_KEY = 'payments';
 export function usePayments({ enabled = true, ...query }: PaymentsQuery = {}) {
   return useQuery({
     queryKey: [PAYMENTS_KEY, query],
+    placeholderData: keepPreviousData,
     queryFn: () =>
       api
         .get<{ data: Payment[]; total: number; page: number; limit: number }>('/payments', { params: query })

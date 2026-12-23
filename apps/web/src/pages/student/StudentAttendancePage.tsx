@@ -143,7 +143,7 @@ export default function StudentAttendancePage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[13px] font-medium text-foreground truncate">{h.class.title}</p>
-                  <p className="text-xs text-muted-foreground truncate">{h.class.group.name}</p>
+                  <p className="text-xs text-muted-foreground truncate">{h.class.group?.name ?? 'Zajęcia indywidualne'}</p>
                 </div>
                 <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-medium flex-shrink-0 ${STATUS_COLORS[h.status]}`}>
                   {STATUS_LABELS[h.status]}

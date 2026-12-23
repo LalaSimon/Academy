@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
 export interface ParentRef {
@@ -81,6 +81,7 @@ export function useUsers(query: UserQuery = {}) {
     queryKey: [USERS_KEY, query],
     queryFn: () =>
       api.get<UsersResponse>('/users', { params: query }).then((r) => r.data),
+    placeholderData: keepPreviousData,
   });
 }
 

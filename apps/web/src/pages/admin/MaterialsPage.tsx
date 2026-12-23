@@ -14,6 +14,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useMaterials, useUploadMaterial, useCreateLinkMaterial, useDeleteMaterial, type MaterialType } from '../../hooks/useMaterials';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { toast } from 'sonner';
 import { openExternalUrl } from '@/lib/utils';
 import { api } from '@/lib/api';
@@ -124,8 +125,9 @@ export default function MaterialsPage() {
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const debouncedSearch = useDebouncedValue(search.trim());
   const { data, isLoading } = useMaterials({
-    search: search || undefined,
+    search: debouncedSearch || undefined,
     type: typeFilter || undefined,
     page,
     limit: 20,
@@ -266,13 +268,21 @@ export default function MaterialsPage() {
         <>
           <div className="bg-card rounded-2xl border border-border overflow-hidden divide-y divide-border/50">
             {data.data.map(m => (
-              <div key={m.id} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/20 transition-colors group">
+              <div key={m.id} className="relative flex items-center gap-4 px-4 py-3 hover:bg-muted/50 transition-colors">
                 <div className={`flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-medium shrink-0 ${TYPE_COLORS[m.type]}`}>
                   {TYPE_ICONS[m.type]}
                   {TYPE_LABELS[m.type]}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[13px] font-medium text-foreground truncate">{m.title}</p>
+                  <p className="text-sm font-medium text-foreground truncate">
+                    <button
+                      type="button"
+                      onClick={() => handleDownload(m.id, m.url, m.fileKey, m.title)}
+                      className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                    >
+                      {m.title}
+                    </button>
+                  </p>
                   {m.description && <p className="text-xs text-muted-foreground truncate">{m.description}</p>}
                 </div>
                 <div className="text-xs text-muted-foreground shrink-0">
@@ -281,7 +291,7 @@ export default function MaterialsPage() {
                 <div className="text-xs text-muted-foreground shrink-0">
                   {new Date(m.createdAt).toLocaleDateString('pl-PL')}
                 </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="relative z-10 flex items-center gap-1">
                   <button
                     onClick={() => handleDownload(m.id, m.url, m.fileKey, m.title)}
                     className="p-1.5 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg transition-all"

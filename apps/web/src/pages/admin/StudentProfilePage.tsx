@@ -1,3 +1,5 @@
+import { ClassPanel } from "@/components/classes/ClassPanel";
+import { useClass } from "@/hooks/useClasses";
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
@@ -212,6 +214,8 @@ function ParentSection({
 
 export function StudentProfilePage() {
   const { studentId } = useParams<{ studentId: string }>();
+  const [selectedClassId, setSelectedClassId] = useState("");
+  const { data: selectedClass } = useClass(selectedClassId);
   const [preset, setPreset] = useState<Preset>("school-year");
   const [customFrom, setCustomFrom] = useState("");
   const [customTo, setCustomTo] = useState("");
@@ -423,12 +427,14 @@ export function StudentProfilePage() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.1 + i * 0.05 }}
-                    className="bg-card rounded-2xl border border-border shadow-sm px-5 py-4 space-y-3"
+                    className="relative transition-colors hover:border-primary/50 bg-card rounded-2xl border border-border shadow-sm px-5 py-4 space-y-3"
                   >
                     <div className="flex items-center justify-between">
                       <div>
                         <p className="font-medium text-foreground">
-                          {bg.group.name}
+                          <Link to={`/admin/groups/${bg.group.id}`} className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring">
+                            {bg.group.name}
+                          </Link>
                         </p>
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {[bg.group.language, bg.group.level]
@@ -522,16 +528,22 @@ export function StudentProfilePage() {
               </h2>
               <div className="bg-card rounded-2xl border border-border shadow-sm divide-y divide-border">
                 {stats.history.slice(0, 10).map((h, i) => (
-                  <div key={i} className="flex items-center gap-3 px-5 py-3">
+                  <div key={i} className="relative flex items-center gap-3 px-5 py-3 transition-colors hover:bg-muted/50">
                     <div
                       className={`w-2 h-2 rounded-full shrink-0 ${h.status === "PRESENT" ? "bg-success" : "bg-destructive"}`}
                     />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-foreground truncate">
-                        {h.class.title}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedClassId(h.class.id)}
+                          className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        >
+                          {h.class.title}
+                        </button>
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {h.class.group.name}
+                        {h.class.group?.name ?? "Zajęcia indywidualne"}
                       </p>
                     </div>
                     <div className="text-right shrink-0">
@@ -640,6 +652,9 @@ export function StudentProfilePage() {
             </motion.div>
           )}
         </>
+      )}
+      {selectedClass && (
+        <ClassPanel key={selectedClass.id} cls={selectedClass} onClose={() => setSelectedClassId("")} />
       )}
     </div>
   );

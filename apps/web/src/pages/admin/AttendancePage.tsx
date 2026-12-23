@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { Users, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useClasses, type Class } from '@/hooks/useClasses';
-import { AttendanceModal } from '@/components/attendance/AttendanceModal';
+import { useClasses } from '@/hooks/useClasses';
+import { ClassPanel } from '@/components/classes/ClassPanel';
 
 const STATUS_STYLES: Record<string, string> = {
   SCHEDULED: 'bg-primary/10 text-primary border border-primary/25',
@@ -34,9 +33,10 @@ function SkeletonRow() {
 
 export function AttendancePage() {
   const { data, isLoading } = useClasses({ limit: 100 });
-  const [attendanceClass, setAttendanceClass] = useState<Class | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const classes = data?.data ?? [];
+  const selected = classes.find((c) => c.id === selectedId);
 
   return (
     <div className="space-y-5">
@@ -59,13 +59,10 @@ export function AttendancePage() {
       )}
 
       <div className="space-y-2">
-        {classes.map((cls, i) => (
-          <motion.div
+        {classes.map((cls) => (
+          <div
             key={cls.id}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.018, duration: 0.2 }}
-            className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-primary/25 transition-colors"
+            className="relative bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-primary/50 transition-colors"
           >
             <div className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
               style={{ background: 'color-mix(in oklab, var(--primary) 10%, transparent)' }}>
@@ -79,7 +76,11 @@ export function AttendancePage() {
 
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-2">
-                <p className="font-medium text-foreground text-[13.5px] truncate">{cls.title}</p>
+                <p className="font-medium text-foreground text-[13.5px] truncate">
+                  <button type="button" onClick={() => setSelectedId(cls.id)} className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring">
+                    {cls.title}
+                  </button>
+                </p>
                 <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_STYLES[cls.status]}`}>
                   {STATUS_LABELS[cls.status]}
                 </span>
@@ -91,29 +92,22 @@ export function AttendancePage() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="relative z-10 flex items-center gap-2 shrink-0">
               <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-1.5 text-xs text-primary hover:text-primary/80 hover:bg-primary/10 rounded-lg px-3"
-                onClick={() => setAttendanceClass(cls)}
+                onClick={() => setSelectedId(cls.id)}
               >
                 <Users className="w-3.5 h-3.5" />
                 Obecność
               </Button>
             </div>
-          </motion.div>
+          </div>
         ))}
       </div>
 
-      {attendanceClass && (
-        <AttendanceModal
-          open={!!attendanceClass}
-          onClose={() => setAttendanceClass(null)}
-          classId={attendanceClass.id}
-          classTitle={attendanceClass.title}
-        />
-      )}
+      {selected && <ClassPanel key={selected.id} cls={selected} onClose={() => setSelectedId(null)} />}
     </div>
   );
 }

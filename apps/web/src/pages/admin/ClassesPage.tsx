@@ -3,12 +3,11 @@ import { Calendar, dateFnsLocalizer, Views } from 'react-big-calendar';
 import type { ToolbarProps } from 'react-big-calendar';
 import { format, parse, startOfWeek, getDay, startOfWeek as soW, endOfWeek } from 'date-fns';
 import { pl } from 'date-fns/locale';
-import { motion } from 'framer-motion';
 import { Plus, Video, Calendar as CalIcon, List, Pencil, Trash2, ChevronLeft, ChevronRight, ChevronDown, RefreshCw, Users, BookOpen, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useClasses, useDeleteClass, useDeleteBatch, useUpdateClassStatus, type Class, type ClassStatus } from '@/hooks/useClasses';
 import { ClassFormModal } from '@/components/classes/ClassFormModal';
-import { AttendanceModal } from '@/components/attendance/AttendanceModal';
+import { ClassPanel } from '@/components/classes/ClassPanel';
 import { MaterialsPanel } from '@/components/materials/MaterialsPanel';
 import { useClassMaterials, useAssignMaterialToClass, useUnassignMaterialFromClass } from '@/hooks/useMaterials';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
@@ -105,7 +104,8 @@ export function ClassesPage() {
   const deleteBatch = useDeleteBatch();
   const updateStatus = useUpdateClassStatus();
   const [expandedBatches, setExpandedBatches] = useState<Set<string>>(new Set());
-  const [attendanceClass, setAttendanceClass] = useState<Class | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const selected = data?.data.find((c) => c.id === selectedId);
   const [materialsClass, setMaterialsClass] = useState<Class | null>(null);
 
   const toggleBatch = (batchId: string) =>
@@ -186,7 +186,7 @@ export function ClassesPage() {
               onNavigate={setCalDate}
               onView={(v) => setCalView(v as 'month' | 'week' | 'day')}
               selectable
-              onSelectEvent={(e) => handleEdit(e.resource as Class)}
+              onSelectEvent={(e) => setSelectedId((e.resource as Class).id)}
               onSelectSlot={handleSlotSelect}
               min={new Date(0, 0, 0, 6, 0)}
               max={new Date(0, 0, 0, 22, 0)}
@@ -228,15 +228,12 @@ export function ClassesPage() {
               batchMap.set(c.batchId!, list);
             });
 
-            const ClassRow = ({ cls, i }: { cls: Class; i: number }) => {
+            const renderRow = (cls: Class) => {
               const teacher = cls.teacher ?? cls.group?.teacher;
               return (
-                <motion.div
+                <div
                   key={cls.id}
-                  initial={{ opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.02 }}
-                  className="bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-primary/25 transition-colors group"
+                  className="relative bg-card rounded-2xl border border-border px-5 py-4 flex items-center gap-4 hover:border-primary/50 transition-colors"
                 >
                   <div className="w-12 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
                     style={{ background: 'color-mix(in oklab, var(--primary) 10%, transparent)' }}>
@@ -249,7 +246,15 @@ export function ClassesPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <p className="font-medium text-foreground text-[13.5px] truncate">{cls.title}</p>
+                      <p className="min-w-0 truncate text-sm font-medium text-foreground">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(cls.id)}
+                          className="outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                        >
+                          {cls.title}
+                        </button>
+                      </p>
                       <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_COLORS[cls.status]}`}>
                         {STATUS_LABELS[cls.status]}
                       </span>
@@ -259,7 +264,7 @@ export function ClassesPage() {
                       {' '}&middot;{' '}{(teacher as { firstName: string | null; lastName: string | null }).firstName} {(teacher as { firstName: string | null; lastName: string | null }).lastName}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="relative z-10 flex items-center gap-1 shrink-0">
                     {cls.meetLink && (
                       <a href={cls.meetLink} target="_blank" rel="noreferrer">
                         <Button variant="ghost" size="icon" className="h-7 w-7 text-primary hover:text-primary hover:bg-primary/10 rounded-lg">
@@ -280,7 +285,7 @@ export function ClassesPage() {
                       <BookOpen className="w-3.5 h-3.5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg" title="Obecność"
-                      onClick={() => setAttendanceClass(cls)}>
+                      onClick={() => setSelectedId(cls.id)}>
                       <Users className="w-3.5 h-3.5" />
                     </Button>
                     <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-primary/80 hover:bg-primary/10 rounded-lg" onClick={() => handleEdit(cls)}>
@@ -290,20 +295,20 @@ export function ClassesPage() {
                       <Trash2 className="w-3.5 h-3.5" />
                     </Button>
                   </div>
-                </motion.div>
+                </div>
               );
             };
 
             return (
               <>
                 {/* Batch groups */}
-                {Array.from(batchMap.entries()).map(([batchId, items], bi) => {
+                {Array.from(batchMap.entries()).map(([batchId, items]) => {
                   const expanded = expandedBatches.has(batchId);
                   const sorted = [...items].sort((a, b) => new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime());
                   const first = sorted[0];
                   const last = sorted[sorted.length - 1];
                   return (
-                    <motion.div key={batchId} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: bi * 0.03 }}>
+                    <div key={batchId}>
                       {/* Batch header */}
                       <div
                         className="bg-card border border-primary/20 rounded-2xl px-5 py-3.5 flex items-center gap-3 cursor-pointer hover:bg-primary/5 transition-colors"
@@ -338,14 +343,14 @@ export function ClassesPage() {
                       {/* Batch items */}
                       {expanded && (
                         <div className="mt-1.5 ml-4 space-y-1.5 border-l-2 border-primary/20 pl-4">
-                          {sorted.map((cls, i) => <ClassRow key={cls.id} cls={cls} i={i} />)}
+                          {sorted.map(renderRow)}
                         </div>
                       )}
-                    </motion.div>
+                    </div>
                   );
                 })}
                 {/* Single classes */}
-                {singles.map((cls, i) => <ClassRow key={cls.id} cls={cls} i={i} />)}
+                {singles.map(renderRow)}
               </>
             );
           })()}
@@ -353,14 +358,7 @@ export function ClassesPage() {
       )}
 
       <ClassFormModal open={modalOpen} onClose={() => setModalOpen(false)} editClass={editClass} defaultScheduledAt={defaultScheduledAt} />
-      {attendanceClass && (
-        <AttendanceModal
-          open={!!attendanceClass}
-          onClose={() => setAttendanceClass(null)}
-          classId={attendanceClass.id}
-          classTitle={attendanceClass.title}
-        />
-      )}
+      {selected && <ClassPanel key={selected.id} cls={selected} onClose={() => setSelectedId(null)} />}
       {materialsClass && (
         <ClassMaterialsModal
           cls={materialsClass}

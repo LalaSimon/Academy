@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
 export interface GroupTeacher {
@@ -86,6 +86,7 @@ export function useGroups(query: GroupQuery = {}) {
   return useQuery<GroupsResponse>({
     queryKey: [GROUPS_KEY, query],
     queryFn: () => api.get<GroupsResponse>('/groups', { params: query }).then((r) => r.data),
+    placeholderData: keepPreviousData,
   });
 }
 

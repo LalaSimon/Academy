@@ -9,19 +9,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet } from '@/components/ui/sheet';
 import { useUpdateClassStatus, type Class } from '@/hooks/useClasses';
+import { useNow } from '@/hooks/useNow';
 import { classEnd, classStart, classState, classTeacher, formatTime, fullName } from '@/lib/classes';
 import { safeExternalUrl } from '@/lib/utils';
 
 interface Props {
   cls: Class;
-  now: Date;
   onClose: () => void;
 }
 
 /** Szczegóły zajęć obok planu: spotkanie, zmiany i obecność bez opuszczania strony. */
-export function ClassPanel({ cls, now, onClose }: Props) {
+export function ClassPanel({ cls, onClose }: Props) {
+  const now = useNow();
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [markEarly, setMarkEarly] = useState(false);
   const [reason, setReason] = useState('');
   const updateStatus = useUpdateClassStatus();
 
@@ -96,8 +98,11 @@ export function ClassPanel({ cls, now, onClose }: Props) {
           )}
 
           <h3 className="mt-7 mb-3 font-semibold">Obecność</h3>
-          {state === 'upcoming' ? (
-            <p className="text-sm text-muted-foreground">Listę zaznaczysz, gdy zajęcia się zaczną.</p>
+          {state === 'upcoming' && !markEarly ? (
+            <>
+              <p className="mb-3 text-sm text-muted-foreground">Zajęcia jeszcze się nie zaczęły.</p>
+              <Button variant="outline" onClick={() => setMarkEarly(true)}>Zaznacz wcześniej</Button>
+            </>
           ) : (
             <AttendanceForm classId={cls.id} />
           )}

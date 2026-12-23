@@ -1,6 +1,8 @@
+import { ClassPanel } from "@/components/classes/ClassPanel";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useRowLink } from "@/hooks/useRowLink";
 import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   UserPlus,
@@ -85,6 +87,9 @@ export function GroupDetailPage() {
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
+  const debouncedStudentSearch = useDebouncedValue(studentSearch.trim());
+  const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
+  const rowLink = useRowLink();
   const [newSlot, setNewSlot] = useState<GroupSchedulePayload>({
     ...DEFAULT_SLOT,
   });
@@ -106,7 +111,7 @@ export function GroupDetailPage() {
 
   const { data: allStudents } = useUsers({
     role: "STUDENT",
-    search: studentSearch || undefined,
+    search: debouncedStudentSearch || undefined,
     limit: 50,
   });
 
@@ -123,6 +128,8 @@ export function GroupDetailPage() {
   }
 
   if (!group) return null;
+
+  const selectedClass = upcomingClasses?.data.find((c) => c.id === selectedClassId);
 
   return (
     <div className="space-y-6">
@@ -242,13 +249,11 @@ export function GroupDetailPage() {
                 </TableCell>
               </TableRow>
             )}
-            {group.students.map((gs, i) => (
-              <motion.tr
+            {group.students.map((gs) => (
+              <TableRow
                 key={gs.student.id}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.03 }}
-                className="border-b border-border hover:bg-muted transition-colors"
+                onClick={rowLink(`/admin/students/${gs.student.id}`)}
+                className="cursor-pointer border-b border-border hover:bg-muted/50"
               >
                 <TableCell className="py-4 pl-6 pr-3">
                   <div className="flex items-center gap-3">
@@ -256,7 +261,9 @@ export function GroupDetailPage() {
                       {`${gs.student.firstName?.[0] ?? ""}${gs.student.lastName?.[0] ?? ""}`.toUpperCase()}
                     </div>
                     <p className="font-medium text-foreground">
-                      {gs.student.firstName} {gs.student.lastName}
+                      <Link to={`/admin/students/${gs.student.id}`} className="underline-offset-4 hover:underline">
+                        {gs.student.firstName} {gs.student.lastName}
+                      </Link>
                     </p>
                   </div>
                 </TableCell>
@@ -283,7 +290,7 @@ export function GroupDetailPage() {
                     </Button>
                   </div>
                 </TableCell>
-              </motion.tr>
+              </TableRow>
             ))}
           </TableBody>
         </Table>
@@ -340,7 +347,7 @@ export function GroupDetailPage() {
                 return (
                   <div
                     key={cls.id}
-                    className="flex items-center gap-4 px-5 py-3"
+                    className="relative flex items-center gap-4 px-5 py-3 transition-colors hover:bg-muted/50"
                   >
                     <div className="w-10 text-center flex-shrink-0">
                       <p className="text-[10px] text-muted-foreground uppercase">
@@ -358,7 +365,13 @@ export function GroupDetailPage() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <p className="text-[13px] font-medium text-foreground truncate">
-                        {cls.title}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedClassId(cls.id)}
+                          className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
+                        >
+                          {cls.title}
+                        </button>
                       </p>
                       {cls.teacher && (
                         <p className="text-xs text-muted-foreground">
@@ -757,6 +770,9 @@ export function GroupDetailPage() {
           </div>
         </DialogContent>
       </Dialog>
+      {selectedClass && (
+        <ClassPanel key={selectedClass.id} cls={selectedClass} onClose={() => setSelectedClassId(null)} />
+      )}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { BrowserRouter } from 'react-router-dom';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { PaymentsPage } from '../PaymentsPage';
@@ -125,7 +126,7 @@ describe('PaymentsPage', () => {
       makePayment(),
       makePayment({ id: 'p2', description: 'Materiały', student: { id: 's2', firstName: 'Jan', lastName: 'Kowalski', email: 'jan@test.pl' } }),
     ];
-    render(<PaymentsPage />);
+    render(<PaymentsPage />, { wrapper: BrowserRouter });
 
     expect(screen.getByText('Kurs angielskiego')).toBeInTheDocument();
     expect(screen.getByText('Materiały')).toBeInTheDocument();
@@ -144,7 +145,7 @@ describe('PaymentsPage', () => {
     });
 
     it('filtruje po nazwisku ucznia', () => {
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
       fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: 'Kowalski' } });
 
       expect(screen.queryByText('Kurs angielskiego')).not.toBeInTheDocument();
@@ -152,7 +153,7 @@ describe('PaymentsPage', () => {
     });
 
     it('filtruje po opisie płatności', () => {
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
       fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: 'angielskiego' } });
 
       expect(screen.getByText('Kurs angielskiego')).toBeInTheDocument();
@@ -160,7 +161,7 @@ describe('PaymentsPage', () => {
     });
 
     it('ignoruje wielkość liter', () => {
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
       fireEvent.change(screen.getByPlaceholderText(/szukaj/i), { target: { value: 'kOwAlSkI' } });
 
       expect(screen.getByText('Materiały dodatkowe')).toBeInTheDocument();
@@ -174,7 +175,7 @@ describe('PaymentsPage', () => {
         total: 10, paid: 6, pending: 3, overdue: 1,
         totalAmount: 10000, paidAmount: 6000, pendingAmount: 2500, overdueAmount: 1500,
       };
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
 
       expect(screen.getByTestId('chart-Zapłacone')).toHaveTextContent('6000');
       expect(screen.getByTestId('chart-Zaległe')).toHaveTextContent('1500');
@@ -183,7 +184,7 @@ describe('PaymentsPage', () => {
 
     it('nie renderuje wykresu, dopóki nie ma statystyk', () => {
       h.state.stats = undefined;
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
       expect(screen.queryByTestId('chart-Zapłacone')).not.toBeInTheDocument();
     });
   });
@@ -195,7 +196,7 @@ describe('PaymentsPage', () => {
 
     it('usuwa po potwierdzeniu', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(true);
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
 
       fireEvent.click(screen.getByTitle('Usuń'));
       expect(h.remove).toHaveBeenCalledWith('p1');
@@ -203,7 +204,7 @@ describe('PaymentsPage', () => {
 
     it('NIE usuwa, gdy użytkownik anuluje potwierdzenie', () => {
       vi.spyOn(window, 'confirm').mockReturnValue(false);
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
 
       fireEvent.click(screen.getByTitle('Usuń'));
       expect(h.remove).not.toHaveBeenCalled();
@@ -215,7 +216,7 @@ describe('PaymentsPage', () => {
   describe('powrót ze Stripe', () => {
     it('pokazuje sukces i czyści parametr z URL-a', () => {
       window.history.replaceState({}, '', '/admin/payments?status=success');
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
 
       expect(h.toast.success).toHaveBeenCalled();
       expect(window.location.search).toBe('');
@@ -223,14 +224,14 @@ describe('PaymentsPage', () => {
 
     it('pokazuje informację o anulowaniu', () => {
       window.history.replaceState({}, '', '/admin/payments?status=cancelled');
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
 
       expect(h.toast.info).toHaveBeenCalledWith('Płatność anulowana.');
       expect(window.location.search).toBe('');
     });
 
     it('nie pokazuje nic, gdy wracamy bez parametru', () => {
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
 
       expect(h.toast.success).not.toHaveBeenCalled();
       expect(h.toast.info).not.toHaveBeenCalled();
@@ -239,7 +240,7 @@ describe('PaymentsPage', () => {
 
   describe('modal tworzenia płatności', () => {
     it('otwiera się po kliknięciu przycisku', async () => {
-      render(<PaymentsPage />);
+      render(<PaymentsPage />, { wrapper: BrowserRouter });
       expect(screen.queryByTestId('payment-modal')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByRole('button', { name: /nowa płatność/i }));
