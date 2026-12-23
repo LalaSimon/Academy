@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { PaymentStatus } from '@academy/shared';
 import { CreditNotice, PaymentItems } from '@/components/payments/PaymentItems';
 import { Button } from '@/components/ui/button';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
@@ -14,8 +15,8 @@ function Row({ payment: p, onPay, busy }: { payment: Payment; onPay?: () => void
     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 text-sm">
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-medium">{p.description}</p>
-        <p className={p.status === 'OVERDUE' ? 'text-destructive' : 'text-muted-foreground'}>
-          {p.paidAt ? `${p.status === 'REFUNDED' ? 'Zwrócono' : 'Zapłacono'} ${date(p.paidAt)}` : `${p.status === 'OVERDUE' ? 'Termin minął' : 'Termin'} ${date(p.dueDate)}`}
+        <p className={p.status === PaymentStatus.OVERDUE ? 'text-destructive' : 'text-muted-foreground'}>
+          {p.paidAt ? `${p.status === PaymentStatus.REFUNDED ? 'Zwrócono' : 'Zapłacono'} ${date(p.paidAt)}` : `${p.status === PaymentStatus.OVERDUE ? 'Termin minął' : 'Termin'} ${date(p.dueDate)}`}
         </p>
         <PaymentItems payment={p} />
       </div>
@@ -46,7 +47,7 @@ export function LearnerPayments({ studentId, returnPath }: { studentId: string; 
   if (isError) return <p role="alert" className="text-sm text-destructive">Nie udało się pobrać płatności.</p>;
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Ładowanie…</p>;
 
-  const isDue = (p: Payment) => p.status === 'PENDING' || p.status === 'OVERDUE';
+  const isDue = (p: Payment) => p.status === PaymentStatus.PENDING || p.status === PaymentStatus.OVERDUE;
   // API zwraca najdalszy termin pierwszy, a płaci się od najbliższego
   const due = data.data.filter(isDue).reverse();
   const history = data.data.filter((p) => !isDue(p));

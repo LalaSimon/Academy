@@ -1,3 +1,4 @@
+import type { PaymentStatus } from '@academy/shared';
 import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
@@ -15,7 +16,7 @@ export interface Payment {
   amount: string;
   currency: string;
   description: string;
-  status: 'PENDING' | 'PAID' | 'OVERDUE' | 'REFUNDED' | 'CANCELLED';
+  status: PaymentStatus;
   dueDate: string;
   paidAt: string | null;
   periodStart: string | null;
@@ -43,7 +44,7 @@ interface PaymentsQuery {
   studentId?: string;
   groupId?: string;
   search?: string;
-  status?: string;
+  status?: PaymentStatus;
   from?: string;
   to?: string;
   page?: number;
@@ -122,7 +123,7 @@ export function useCreateBulkPayments() {
 export function useUpdatePaymentStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: string }) =>
+    mutationFn: ({ id, status }: { id: string; status: PaymentStatus }) =>
       api.patch<Payment>(`/payments/${id}/status`, { status }).then((r) => r.data),
     onSuccess: () => invalidatePayments(qc),
   });

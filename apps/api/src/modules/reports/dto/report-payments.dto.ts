@@ -1,4 +1,5 @@
-import { IsIn, IsOptional, IsString, IsDateString } from 'class-validator';
+import { PaymentStatus } from '@prisma/client';
+import { IsEnum, IsOptional, IsString, IsDateString } from 'class-validator';
 
 export class ReportPaymentsDto {
   @IsOptional()
@@ -10,8 +11,8 @@ export class ReportPaymentsDto {
   groupId?: string;
 
   @IsOptional()
-  @IsIn(['PENDING', 'PAID', 'OVERDUE', 'REFUNDED', 'CANCELLED'])
-  status?: string;
+  @IsEnum(PaymentStatus)
+  status?: PaymentStatus;
 
   @IsOptional()
   @IsDateString(

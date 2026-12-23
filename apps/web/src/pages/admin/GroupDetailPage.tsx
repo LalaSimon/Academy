@@ -1,3 +1,4 @@
+import { Role } from "@academy/shared";
 import { ClassPanel } from "@/components/classes/ClassPanel";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useRowLink } from "@/hooks/useRowLink";
@@ -111,7 +112,7 @@ export function GroupDetailPage() {
   const unassignMaterial = useUnassignMaterialFromGroup();
 
   const { data: allStudents } = useUsers({
-    role: "STUDENT",
+    role: Role.STUDENT,
     search: debouncedStudentSearch || undefined,
     limit: 50,
   });

@@ -1,8 +1,7 @@
+import type { MaterialType } from '@academy/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api } from '@/lib/api';
-
-export type MaterialType = 'PDF' | 'VIDEO' | 'AUDIO' | 'IMAGE' | 'LINK' | 'OTHER';
 
 export interface Material {
   id: string;

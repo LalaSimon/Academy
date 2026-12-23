@@ -16,6 +16,7 @@ import {
 } from '@nestjs/common';
 import type { RawBodyRequest } from '@nestjs/common';
 import { Request } from 'express';
+import { Role } from '@prisma/client';
 import { PaymentsService } from './payments.service';
 import {
   CreatePaymentDto,
@@ -55,15 +56,15 @@ export class PaymentsController {
   // ── Protected routes ──────────────────────────────────────────────────────
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get()
-  @Roles('ADMIN', 'STUDENT', 'PARENT')
+  @Roles(Role.ADMIN, Role.STUDENT, Role.PARENT)
   async findAll(
     @Query() query: QueryPaymentsDto,
     @Req() req: Request & { user: { id: string; role: string } },
   ) {
-    if (req.user.role === 'STUDENT') {
+    if (req.user.role === Role.STUDENT) {
       query.studentId = req.user.id;
     }
-    if (req.user.role === 'PARENT') {
+    if (req.user.role === Role.PARENT) {
       const childIds = await this.paymentsService.getParentChildIds(
         req.user.id,
       );
@@ -76,28 +77,28 @@ export class PaymentsController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get('stats')
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   getStats(@Query() query: QueryStatsDto) {
     return this.paymentsService.getStats(query);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Post()
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   create(@Body() dto: CreatePaymentDto) {
     return this.paymentsService.create(dto);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Post('bulk')
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   createBulk(@Body() dto: CreateBulkPaymentsDto) {
     return this.paymentsService.createBulk(dto);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Post('credit/:studentId/refund')
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   refundCredit(@Param('studentId') studentId: string) {
     return this.paymentsService.refundCredit(studentId);
   }
@@ -106,7 +107,7 @@ export class PaymentsController {
   // a lista i tak filtrowała tylko ucznia i rodzica — więc widział wszystko.
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Get(':id')
-  @Roles('ADMIN', 'STUDENT', 'PARENT')
+  @Roles(Role.ADMIN, Role.STUDENT, Role.PARENT)
   async findOne(
     @Param('id') id: string,
     @Req() req: Request & { user: { id: string; role: string } },
@@ -115,10 +116,10 @@ export class PaymentsController {
 
     // Lista miała self-check od Fazy 2.1, pojedyncza płatność nie — dało się
     // odczytać cudzą kwotę, opis i dane ucznia, znając `id`.
-    if (req.user.role === 'STUDENT' && payment.studentId !== req.user.id) {
+    if (req.user.role === Role.STUDENT && payment.studentId !== req.user.id) {
       throw new ForbiddenException();
     }
-    if (req.user.role === 'PARENT') {
+    if (req.user.role === Role.PARENT) {
       const childIds = await this.paymentsService.getParentChildIds(
         req.user.id,
       );
@@ -131,7 +132,7 @@ export class PaymentsController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Patch(':id/status')
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   updateStatus(@Param('id') id: string, @Body() dto: UpdatePaymentStatusDto) {
     return this.paymentsService.updateStatus(id, dto);
   }
@@ -142,17 +143,17 @@ export class PaymentsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Post(':id/checkout')
   @ThrottleCheckout()
-  @Roles('ADMIN', 'STUDENT', 'PARENT')
+  @Roles(Role.ADMIN, Role.STUDENT, Role.PARENT)
   async checkout(
     @Param('id') id: string,
     @Body() body: CheckoutDto,
     @Req() req: Request & { user: { id: string; role: string } },
   ) {
-    if (req.user.role === 'STUDENT') {
+    if (req.user.role === Role.STUDENT) {
       const payment = await this.paymentsService.findOne(id);
       if (payment.student?.id !== req.user.id) throw new ForbiddenException();
     }
-    if (req.user.role === 'PARENT') {
+    if (req.user.role === Role.PARENT) {
       const payment = await this.paymentsService.findOne(id);
       const childIds = await this.paymentsService.getParentChildIds(
         req.user.id,
@@ -166,14 +167,14 @@ export class PaymentsController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Patch(':id')
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   update(@Param('id') id: string, @Body() dto: UpdatePaymentDto) {
     return this.paymentsService.update(id, dto);
   }
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Delete(':id')
-  @Roles('ADMIN')
+  @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.NO_CONTENT)
   remove(@Param('id') id: string) {
     return this.paymentsService.remove(id);

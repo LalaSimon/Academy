@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useForm, Controller } from "react-hook-form";
+import { Role } from "@academy/shared";
 import {
   Dialog,
   DialogContent,
@@ -43,7 +44,7 @@ interface FormValues {
 export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
   const createPayment = useCreatePayment();
   const createBulk = useCreateBulkPayments();
-  const { data: studentsData } = useUsers({ role: "STUDENT", limit: 100 });
+  const { data: studentsData } = useUsers({ role: Role.STUDENT, limit: 100 });
   const { data: groupsData } = useGroups({ limit: 100 });
 
   const {

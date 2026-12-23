@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ExternalLink, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { PaymentStatus } from '@academy/shared';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -59,9 +60,9 @@ export function PaymentsTable({ payments, showStudent = true, empty }: { payment
                 <td className="hidden px-4 py-3 text-muted-foreground tabular-nums sm:table-cell">{new Date(p.dueDate).toLocaleDateString('pl-PL')}</td>
                 <td className="px-2 py-3 text-right font-medium sm:px-4 tabular-nums">{formatMoney(p.amount, p.currency)}</td>
                 <td className="px-2 py-2 sm:px-4">
-                  <Select value={p.status} onValueChange={(v: string | null) => v && updateStatus.mutate({ id: p.id, status: v })}>
+                  <Select value={p.status} onValueChange={(v: PaymentStatus | null) => v && updateStatus.mutate({ id: p.id, status: v })}>
                     <SelectTrigger size="sm" className={cn('w-28 border-transparent sm:w-36 font-medium', PAYMENT_STATUS[p.status].className)} aria-label={`Status: ${p.description}`}>
-                      <SelectValue>{(v: Payment['status']) => PAYMENT_STATUS[v]?.label ?? v}</SelectValue>
+                      <SelectValue>{(v: PaymentStatus) => PAYMENT_STATUS[v].label}</SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                       {Object.entries(PAYMENT_STATUS).map(([k, s]) => <SelectItem key={k} value={k}>{s.label}</SelectItem>)}
@@ -70,7 +71,7 @@ export function PaymentsTable({ payments, showStudent = true, empty }: { payment
                 </td>
                 <td className="hidden px-2 py-2 sm:table-cell">
                   <div className="flex justify-end">
-                    {p.status === 'PENDING' && (
+                    {p.status === PaymentStatus.PENDING && (
                       <Button variant="ghost" size="icon-sm" title="Płać przez Przelewy24" onClick={() => void pay(p)}><ExternalLink /></Button>
                     )}
                     {/* Billed from classes: deleting would only bring it back, cancelling does not */}

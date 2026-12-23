@@ -1,3 +1,4 @@
+import { MaterialType } from '@academy/shared';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useRef, useState } from 'react';
 import { Link2, Plus, Upload, X } from 'lucide-react';
@@ -27,7 +28,7 @@ function AddLinkInline({ onAdd }: { onAdd: (id: string) => void }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const m = await createLink.mutateAsync({ title, url, type: 'LINK' });
+    const m = await createLink.mutateAsync({ title, url, type: MaterialType.LINK });
     onAdd(m.id);
     setTitle(''); setUrl(''); setOpen(false);
   };

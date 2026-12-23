@@ -1,4 +1,5 @@
 import { Video } from 'lucide-react';
+import { ClassStatus } from '@academy/shared';
 import { MaterialRows } from '@/components/materials/MaterialRows';
 import { buttonVariants } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
@@ -22,10 +23,10 @@ export function LearnerClassSheet({ cls, onClose }: { cls: Class; onClose: () =>
       title={cls.title}
       description={`${day.charAt(0).toUpperCase()}${day.slice(1)}, ${formatTime(start)}–${formatTime(classEnd(cls))}, prowadzi ${fullName(classTeacher(cls))}`}
     >
-      {cls.status === 'CANCELLED' && (
+      {cls.status === ClassStatus.CANCELLED && (
         <p className="mb-5 rounded-md bg-muted px-3 py-2 text-sm">Zajęcia odwołane{cls.cancelReason ? `: ${cls.cancelReason}` : '.'}</p>
       )}
-      {meetUrl && cls.status !== 'CANCELLED' && classEnd(cls) > new Date() && (
+      {meetUrl && cls.status !== ClassStatus.CANCELLED && classEnd(cls) > new Date() && (
         <a href={meetUrl} target="_blank" rel="noreferrer" className={buttonVariants()}><Video /> Dołącz do zajęć</a>
       )}
       {cls.description && <p className="mt-5 text-sm">{cls.description}</p>}

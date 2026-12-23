@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { addDays, isSameDay, startOfDay } from 'date-fns';
 import { Video } from 'lucide-react';
+import { ClassStatus, PaymentStatus } from '@academy/shared';
 import { ClassList } from '@/components/classes/ClassList';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Section } from '@/components/ui/section';
@@ -39,11 +40,11 @@ export function LearnerOverview({ studentId, paymentsPath, attendancePath, class
   const { data: stats } = useStudentStats(studentId, periodRange(DEFAULT_PERIOD));
 
   const ahead = (classes?.data ?? []).filter((c) => classEnd(c) > now);
-  const next = ahead.find((c) => c.status !== 'CANCELLED');
+  const next = ahead.find((c) => c.status !== ClassStatus.CANCELLED);
   const rest = ahead.filter((c) => c !== next).slice(0, 5);
   const open = ahead.find((c) => c.id === openId);
-  const due = (payments?.data ?? []).filter((p) => p.status === 'PENDING' || p.status === 'OVERDUE');
-  const overdue = due.some((p) => p.status === 'OVERDUE');
+  const due = (payments?.data ?? []).filter((p) => p.status === PaymentStatus.PENDING || p.status === PaymentStatus.OVERDUE);
+  const overdue = due.some((p) => p.status === PaymentStatus.OVERDUE);
   const meetUrl = next?.meetLink ? safeExternalUrl(next.meetLink) : undefined;
 
   return (

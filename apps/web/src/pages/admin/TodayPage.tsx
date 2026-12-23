@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { addDays, differenceInCalendarDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { toast } from 'sonner';
+import { ClassStatus, PaymentStatus } from '@academy/shared';
 import { ClassFormModal } from '@/components/classes/ClassFormModal';
 import { ClassPanel } from '@/components/classes/ClassPanel';
 import { DayTimeline } from '@/components/classes/DayTimeline';
@@ -32,7 +33,7 @@ function Skeleton({ className }: { className: string }) {
 
 function EmptyDay({ now }: { now: Date }) {
   const { data } = useClasses({ from: startOfDay(addDays(now, 1)).toISOString(), limit: 20 });
-  const next = data?.data.find((c) => c.status !== 'CANCELLED');
+  const next = data?.data.find((c) => c.status !== ClassStatus.CANCELLED);
   return (
     <section aria-label="Plan dnia" className="rounded-lg border border-border bg-card px-5 py-6">
       <p className="font-medium">Dziś nie ma zajęć.</p>
@@ -66,7 +67,7 @@ function OverdueTask({ payment, now }: { payment: Payment; now: Date }) {
   // mutateAsync: wiersz znika po zapisie, a callbacki `mutate` giną z komponentem
   const markPaid = async () => {
     try {
-      await updateStatus.mutateAsync({ id: payment.id, status: 'PAID' });
+      await updateStatus.mutateAsync({ id: payment.id, status: PaymentStatus.PAID });
       toast.success(`Wpłata zapisana: ${name}`);
     } catch {
       toast.error('Nie udało się zapisać wpłaty');
@@ -147,7 +148,7 @@ function RecentAttendance() {
             </th>
             {Array.from({ length: 6 - g.classes.length }, (_, i) => <td key={i} />)}
             {g.classes.map((c) => {
-              const cancelled = c.status === 'CANCELLED';
+              const cancelled = c.status === ClassStatus.CANCELLED;
               const low = c.attendanceRate !== null && c.attendanceRate < LOW_ATTENDANCE;
               return (
                 <td key={c.id} className="p-0.5 text-center text-sm">

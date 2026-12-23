@@ -1,8 +1,6 @@
+import type { AttendanceStatus, ClassStatus } from '@academy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
-import type { ClassStatus } from './useClasses';
-
-export type AttendanceStatus = 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED';
 
 /** `status: null` = uczeń jeszcze niezaznaczony (nie ma wpisu w bazie). */
 export interface AttendanceRecord {

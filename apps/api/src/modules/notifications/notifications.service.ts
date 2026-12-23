@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { ClassStatus, NotificationType, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { InAppNotificationsService } from './in-app-notifications.service';
@@ -72,7 +73,7 @@ export class NotificationsService {
     try {
       await this.inApp.notifyStudents(
         [studentId],
-        'ATTENDANCE_ALERT',
+        NotificationType.ATTENDANCE_ALERT,
         'Odnotowano nieobecność',
         `Odnotowano nieobecność na zajęciach „${cls.title}" (${formatPlDateTime(cls.scheduledAt)}).`,
       );
@@ -99,7 +100,7 @@ export class NotificationsService {
     try {
       await this.inApp.notifyStudents(
         [studentId],
-        'PAYMENT_REMINDER',
+        NotificationType.PAYMENT_REMINDER,
         'Płatność zaksięgowana',
         `Zaksięgowano płatność ${Number(payment.amount).toFixed(2)} ${payment.currency} (${payment.description}).`,
       );
@@ -132,7 +133,7 @@ export class NotificationsService {
     try {
       await this.inApp.notifyStudents(
         [studentId],
-        'PAYMENT_REMINDER',
+        NotificationType.PAYMENT_REMINDER,
         'Zaległa płatność',
         `Płatność ${Number(payment.amount).toFixed(2)} ${payment.currency} (termin ${formatPlDate(payment.dueDate)}) jest zaległa. Prosimy o uregulowanie.`,
       );
@@ -164,7 +165,7 @@ export class NotificationsService {
 
     const classes = await this.prisma.class.findMany({
       where: {
-        status: 'SCHEDULED',
+        status: ClassStatus.SCHEDULED,
         reminderSentAt: null,
         scheduledAt: { gt: now, lte: in30 },
       },
@@ -201,7 +202,7 @@ export class NotificationsService {
       // in-app: jeden zapis dla wszystkich uczniów + rodziców
       await this.inApp.notifyStudents(
         studentIds,
-        'CLASS_REMINDER',
+        NotificationType.CLASS_REMINDER,
         'Przypomnienie o zajęciach',
         `Zajęcia „${cls.title}" zaczynają się o ${formatPlTime(cls.scheduledAt)}.`,
       );
@@ -248,7 +249,7 @@ export class NotificationsService {
 
     const payments = await this.prisma.payment.findMany({
       where: {
-        status: 'PENDING',
+        status: PaymentStatus.PENDING,
         reminderSentAt: null,
         dueDate: { gte: now, lte: in3days },
       },
@@ -266,7 +267,7 @@ export class NotificationsService {
       try {
         await this.inApp.notifyStudents(
           [p.studentId],
-          'PAYMENT_REMINDER',
+          NotificationType.PAYMENT_REMINDER,
           'Zbliża się termin płatności',
           `Płatność ${Number(p.amount).toFixed(2)} ${p.currency} (${p.description}) — termin ${formatPlDate(p.dueDate)}.`,
         );

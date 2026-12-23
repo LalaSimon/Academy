@@ -1,1 +1,94 @@
-export * from './types/index';
+/**
+ * Values, Polish names and limits used by both the web app and the API.
+ *
+ * The database (`schema.prisma`) is the source of truth; the API test
+ * `shared-enums.spec.ts` fails when the values here differ from it.
+ *
+ * The API runs this file directly (Node strips the types), so only syntax that
+ * disappears with the types is allowed: no `enum`, no parameter properties.
+ */
+
+export const Role = {
+  ADMIN: 'ADMIN',
+  TEACHER: 'TEACHER',
+  STUDENT: 'STUDENT',
+  PARENT: 'PARENT',
+} as const;
+export type Role = (typeof Role)[keyof typeof Role];
+
+export const ROLE_LABEL: Record<Role, string> = {
+  ADMIN: 'Administrator',
+  TEACHER: 'Nauczyciel',
+  STUDENT: 'Uczeń',
+  PARENT: 'Rodzic',
+};
+
+export const ClassStatus = {
+  SCHEDULED: 'SCHEDULED',
+  ONGOING: 'ONGOING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type ClassStatus = (typeof ClassStatus)[keyof typeof ClassStatus];
+
+export const AttendanceStatus = {
+  PRESENT: 'PRESENT',
+  ABSENT: 'ABSENT',
+  LATE: 'LATE',
+  EXCUSED: 'EXCUSED',
+} as const;
+export type AttendanceStatus = (typeof AttendanceStatus)[keyof typeof AttendanceStatus];
+
+export const ATTENDANCE_STATUS_LABEL: Record<AttendanceStatus, string> = {
+  PRESENT: 'Obecny',
+  ABSENT: 'Nieobecny',
+  LATE: 'Spóźniony',
+  EXCUSED: 'Usprawiedliwiony',
+};
+
+export const PaymentStatus = {
+  PENDING: 'PENDING',
+  PAID: 'PAID',
+  OVERDUE: 'OVERDUE',
+  REFUNDED: 'REFUNDED',
+  CANCELLED: 'CANCELLED',
+} as const;
+export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  PENDING: 'Oczekuje',
+  PAID: 'Zapłacone',
+  OVERDUE: 'Zaległe',
+  REFUNDED: 'Zwrot',
+  CANCELLED: 'Anulowane',
+};
+
+export const MaterialType = {
+  PDF: 'PDF',
+  VIDEO: 'VIDEO',
+  AUDIO: 'AUDIO',
+  IMAGE: 'IMAGE',
+  LINK: 'LINK',
+  OTHER: 'OTHER',
+} as const;
+export type MaterialType = (typeof MaterialType)[keyof typeof MaterialType];
+
+export const MATERIAL_TYPE_LABEL: Record<MaterialType, string> = {
+  PDF: 'PDF',
+  VIDEO: 'Wideo',
+  AUDIO: 'Audio',
+  IMAGE: 'Obraz',
+  LINK: 'Link',
+  OTHER: 'Inny plik',
+};
+
+export const NotificationType = {
+  CLASS_REMINDER: 'CLASS_REMINDER',
+  PAYMENT_REMINDER: 'PAYMENT_REMINDER',
+  CLASS_CANCELLED: 'CLASS_CANCELLED',
+  ATTENDANCE_ALERT: 'ATTENDANCE_ALERT',
+  GENERAL: 'GENERAL',
+} as const;
+export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
+
+export const MAX_UPLOAD_MB = 50;

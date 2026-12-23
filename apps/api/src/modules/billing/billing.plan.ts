@@ -1,4 +1,4 @@
-import type { ClassBilling, PaymentStatus } from '@prisma/client';
+import { ClassBilling, PaymentStatus } from '@prisma/client';
 
 /** Amounts are in grosze so sums never drift on fractions. */
 export interface Item {
@@ -59,7 +59,7 @@ const MIN_DAYS_TO_PAY = 7;
 
 const sum = (items: Item[]) => items.reduce((t, i) => t + i.amount, 0);
 const isOpen = (p: ExistingPayment) =>
-  p.status === 'PENDING' || p.status === 'OVERDUE';
+  p.status === PaymentStatus.PENDING || p.status === PaymentStatus.OVERDUE;
 const monthStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), 1);
 export const monthEnd = (d: Date) =>
   new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59, 999);
@@ -86,7 +86,7 @@ export function planBilling(
   const closed = new Set<string>();
   for (const p of ours.filter((x) => !isOpen(x))) {
     // A negative payment is a paid-out credit and counts like a paid one
-    const counts = p.status === 'PAID' || p.amount < 0;
+    const counts = p.status === PaymentStatus.PAID || p.amount < 0;
     for (const item of p.items) {
       if (counts) {
         const previous = settled.get(item.sourceId);
@@ -118,7 +118,11 @@ export function planBilling(
     const paid = before?.amount ?? 0;
 
     // A monthly payment appears only once that month has started
-    if (cls?.billing === 'MONTHLY' && cls.scheduledAt > monthEnd(now) && !paid)
+    if (
+      cls?.billing === ClassBilling.MONTHLY &&
+      cls.scheduledAt > monthEnd(now) &&
+      !paid
+    )
       continue;
 
     const attends =
@@ -159,7 +163,7 @@ export function planBilling(
     open
       .filter(
         (p) =>
-          p.status === 'PENDING' &&
+          p.status === PaymentStatus.PENDING &&
           p.dueDate.getTime() - now.getTime() > FREEZE_BEFORE_DUE,
       )
       .map((p) => p.id),
@@ -168,7 +172,7 @@ export function planBilling(
   for (const { item, cls } of charges) {
     const current = openOf.get(item.sourceId);
     let draft = current && drafts.find((d) => d.id === current.id);
-    const monthly = cls?.billing === 'MONTHLY' && !!cls.group;
+    const monthly = cls?.billing === ClassBilling.MONTHLY && !!cls.group;
     const period = monthly ? monthStart(cls.scheduledAt) : null;
     if (!draft && period) {
       draft = drafts.find(

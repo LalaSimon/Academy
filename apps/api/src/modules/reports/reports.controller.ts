@@ -1,5 +1,6 @@
 import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
 import type { Response } from 'express';
+import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
@@ -16,7 +17,7 @@ const XLSX_MIME =
 // przejęta sesja albo pomyłka w pętli skryptu kładzie proces — limit na poziomie
 // kontrolera obejmuje wszystkie trzy trasy naraz.
 @UseGuards(JwtAuthGuard, RolesGuard)
-@Roles('ADMIN')
+@Roles(Role.ADMIN)
 @ThrottleReport()
 @Controller('reports')
 export class ReportsController {

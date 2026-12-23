@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 import { randomUUID } from 'crypto';
+import { MaterialType } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MinioService } from './minio.service';
 import { CreateMaterialDto } from './dto/create-material.dto';
@@ -261,11 +262,11 @@ export class MaterialsService {
   }
 
   private detectType(mime: string) {
-    if (mime.startsWith('image/')) return 'IMAGE' as const;
-    if (mime.startsWith('video/')) return 'VIDEO' as const;
-    if (mime.startsWith('audio/')) return 'AUDIO' as const;
-    if (mime === 'application/pdf') return 'PDF' as const;
-    return 'OTHER' as const;
+    if (mime.startsWith('image/')) return MaterialType.IMAGE;
+    if (mime.startsWith('video/')) return MaterialType.VIDEO;
+    if (mime.startsWith('audio/')) return MaterialType.AUDIO;
+    if (mime === 'application/pdf') return MaterialType.PDF;
+    return MaterialType.OTHER;
   }
 
   private async assertMaterialExists(id: string) {

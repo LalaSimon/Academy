@@ -3,6 +3,7 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
+import { ClassBilling } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ClassCalendarService } from '../google/class-calendar.service';
 import { BillingService } from '../billing/billing.service';
@@ -275,7 +276,7 @@ export class GroupsService {
             scheduledAt,
             durationMin: schedule.durationMin,
             pricePerClass: schedule.pricePerClass,
-            billing: 'MONTHLY',
+            billing: ClassBilling.MONTHLY,
             scheduleId: schedule.id,
             teacherId: group.teacherId,
           },

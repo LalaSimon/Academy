@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
+import { Role } from '@academy/shared';
 import { ExportButton } from '@/components/reports/ExportButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -13,7 +14,7 @@ import { useDeleteUser, useUsers, type User } from '@/hooks/useUsers';
 import { formatMoney } from '@/lib/payments';
 import { UserFormModal } from './UserFormModal';
 
-export type PeopleRole = 'STUDENT' | 'PARENT' | 'TEACHER';
+export type PeopleRole = Exclude<Role, 'ADMIN'>;
 
 const none = <span className="text-muted-foreground">–</span>;
 const linkClass = 'underline-offset-4 hover:underline';
@@ -66,8 +67,8 @@ const TEXT: Record<PeopleRole, { add: string; empty: string }> = {
 };
 
 function profilePath(user: User) {
-  if (user.role === 'STUDENT') return `/admin/students/${user.id}`;
-  if (user.role === 'TEACHER') return `/admin/teachers/${user.id}`;
+  if (user.role === Role.STUDENT) return `/admin/students/${user.id}`;
+  if (user.role === Role.TEACHER) return `/admin/teachers/${user.id}`;
   return null;
 }
 
@@ -100,7 +101,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
           onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="w-full sm:w-80"
         />
-        {role === 'STUDENT' && (
+        {role === Role.STUDENT && (
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" className="size-4 accent-primary" checked={minorOnly} onChange={(e) => { setMinorOnly(e.target.checked); setPage(1); }} />
             Tylko niepełnoletni
@@ -116,7 +117,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
             <TableRow className="hover:bg-transparent">
               <TableHead className="px-4 sm:w-[34%] text-muted-foreground">Imię i nazwisko</TableHead>
               {columns.map((c) => <TableHead key={c.title} className={`px-4 text-muted-foreground ${c.className ?? ''}`}>{c.title}</TableHead>)}
-              <TableHead className={role === 'PARENT' ? 'w-24' : 'hidden w-24 sm:table-cell'}><span className="sr-only">Akcje</span></TableHead>
+              <TableHead className={role === Role.PARENT ? 'w-24' : 'hidden w-24 sm:table-cell'}><span className="sr-only">Akcje</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -140,7 +141,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
                     <p className="truncate text-muted-foreground">{user.email}</p>
                   </TableCell>
                   {columns.map((c) => <TableCell key={c.title} className={`truncate px-4 py-2.5 ${c.className ?? ''}`}>{c.cell(user)}</TableCell>)}
-                  <TableCell className={role === 'PARENT' ? 'px-2 py-2.5' : 'hidden px-2 py-2.5 sm:table-cell'}>
+                  <TableCell className={role === Role.PARENT ? 'px-2 py-2.5' : 'hidden px-2 py-2.5 sm:table-cell'}>
                     <div className="flex justify-end">
                       <Button variant="ghost" size="icon-sm" aria-label={`Edytuj: ${name}`} onClick={() => setForm({ user })}><Pencil /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${name}`} onClick={() => confirm(`Usunąć konto: ${name}?`) && deleteUser.mutate(user.id)}><Trash2 /></Button>

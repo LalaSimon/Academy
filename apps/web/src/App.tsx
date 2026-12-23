@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { Role } from '@academy/shared';
 import { AuthInitializer } from '@/components/AuthInitializer';
 import { LoginPage } from '@/pages/auth/LoginPage';
 import { RegisterPage } from '@/pages/auth/RegisterPage';
@@ -49,7 +50,7 @@ function App() {
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/parent/setup" element={<ParentSetupPage />} />
 
-          <Route element={<PrivateRoute allowedRoles={['ADMIN']} />}>
+          <Route element={<PrivateRoute allowedRoles={[Role.ADMIN]} />}>
             <Route element={<AdminLayout />}>
               <Route path="/admin" element={<TodayPage />} />
               <Route path="/admin/teachers" element={<TeachersPage />} />
@@ -65,7 +66,7 @@ function App() {
             </Route>
           </Route>
 
-          <Route element={<PrivateRoute allowedRoles={['ADMIN', 'TEACHER']} />}>
+          <Route element={<PrivateRoute allowedRoles={[Role.ADMIN, Role.TEACHER]} />}>
             <Route element={<TeacherLayout />}>
               <Route path="/teacher" element={<Navigate to="/teacher/dashboard" replace />} />
               <Route path="/teacher/dashboard" element={<TeacherDashboardPage />} />
@@ -76,7 +77,7 @@ function App() {
             </Route>
           </Route>
 
-          <Route element={<PrivateRoute allowedRoles={['STUDENT']} />}>
+          <Route element={<PrivateRoute allowedRoles={[Role.STUDENT]} />}>
             <Route element={<StudentLayout />}>
               <Route path="/student" element={<Navigate to="/student/dashboard" replace />} />
               <Route path="/student/dashboard" element={<StudentDashboardPage />} />
@@ -88,7 +89,7 @@ function App() {
             </Route>
           </Route>
 
-          <Route element={<PrivateRoute allowedRoles={['PARENT']} />}>
+          <Route element={<PrivateRoute allowedRoles={[Role.PARENT]} />}>
             <Route element={<ParentLayout />}>
               <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
               <Route path="/parent/dashboard" element={<ParentDashboardPage />} />

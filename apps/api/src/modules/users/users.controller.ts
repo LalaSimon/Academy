@@ -63,10 +63,10 @@ export class UsersController {
     @Param('id') id: string,
     @Req() req: Request & { user: { id: string; role: string } },
   ) {
-    if (req.user.role === 'STUDENT' && req.user.id !== id) {
+    if (req.user.role === Role.STUDENT && req.user.id !== id) {
       throw new ForbiddenException();
     }
-    if (req.user.role === 'PARENT') {
+    if (req.user.role === Role.PARENT) {
       const childIds = await this.usersService.getChildIds(req.user.id);
       if (req.user.id !== id && !childIds.includes(id)) {
         throw new ForbiddenException();

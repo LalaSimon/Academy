@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link2, Upload } from 'lucide-react';
+import { MATERIAL_TYPE_LABEL, MAX_UPLOAD_MB, MaterialType } from '@academy/shared';
 import { MaterialRows } from '@/components/materials/MaterialRows';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,8 +11,7 @@ import { Pagination } from '@/components/ui/pagination';
 import { EmptyState } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
-import { useCreateLinkMaterial, useDeleteMaterial, useMaterials, useUploadMaterial, type MaterialType } from '@/hooks/useMaterials';
-import { MATERIAL_TYPE } from '@/lib/materials';
+import { useCreateLinkMaterial, useDeleteMaterial, useMaterials, useUploadMaterial } from '@/hooks/useMaterials';
 import { cn } from '@/lib/utils';
 
 const LIMIT = 20;
@@ -24,7 +24,7 @@ function LinkDialog({ onClose }: { onClose: () => void }) {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const text = (name: string) => String(form.get(name) ?? '').trim();
-    createLink.mutate({ title: text('title'), url: text('url'), description: text('description') || undefined, type: 'LINK' }, { onSuccess: onClose });
+    createLink.mutate({ title: text('title'), url: text('url'), description: text('description') || undefined, type: MaterialType.LINK }, { onSuccess: onClose });
   };
 
   return (
@@ -76,7 +76,7 @@ export default function MaterialsPage() {
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragOver(false); }}
       onDrop={(e) => { e.preventDefault(); setDragOver(false); void uploadAll([...e.dataTransfer.files]); }}
     >
-      <PageHeader title="Materiały" meta={<span>Pliki do 50 MB można też przeciągnąć na tę stronę</span>}>
+      <PageHeader title="Materiały" meta={<span>Pliki do {MAX_UPLOAD_MB} MB można też przeciągnąć na tę stronę</span>}>
         <Button variant="outline" onClick={() => setAddingLink(true)}><Link2 /> Dodaj link</Button>
         <Button disabled={upload.isPending} onClick={() => fileInput.current?.click()}><Upload /> {upload.isPending ? 'Wgrywanie…' : 'Wgraj plik'}</Button>
         <input
@@ -91,10 +91,10 @@ export default function MaterialsPage() {
       <div className="flex flex-wrap gap-3">
         <Input type="search" aria-label="Szukaj materiałów" placeholder="Szukaj materiału…" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="max-w-sm" />
         <Select value={type} onValueChange={(v: string | null) => { if (v) { setType(v as MaterialType | typeof ALL); setPage(1); } }}>
-          <SelectTrigger aria-label="Rodzaj" className="w-44"><SelectValue>{(v: string) => MATERIAL_TYPE[v as MaterialType] ?? 'Wszystkie rodzaje'}</SelectValue></SelectTrigger>
+          <SelectTrigger aria-label="Rodzaj" className="w-44"><SelectValue>{(v: string) => MATERIAL_TYPE_LABEL[v as MaterialType] ?? 'Wszystkie rodzaje'}</SelectValue></SelectTrigger>
           <SelectContent>
             <SelectItem value={ALL}>Wszystkie rodzaje</SelectItem>
-            {Object.entries(MATERIAL_TYPE).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+            {Object.entries(MATERIAL_TYPE_LABEL).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>

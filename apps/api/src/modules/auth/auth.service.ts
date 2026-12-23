@@ -11,6 +11,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { randomBytes, createHash } from 'crypto';
+import { Role } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
 import { EmailRateLimitService } from '../../common/throttling/email-rate-limit.service';
@@ -98,7 +99,7 @@ export class AuthService {
     const refreshToken = await this.createRefreshToken(user.id);
 
     const needsChildSetup =
-      user.role === 'PARENT'
+      user.role === Role.PARENT
         ? (await this.prisma.parentStudent.count({
             where: { parentId: user.id },
           })) === 0
@@ -129,7 +130,7 @@ export class AuthService {
     const verificationToken = randomBytes(32).toString('hex');
     const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-    const role = dto.accountType === 'parent' ? 'PARENT' : 'STUDENT';
+    const role = dto.accountType === 'parent' ? Role.PARENT : Role.STUDENT;
 
     const user = await this.prisma.user.create({
       data: {
@@ -236,7 +237,7 @@ export class AuthService {
       where: { id: parentId },
       include: { asParent: true },
     });
-    if (!parent || parent.role !== 'PARENT') throw new ForbiddenException();
+    if (!parent || parent.role !== Role.PARENT) throw new ForbiddenException();
     if (parent.asParent.length > 0)
       throw new BadRequestException('CHILD_ALREADY_SET');
 
@@ -252,7 +253,7 @@ export class AuthService {
         passwordHash,
         firstName: dto.firstName,
         lastName: dto.lastName,
-        role: 'STUDENT',
+        role: Role.STUDENT,
         isMinor: true,
         emailVerified: true,
         asStudent: { create: { parentId } },

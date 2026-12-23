@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Pencil, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { ClassStatus, Role } from '@academy/shared';
 import { StudentAttendance } from '@/components/attendance/StudentAttendance';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
@@ -32,7 +33,7 @@ const linkClass = 'text-foreground underline-offset-4 hover:underline';
 function Guardian({ student }: { student: UserDetail }) {
   const [parentId, setParentId] = useState('');
   const parent = student.asStudent[0]?.parent;
-  const { data: parents } = useUsers({ role: 'PARENT', limit: 100 });
+  const { data: parents } = useUsers({ role: Role.PARENT, limit: 100 });
   const link = useLinkParentStudent();
   const unlink = useUnlinkParentStudent();
   const onError = () => toast.error('Nie udało się zmienić opiekuna');
@@ -168,7 +169,7 @@ export function StudentProfilePage() {
   if (isLoading) return <p className="py-16 text-center text-muted-foreground">Ładowanie…</p>;
   if (!student) return <PageHeader title="Nie znaleziono ucznia" back={BACK} />;
 
-  const next = (upcoming?.data ?? []).filter((c) => c.status !== 'CANCELLED' && classEnd(c) > now).slice(0, 5);
+  const next = (upcoming?.data ?? []).filter((c) => c.status !== ClassStatus.CANCELLED && classEnd(c) > now).slice(0, 5);
 
   return (
     <div className="space-y-6">
@@ -236,7 +237,7 @@ export function StudentProfilePage() {
         </div>
       )}
 
-      {editing && <UserFormModal open onClose={() => setEditing(false)} editUser={student} fixedRole="STUDENT" />}
+      {editing && <UserFormModal open onClose={() => setEditing(false)} editUser={student} fixedRole={Role.STUDENT} />}
       {charging && <PaymentFormModal open studentId={studentId} onClose={() => setCharging(false)} />}
       {openClass && <ClassPanel key={openClass.id} cls={openClass} onClose={() => setOpenClassId('')} />}
     </div>

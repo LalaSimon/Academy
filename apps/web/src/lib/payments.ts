@@ -1,11 +1,11 @@
-import type { Payment } from '@/hooks/usePayments';
+import { PAYMENT_STATUS_LABEL as LABEL, type PaymentStatus } from '@academy/shared';
 
-export const PAYMENT_STATUS: Record<Payment['status'], { label: string; className: string }> = {
-  PENDING: { label: 'Oczekuje', className: 'bg-warning-subtle text-warning' },
-  PAID: { label: 'Zapłacone', className: 'bg-success-subtle text-success' },
-  OVERDUE: { label: 'Zaległe', className: 'bg-destructive-subtle text-destructive' },
-  REFUNDED: { label: 'Zwrot', className: 'bg-muted text-foreground' },
-  CANCELLED: { label: 'Anulowane', className: 'bg-muted text-muted-foreground' },
+export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; className: string }> = {
+  PENDING: { label: LABEL.PENDING, className: 'bg-warning-subtle text-warning' },
+  PAID: { label: LABEL.PAID, className: 'bg-success-subtle text-success' },
+  OVERDUE: { label: LABEL.OVERDUE, className: 'bg-destructive-subtle text-destructive' },
+  REFUNDED: { label: LABEL.REFUNDED, className: 'bg-muted text-foreground' },
+  CANCELLED: { label: LABEL.CANCELLED, className: 'bg-muted text-muted-foreground' },
 };
 
 export const formatMoney = (amount: number | string, currency = 'PLN') =>

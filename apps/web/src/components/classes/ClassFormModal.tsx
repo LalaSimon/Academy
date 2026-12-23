@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
+import { Role } from "@academy/shared";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,8 +64,8 @@ export function ClassFormModal({
   const [mode, setMode] = useState<Mode>("group");
   const [apiError, setApiError] = useState<string | null>(null);
   const { data: groupsData } = useGroups({ limit: 100 });
-  const { data: teachersData } = useUsers({ role: "TEACHER", limit: 100 });
-  const { data: studentsData } = useUsers({ role: "STUDENT", limit: 100 });
+  const { data: teachersData } = useUsers({ role: Role.TEACHER, limit: 100 });
+  const { data: studentsData } = useUsers({ role: Role.STUDENT, limit: 100 });
 
   const {
     register,

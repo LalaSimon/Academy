@@ -1,16 +1,17 @@
+import { ATTENDANCE_STATUS_LABEL, type AttendanceStatus } from '@academy/shared';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PeriodPicker } from '@/components/ui/period-picker';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
-import { useStudentStats, type AttendanceStatus } from '@/hooks/useAttendance';
+import { useStudentStats } from '@/hooks/useAttendance';
 import { DEFAULT_PERIOD, periodRange } from '@/lib/period';
 import { cn } from '@/lib/utils';
 
-const STATUS: Record<AttendanceStatus, { label: string; className: string }> = {
-  PRESENT: { label: 'Obecność', className: 'text-success' },
-  LATE: { label: 'Spóźnienie', className: 'text-warning' },
-  ABSENT: { label: 'Nieobecność', className: 'text-destructive' },
-  EXCUSED: { label: 'Usprawiedliwiona', className: 'text-muted-foreground' },
+const STATUS_COLOR: Record<AttendanceStatus, string> = {
+  PRESENT: 'text-success',
+  LATE: 'text-warning',
+  ABSENT: 'text-destructive',
+  EXCUSED: 'text-muted-foreground',
 };
 
 interface Props {
@@ -69,7 +70,7 @@ export function StudentAttendance({ studentId, groupPath, onOpenClass }: Props) 
                     <button type="button" onClick={() => onOpenClass(h.class.id)} className="font-medium outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">{h.class.title}</button>
                   ) : <span className="font-medium">{h.class.title}</span>}
                 </span>
-                <span className={cn('shrink-0 font-medium', STATUS[h.status].className)}>{STATUS[h.status].label}</span>
+                <span className={cn('shrink-0 font-medium', STATUS_COLOR[h.status])}>{ATTENDANCE_STATUS_LABEL[h.status]}</span>
               </div>
             ))}
           </RowList>

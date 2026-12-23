@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { ROLE_LABEL, Role } from '@academy/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -8,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useCreateUser, useUpdateUser, useUsers, type User } from '@/hooks/useUsers';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 
-type AccountType = 'TEACHER' | 'STUDENT_ADULT' | 'STUDENT_MINOR' | 'PARENT' | 'ADMIN';
+type AccountType = Exclude<Role, 'STUDENT'> | 'STUDENT_ADULT' | 'STUDENT_MINOR';
 
 interface FormValues {
   email: string;
@@ -34,15 +35,13 @@ interface Props {
 }
 
 const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  TEACHER: 'Nauczyciel',
+  ...ROLE_LABEL,
   STUDENT_ADULT: 'Uczeń pełnoletni',
   STUDENT_MINOR: 'Uczeń niepełnoletni',
-  PARENT: 'Rodzic',
-  ADMIN: 'Administrator',
 };
 
 function accountTypeFromUser(user: User): AccountType {
-  if (user.role === 'STUDENT') return user.isMinor ? 'STUDENT_MINOR' : 'STUDENT_ADULT';
+  if (user.role === Role.STUDENT) return user.isMinor ? 'STUDENT_MINOR' : 'STUDENT_ADULT';
   return user.role as AccountType;
 }
 
@@ -53,13 +52,13 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   const [apiError, setApiError] = useState<string | null>(null);
 
   const defaultAccountType: AccountType = fixedRole
-    ? fixedRole === 'STUDENT' ? 'STUDENT_ADULT' : (fixedRole as AccountType)
+    ? fixedRole === Role.STUDENT ? 'STUDENT_ADULT' : (fixedRole as AccountType)
     : editUser ? accountTypeFromUser(editUser) : 'STUDENT_ADULT';
 
   const [accountType, setAccountType] = useState<AccountType>(defaultAccountType);
   const [parentExpanded, setParentExpanded] = useState(false);
 
-  const { data: parentsData } = useUsers({ role: 'PARENT', limit: 100 });
+  const { data: parentsData } = useUsers({ role: Role.PARENT, limit: 100 });
   const parents = parentsData?.data ?? [];
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
@@ -71,7 +70,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   useEffect(() => {
     setApiError(null);
     const type = fixedRole
-      ? fixedRole === 'STUDENT' ? 'STUDENT_ADULT' : (fixedRole as AccountType)
+      ? fixedRole === Role.STUDENT ? 'STUDENT_ADULT' : (fixedRole as AccountType)
       : editUser ? accountTypeFromUser(editUser) : 'STUDENT_ADULT';
     setAccountType(type);
     setParentExpanded(false);
@@ -97,7 +96,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   }, [editUser, open, reset]); // eslint-disable-line
 
   const roleFromType = (t: AccountType): User['role'] => {
-    if (t === 'STUDENT_ADULT' || t === 'STUDENT_MINOR') return 'STUDENT';
+    if (t === 'STUDENT_ADULT' || t === 'STUDENT_MINOR') return Role.STUDENT;
     return t as User['role'];
   };
 
@@ -153,7 +152,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
 
   const accountTypes: AccountType[] = fixedRole
     ? [defaultAccountType]
-    : ['TEACHER', 'STUDENT_ADULT', 'STUDENT_MINOR', 'PARENT', 'ADMIN'];
+    : [Role.TEACHER, 'STUDENT_ADULT', 'STUDENT_MINOR', Role.PARENT, Role.ADMIN];
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>

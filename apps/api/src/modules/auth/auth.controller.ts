@@ -12,6 +12,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Response, Request } from 'express';
+import { Role } from '@prisma/client';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -83,7 +84,7 @@ export class AuthController {
   @Post('setup-child')
   @HttpCode(HttpStatus.CREATED)
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles('PARENT')
+  @Roles(Role.PARENT)
   async setupChild(
     @Body() dto: SetupChildDto,
     @Req() req: Request & { user: { id: string } },

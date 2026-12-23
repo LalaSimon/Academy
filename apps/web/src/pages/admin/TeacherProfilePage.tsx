@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { startOfDay } from 'date-fns';
 import { Pencil } from 'lucide-react';
+import { ClassStatus, Role } from '@academy/shared';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
 import { TeacherHours } from '@/components/teachers/TeacherHours';
@@ -59,7 +60,7 @@ export function TeacherProfilePage() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <Section title="Najbliższe zajęcia">
             <ClassList hideTeacher flat
-              classes={(classes?.data ?? []).filter((c) => c.status !== 'CANCELLED' && classEnd(c) > now).slice(0, 8)}
+              classes={(classes?.data ?? []).filter((c) => c.status !== ClassStatus.CANCELLED && classEnd(c) > now).slice(0, 8)}
               onOpen={setOpenClassId}
               empty="Brak zaplanowanych zajęć."
             />
@@ -79,7 +80,7 @@ export function TeacherProfilePage() {
         </div>
       )}
 
-      {editing && <UserFormModal open onClose={() => setEditing(false)} editUser={teacher} fixedRole="TEACHER" />}
+      {editing && <UserFormModal open onClose={() => setEditing(false)} editUser={teacher} fixedRole={Role.TEACHER} />}
       {openClass && <ClassPanel key={openClass.id} cls={openClass} onClose={() => setOpenClassId('')} />}
     </div>
   );

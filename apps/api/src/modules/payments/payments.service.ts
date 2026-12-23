@@ -147,15 +147,15 @@ export class PaymentsService {
       (acc, p) => {
         acc.total++;
         acc.totalAmount += Number(p.amount);
-        if (p.status === 'PAID') {
+        if (p.status === PaymentStatus.PAID) {
           acc.paid++;
           acc.paidAmount += Number(p.amount);
         }
-        if (p.status === 'PENDING') {
+        if (p.status === PaymentStatus.PENDING) {
           acc.pending++;
           acc.pendingAmount += Number(p.amount);
         }
-        if (p.status === 'OVERDUE') {
+        if (p.status === PaymentStatus.OVERDUE) {
           acc.overdue++;
           acc.overdueAmount += Number(p.amount);
         }
@@ -249,15 +249,16 @@ export class PaymentsService {
 
   async updateStatus(id: string, dto: UpdatePaymentStatusDto) {
     const { studentId } = await this.findOne(id);
-    const status = dto.status as PaymentStatus;
+    const status = dto.status;
     const payment = await this.billing.withStudentLock(studentId, (tx) =>
       tx.payment.update({
         where: { id },
         data: {
           status,
           // Back to unpaid: a stale date would still read as paid
-          ...(status === 'PAID' && { paidAt: new Date() }),
-          ...((status === 'PENDING' || status === 'OVERDUE') && {
+          ...(status === PaymentStatus.PAID && { paidAt: new Date() }),
+          ...((status === PaymentStatus.PENDING ||
+            status === PaymentStatus.OVERDUE) && {
             paidAt: null,
           }),
         },
@@ -270,7 +271,7 @@ export class PaymentsService {
     );
     await this.billing.syncStudents([studentId]);
 
-    if (dto.status === 'PAID') {
+    if (dto.status === PaymentStatus.PAID) {
       await this.notifications.notifyPaymentConfirmation(payment.studentId, {
         amount: payment.amount.toString(),
         currency: payment.currency,
@@ -327,7 +328,7 @@ export class PaymentsService {
           studentId,
           amount: _sum.amount,
           description: 'Zwrot pieniędzy',
-          status: 'REFUNDED',
+          status: PaymentStatus.REFUNDED,
           dueDate: now,
           paidAt: now,
         },
@@ -344,7 +345,10 @@ export class PaymentsService {
 
   async createCheckout(id: string, returnUrl: string) {
     const payment = await this.findOne(id);
-    if (payment.status !== 'PENDING' && payment.status !== 'OVERDUE') {
+    if (
+      payment.status !== PaymentStatus.PENDING &&
+      payment.status !== PaymentStatus.OVERDUE
+    ) {
       throw new BadRequestException(
         'Only PENDING or OVERDUE payments can be checked out',
       );
@@ -432,7 +436,7 @@ export class PaymentsService {
     session: Stripe.Checkout.Session,
   ) {
     const current = await tx.payment.findUniqueOrThrow({ where: { id } });
-    if (current.status === 'PAID') {
+    if (current.status === PaymentStatus.PAID) {
       // Stripe repeats webhooks; a different session means a second real payment
       if (current.externalId !== session.id) {
         this.logger.warn(`Payment ${id} was paid twice, check ${session.id}`);
@@ -449,7 +453,7 @@ export class PaymentsService {
     return tx.payment.update({
       where: { id },
       data: {
-        status: 'PAID',
+        status: PaymentStatus.PAID,
         paidAt: new Date(),
         amount: paid,
         externalId: session.id,
@@ -474,7 +478,7 @@ export class PaymentsService {
   async markOverdue() {
     // Pobierz przed update, by powiadomić tylko nowo zaległe (updateMany nie zwraca wierszy)
     const becomingOverdue = await this.prisma.payment.findMany({
-      where: { status: 'PENDING', dueDate: { lt: new Date() } },
+      where: { status: PaymentStatus.PENDING, dueDate: { lt: new Date() } },
       select: {
         studentId: true,
         amount: true,
@@ -485,8 +489,8 @@ export class PaymentsService {
     });
 
     const result = await this.prisma.payment.updateMany({
-      where: { status: 'PENDING', dueDate: { lt: new Date() } },
-      data: { status: 'OVERDUE' },
+      where: { status: PaymentStatus.PENDING, dueDate: { lt: new Date() } },
+      data: { status: PaymentStatus.OVERDUE },
     });
 
     for (const p of becomingOverdue) {

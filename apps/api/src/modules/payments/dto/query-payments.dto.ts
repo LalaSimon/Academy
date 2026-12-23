@@ -1,8 +1,9 @@
+import { PaymentStatus } from '@prisma/client';
 import {
   IsDateString,
   IsOptional,
   IsString,
-  IsIn,
+  IsEnum,
   IsInt,
   Min,
   Max,
@@ -25,8 +26,8 @@ export class QueryPaymentsDto {
   search?: string;
 
   @IsOptional()
-  @IsIn(['PENDING', 'PAID', 'OVERDUE', 'REFUNDED', 'CANCELLED'])
-  status?: string;
+  @IsEnum(PaymentStatus)
+  status?: PaymentStatus;
 
   @IsOptional()
   @IsDateString()
