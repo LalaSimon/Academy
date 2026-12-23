@@ -124,21 +124,26 @@ export function useDeleteGroup() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete(`/groups/${id}`),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [GROUPS_KEY] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
+    },
   });
 }
 
 export function useAddStudentToGroup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ groupId, studentId }: { groupId: string; studentId: string }) =>
-      api.post(`/groups/${groupId}/students/${studentId}`),
+    /** `billFrom` (YYYY-MM-DD): first charged day; charged from now on when missing. */
+    mutationFn: ({ groupId, studentId, billFrom }: { groupId: string; studentId: string; billFrom?: string }) =>
+      api.post(`/groups/${groupId}/students/${studentId}`, { billFrom }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
       // Student's profile includes studentGroups — must refresh after membership change
       void qc.invalidateQueries({ queryKey: ['users'] });
       // Zajęcia ucznia wynikają z jego grup
       void qc.invalidateQueries({ queryKey: ['classes'] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
     },
   });
 }
@@ -152,6 +157,7 @@ export function useRemoveStudentFromGroup() {
       void qc.invalidateQueries({ queryKey: [GROUPS_KEY] });
       void qc.invalidateQueries({ queryKey: ['users'] });
       void qc.invalidateQueries({ queryKey: ['classes'] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
     },
   });
 }

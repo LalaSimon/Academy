@@ -6,8 +6,11 @@ import { StudentAttendance } from '@/components/attendance/StudentAttendance';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
 import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
+import { CreditNotice } from '@/components/payments/PaymentItems';
 import { PaymentsTable } from '@/components/payments/PaymentsTable';
+import { DatePicker } from '@/components/ui/date-picker';
 import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { RowList, Section } from '@/components/ui/section';
@@ -16,7 +19,7 @@ import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
 import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
 import { useNow } from '@/hooks/useNow';
-import { usePayments, usePaymentStats } from '@/hooks/usePayments';
+import { usePayments, usePaymentStats, useRefundCredit } from '@/hooks/usePayments';
 import { useLinkParentStudent, useUnlinkParentStudent, useUser, useUsers, type UserDetail } from '@/hooks/useUsers';
 import { classEnd } from '@/lib/classes';
 import { scheduleLabel } from '@/lib/groups';
@@ -74,6 +77,7 @@ function Guardian({ student }: { student: UserDetail }) {
 
 function Groups({ student }: { student: UserDetail }) {
   const [groupId, setGroupId] = useState('');
+  const [billFrom, setBillFrom] = useState('');
   // shortcut: pierwsze 100 grup, wyszukiwarka w liście, gdy szkoła przekroczy tę liczbę
   const { data: groups } = useGroups({ limit: 100 });
   const add = useAddStudentToGroup();
@@ -88,7 +92,7 @@ function Groups({ student }: { student: UserDetail }) {
     if (!selected) return;
     const full = selected._count.students >= selected.maxStudents;
     if (full && !confirm(`Grupa „${selected.name}” jest pełna (${selected._count.students} z ${selected.maxStudents}). Zapisać mimo to?`)) return;
-    add.mutate({ groupId: selected.id, studentId: student.id }, { onError, onSuccess: () => { setGroupId(''); toast.success(`Zapisano do grupy ${selected.name}`); } });
+    add.mutate({ groupId: selected.id, studentId: student.id, billFrom: billFrom || undefined }, { onError, onSuccess: () => { setGroupId(''); setBillFrom(''); toast.success(`Zapisano do grupy ${selected.name}`); } });
   };
 
   return (
@@ -112,20 +116,28 @@ function Groups({ student }: { student: UserDetail }) {
         </RowList>
       )}
       {groups && available.length === 0 ? <p className="text-muted-foreground">Nie ma innych grup do wyboru.</p> : (
-        <div className="flex gap-2">
-          <Select value={groupId} onValueChange={(v: string | null) => setGroupId(v ?? '')}>
-            <SelectTrigger className="min-w-0 flex-1" aria-label="Grupa">
-              <SelectValue>{(v: string) => available.find((g) => g.id === v)?.name ?? 'Wybierz grupę'}</SelectValue>
-            </SelectTrigger>
-            <SelectContent align="end" className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
-              {available.map((g) => (
-                <SelectItem key={g.id} value={g.id}>
-                  {[g.name, scheduleLabel(g.schedules), `${g._count.students} z ${g.maxStudents} miejsc`].filter(Boolean).join(', ')}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" disabled={!selected || add.isPending} onClick={enrol}>Zapisz</Button>
+        <div className="space-y-2">
+          <div className="flex gap-2">
+            <Select value={groupId} onValueChange={(v: string | null) => setGroupId(v ?? '')}>
+              <SelectTrigger className="min-w-0 flex-1" aria-label="Grupa">
+                <SelectValue>{(v: string) => available.find((g) => g.id === v)?.name ?? 'Wybierz grupę'}</SelectValue>
+              </SelectTrigger>
+              <SelectContent align="end" className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
+                {available.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>
+                    {[g.name, scheduleLabel(g.schedules), `${g._count.students} z ${g.maxStudents} miejsc`].filter(Boolean).join(', ')}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="outline" disabled={!selected || add.isPending} onClick={enrol}>Zapisz</Button>
+          </div>
+          {selected && (
+            <div className="space-y-1">
+              <Label htmlFor="bill-from">Naliczaj płatności od</Label>
+              <DatePicker id="bill-from" value={billFrom} onChange={setBillFrom} placeholder="Od dziś" />
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -144,6 +156,7 @@ export function StudentProfilePage() {
   const { data: upcoming } = useClasses({ studentId, from: startOfDay(now).toISOString(), limit: 20 });
   const { data: payments } = usePayments({ studentId, limit: 100 });
   const { data: money } = usePaymentStats({ studentId });
+  const refundCredit = useRefundCredit();
 
   const tabs: PageTab[] = [
     { id: 'przeglad', label: 'Przegląd' },
@@ -206,6 +219,19 @@ export function StudentProfilePage() {
               {' '}Zapłacono dotąd {formatMoney(money.paidAmount)}.
             </p>
           )}
+          <CreditNotice items={payments?.credit}>
+            {(amount) => (
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-foreground"
+                disabled={refundCredit.isPending}
+                onClick={() => confirm(`Czy ${amount} wróciło już do ucznia, np. przelewem? Aplikacja sama nie wykonuje zwrotu.`) && refundCredit.mutate(studentId, { onError: () => toast.error('Nie udało się zapisać zwrotu') })}
+              >
+                Zapisz zwrot
+              </Button>
+            )}
+          </CreditNotice>
           <PaymentsTable payments={payments?.data ?? []} showStudent={false} empty="Ten uczeń nie ma jeszcze płatności." />
         </div>
       )}

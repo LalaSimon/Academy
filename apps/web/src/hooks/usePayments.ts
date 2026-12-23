@@ -1,6 +1,14 @@
 import { keepPreviousData, useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
+export interface PaymentItem {
+  id: string;
+  description: string;
+  classDate: string | null;
+  /** Negative: lowers the payment, the description says why. */
+  amount: string;
+}
+
 export interface Payment {
   id: string;
   studentId: string;
@@ -15,6 +23,8 @@ export interface Payment {
   externalId: string | null;
   paymentProvider: string | null;
   createdAt: string;
+  /** Empty for payments entered by hand. */
+  items: PaymentItem[];
   student: { id: string; firstName: string; lastName: string; email: string };
 }
 
@@ -56,7 +66,7 @@ export function usePayments({ enabled = true, ...query }: PaymentsQuery = {}) {
     placeholderData: keepPreviousData,
     queryFn: () =>
       api
-        .get<{ data: Payment[]; total: number; page: number; limit: number }>('/payments', { params: query })
+        .get<{ data: Payment[]; total: number; page: number; limit: number; credit: PaymentItem[] }>('/payments', { params: query })
         .then((r) => r.data),
     enabled,
   });
@@ -114,6 +124,15 @@ export function useUpdatePaymentStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       api.patch<Payment>(`/payments/${id}/status`, { status }).then((r) => r.data),
+    onSuccess: () => invalidatePayments(qc),
+  });
+}
+
+/** The credit was paid back outside the app and must not lower the next payment. */
+export function useRefundCredit() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (studentId: string) => api.post(`/payments/credit/${studentId}/refund`),
     onSuccess: () => invalidatePayments(qc),
   });
 }

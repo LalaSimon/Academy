@@ -101,7 +101,11 @@ export function useCreateClass() {
   return useMutation({
     mutationFn: (payload: CreateClassPayload) =>
       api.post<Class>('/classes', payload).then((r) => r.data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: [CLASSES_KEY] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
+      void qc.invalidateQueries({ queryKey: ['users'] });
+    },
   });
 }
 
@@ -112,6 +116,7 @@ export function useUpdateClass() {
       api.patch<Class>(`/classes/${id}`, payload).then((r) => r.data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
       // Class title/scheduledAt appear in teacher stats and attendance history
       void qc.invalidateQueries({ queryKey: ['users'] });
       void qc.invalidateQueries({ queryKey: ['attendance', 'student'] });
@@ -127,6 +132,7 @@ export function useUpdateClassStatus() {
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['attendance', 'recent'] });
       void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
       // COMPLETED status change directly affects teacher stats (hours, completed count)
       void qc.invalidateQueries({ queryKey: ['users'] });
     },
@@ -149,6 +155,7 @@ export function useUpdateBatch() {
       api.patch<Class[]>(`/classes/batch/${batchId}`, payload).then((r) => r.data),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
       void qc.invalidateQueries({ queryKey: ['users'] });
       void qc.invalidateQueries({ queryKey: ['attendance', 'student'] });
     },
@@ -161,6 +168,7 @@ export function useDeleteBatch() {
     mutationFn: (batchId: string) => api.delete(`/classes/batch/${batchId}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
       void qc.invalidateQueries({ queryKey: ['users'] });
     },
   });
@@ -172,6 +180,7 @@ export function useDeleteClass() {
     mutationFn: (id: string) => api.delete(`/classes/${id}`),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: [CLASSES_KEY] });
+      void qc.invalidateQueries({ queryKey: ['payments'] });
       void qc.invalidateQueries({ queryKey: ['users'] });
     },
   });

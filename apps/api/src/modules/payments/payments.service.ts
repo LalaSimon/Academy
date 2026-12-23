@@ -1,5 +1,6 @@
 import {
   Injectable,
+  Logger,
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
@@ -16,18 +17,26 @@ import {
 } from './dto/update-payment.dto';
 import { QueryPaymentsDto } from './dto/query-payments.dto';
 import { QueryStatsDto } from './dto/query-stats.dto';
-import { PaymentStatus } from '@prisma/client';
+import { PaymentStatus, Prisma } from '@prisma/client';
+import { BillingService } from '../billing/billing.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import Stripe from 'stripe';
 
+const ITEMS = {
+  select: { id: true, description: true, classDate: true, amount: true },
+  orderBy: { classDate: 'asc' as const },
+};
+
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
   private readonly stripe: Stripe;
   private readonly webhookSecret: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
+    private readonly billing: BillingService,
     config: ConfigService,
   ) {
     // `getOrThrow`, nie `?? ''` — pusty sekret webhooka nie odrzucałby żądań,
@@ -86,22 +95,36 @@ export class PaymentsService {
         });
     }
 
-    const [data, total] = await Promise.all([
+    const [data, total, credit] = await Promise.all([
       this.prisma.payment.findMany({
         where,
         include: {
           student: {
             select: { id: true, firstName: true, lastName: true, email: true },
           },
+          items: ITEMS,
         },
         orderBy: { dueDate: 'desc' },
         skip: (page - 1) * limit,
         take: limit,
       }),
       this.prisma.payment.count({ where }),
+      studentId
+        ? this.prisma.paymentItem.findMany({
+            where: { studentId, paymentId: null },
+            ...ITEMS,
+          })
+        : [],
     ]);
 
-    return { data, total, page, limit };
+    // `credit`: what lowers this student's next payment, and why
+    return {
+      data,
+      total,
+      page,
+      limit,
+      credit,
+    };
   }
 
   async getStats(query: QueryStatsDto) {
@@ -160,6 +183,7 @@ export class PaymentsService {
         student: {
           select: { id: true, firstName: true, lastName: true, email: true },
         },
+        items: ITEMS,
       },
     });
     if (!payment) throw new NotFoundException(`Payment ${id} not found`);
@@ -224,19 +248,27 @@ export class PaymentsService {
   }
 
   async updateStatus(id: string, dto: UpdatePaymentStatusDto) {
-    await this.findOne(id);
-    const payment = await this.prisma.payment.update({
-      where: { id },
-      data: {
-        status: dto.status as PaymentStatus,
-        paidAt: dto.status === 'PAID' ? new Date() : undefined,
-      },
-      include: {
-        student: {
-          select: { id: true, firstName: true, lastName: true, email: true },
+    const { studentId } = await this.findOne(id);
+    const status = dto.status as PaymentStatus;
+    const payment = await this.billing.withStudentLock(studentId, (tx) =>
+      tx.payment.update({
+        where: { id },
+        data: {
+          status,
+          // Back to unpaid: a stale date would still read as paid
+          ...(status === 'PAID' && { paidAt: new Date() }),
+          ...((status === 'PENDING' || status === 'OVERDUE') && {
+            paidAt: null,
+          }),
         },
-      },
-    });
+        include: {
+          student: {
+            select: { id: true, firstName: true, lastName: true, email: true },
+          },
+        },
+      }),
+    );
+    await this.billing.syncStudents([studentId]);
 
     if (dto.status === 'PAID') {
       await this.notifications.notifyPaymentConfirmation(payment.studentId, {
@@ -268,8 +300,44 @@ export class PaymentsService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const payment = await this.findOne(id);
+    // Billing would issue it again; cancelling is what makes the decision stick
+    if (payment.items.length > 0) {
+      throw new BadRequestException(
+        'Płatność naliczoną z zajęć anuluj zmianą statusu',
+      );
+    }
     return this.prisma.payment.delete({ where: { id } });
+  }
+
+  /** Credit paid back by hand, e.g. by bank transfer: stops lowering next payments. */
+  async refundCredit(studentId: string) {
+    return this.billing.withStudentLock(studentId, async (tx) => {
+      const where = { studentId, paymentId: null };
+      const { _sum } = await tx.paymentItem.aggregate({
+        where,
+        _sum: { amount: true },
+      });
+      if (!_sum.amount) {
+        throw new BadRequestException('Nie ma kwoty do zwrotu');
+      }
+      const now = new Date();
+      const payment = await tx.payment.create({
+        data: {
+          studentId,
+          amount: _sum.amount,
+          description: 'Zwrot pieniędzy',
+          status: 'REFUNDED',
+          dueDate: now,
+          paidAt: now,
+        },
+      });
+      await tx.paymentItem.updateMany({
+        where,
+        data: { paymentId: payment.id },
+      });
+      return payment;
+    });
   }
 
   // ── Stripe ────────────────────────────────────────────────────────────────
@@ -333,15 +401,20 @@ export class PaymentsService {
       const paymentId = session.metadata?.paymentId;
       if (!paymentId) return { received: true };
 
-      const payment = await this.prisma.payment.update({
+      const found = await this.prisma.payment.findUnique({
         where: { id: paymentId },
-        data: {
-          status: 'PAID',
-          paidAt: new Date(),
-          externalId: session.id,
-          paymentProvider: 'stripe',
-        },
+        select: { studentId: true },
       });
+      if (!found) {
+        this.logger.error(`Stripe paid for a missing payment ${paymentId}`);
+        return { received: true };
+      }
+      const payment = await this.billing.withStudentLock(
+        found.studentId,
+        (tx) => this.settleByCard(tx, paymentId, session),
+      );
+      if (!payment) return { received: true };
+      await this.billing.syncStudents([payment.studentId]);
 
       await this.notifications.notifyPaymentConfirmation(payment.studentId, {
         amount: payment.amount.toString(),
@@ -351,6 +424,48 @@ export class PaymentsService {
     }
 
     return { received: true };
+  }
+
+  private async settleByCard(
+    tx: Prisma.TransactionClient,
+    id: string,
+    session: Stripe.Checkout.Session,
+  ) {
+    const current = await tx.payment.findUniqueOrThrow({ where: { id } });
+    if (current.status === 'PAID') {
+      // Stripe repeats webhooks; a different session means a second real payment
+      if (current.externalId !== session.id) {
+        this.logger.warn(`Payment ${id} was paid twice, check ${session.id}`);
+      }
+      return null;
+    }
+    // Classes may change while the checkout page is open. What was really paid
+    // counts, and the difference carries over to the next payment.
+    const paid =
+      session.amount_total === null
+        ? current.amount
+        : new Prisma.Decimal(session.amount_total).div(100);
+    const difference = paid.minus(current.amount);
+    return tx.payment.update({
+      where: { id },
+      data: {
+        status: 'PAID',
+        paidAt: new Date(),
+        amount: paid,
+        externalId: session.id,
+        paymentProvider: 'stripe',
+        ...(!difference.isZero() && {
+          items: {
+            create: {
+              sourceId: `stripe:${session.id}`,
+              description: 'Różnica we wpłacie kartą',
+              amount: difference,
+              studentId: current.studentId,
+            },
+          },
+        }),
+      },
+    });
   }
 
   // ── Cron ──────────────────────────────────────────────────────────────────
@@ -384,100 +499,6 @@ export class PaymentsService {
     }
 
     return result;
-  }
-
-  // Runs 1st of every month at 00:05 — creates monthly payments for recurring classes
-  @Cron('5 0 1 * *')
-  async createMonthlyPayments() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = now.getMonth() + 1; // 1-indexed
-
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
-    const dueDate = new Date(year, month - 1, 14);
-
-    // All recurring classes (have scheduleId) with price, not cancelled
-    const classes = await this.prisma.class.findMany({
-      where: {
-        scheduleId: { not: null },
-        pricePerClass: { not: null },
-        scheduledAt: { gte: startOfMonth, lte: endOfMonth },
-        status: { not: 'CANCELLED' },
-      },
-      include: {
-        group: {
-          select: {
-            id: true,
-            name: true,
-            students: {
-              where: { isActive: true },
-              select: { studentId: true },
-            },
-          },
-        },
-      },
-    });
-
-    // Aggregate: groupId → { totalAmount, classCount, studentIds, groupName }
-    const byGroup = new Map<
-      string,
-      {
-        totalAmount: number;
-        classCount: number;
-        studentIds: string[];
-        groupName: string;
-      }
-    >();
-
-    for (const cls of classes) {
-      if (!cls.groupId || !cls.pricePerClass) continue;
-      const key = cls.groupId;
-      if (!byGroup.has(key)) {
-        byGroup.set(key, {
-          totalAmount: 0,
-          classCount: 0,
-          studentIds: cls.group!.students.map((s) => s.studentId),
-          groupName: cls.group!.name,
-        });
-      }
-      const entry = byGroup.get(key)!;
-      entry.totalAmount += Number(cls.pricePerClass);
-      entry.classCount++;
-    }
-
-    const monthName = startOfMonth.toLocaleString('pl', {
-      month: 'long',
-      year: 'numeric',
-    });
-
-    for (const [
-      groupId,
-      { totalAmount, classCount, studentIds, groupName },
-    ] of byGroup) {
-      const priceEach =
-        classCount > 0 ? Math.round(totalAmount / classCount) : 0;
-
-      for (const studentId of studentIds) {
-        const exists = await this.prisma.payment.findFirst({
-          where: { studentId, groupId, periodStart: startOfMonth },
-        });
-        if (exists) continue;
-
-        await this.prisma.payment.create({
-          data: {
-            studentId,
-            groupId,
-            amount: totalAmount.toFixed(2),
-            currency: 'PLN',
-            description: `${groupName} — ${monthName} (${classCount} lekcji × ${priceEach} PLN)`,
-            dueDate,
-            periodStart: startOfMonth,
-            periodEnd: endOfMonth,
-          },
-        });
-      }
-    }
   }
 
   async getParentChildIds(parentId: string): Promise<string[]> {

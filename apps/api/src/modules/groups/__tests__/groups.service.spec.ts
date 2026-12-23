@@ -1,6 +1,7 @@
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { BillingService } from '../../billing/billing.service';
 import { ClassCalendarService } from '../../google/class-calendar.service';
 import { GroupsService } from '../groups.service';
 
@@ -32,6 +33,8 @@ const mockPrisma = {
     count: jest.fn(),
   },
   groupStudent: {
+    findUnique: jest.fn(),
+    findMany: jest.fn().mockResolvedValue([]),
     upsert: jest.fn(),
     update: jest.fn(),
     deleteMany: jest.fn(),
@@ -47,6 +50,12 @@ const mockPrisma = {
   ),
 };
 
+const billingMock = {
+  syncClasses: jest.fn(),
+  syncStudents: jest.fn(),
+  syncGroup: jest.fn(),
+};
+
 describe('GroupsService', () => {
   let service: GroupsService;
 
@@ -54,6 +63,7 @@ describe('GroupsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GroupsService,
+        { provide: BillingService, useValue: billingMock },
         { provide: PrismaService, useValue: mockPrisma },
         {
           provide: ClassCalendarService,
@@ -172,6 +182,28 @@ describe('GroupsService', () => {
       });
       await service.addStudent('group-1', 'student-1');
       expect(mockPrisma.groupStudent.upsert).toHaveBeenCalled();
+      expect(billingMock.syncStudents).toHaveBeenCalledWith(['student-1']);
+    });
+
+    it('starts charging on the chosen day', async () => {
+      mockPrisma.group.findUnique.mockResolvedValue({ id: 'group-1' });
+      await service.addStudent('group-1', 'student-1', '2027-01-20');
+      expect(mockPrisma.groupStudent.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ billFrom: new Date(2027, 0, 20) }),
+        }),
+      );
+    });
+
+    it('keeps the charging date when the student is already enrolled', async () => {
+      mockPrisma.group.findUnique.mockResolvedValue({ id: 'group-1' });
+      mockPrisma.groupStudent.findUnique.mockResolvedValue({ isActive: true });
+      await service.addStudent('group-1', 'student-1');
+      expect(mockPrisma.groupStudent.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          update: { isActive: true, billFrom: undefined },
+        }),
+      );
     });
 
     it('should soft-remove student from group', async () => {

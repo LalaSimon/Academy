@@ -4,6 +4,7 @@ import { ClassStatus } from '@prisma/client';
 import { ClassesService } from '../classes.service';
 import { PrismaService } from '../../../prisma/prisma.service';
 import { InAppNotificationsService } from '../../notifications/in-app-notifications.service';
+import { BillingService } from '../../billing/billing.service';
 import { ClassCalendarService } from '../../google/class-calendar.service';
 
 const mockClass = {
@@ -60,6 +61,12 @@ const calendarMock = {
   classIdsInBatch: jest.fn().mockResolvedValue([]),
 };
 
+const billingMock = {
+  syncClasses: jest.fn(),
+  syncStudents: jest.fn(),
+  syncGroup: jest.fn(),
+};
+
 describe('ClassesService', () => {
   let service: ClassesService;
 
@@ -70,6 +77,7 @@ describe('ClassesService', () => {
         { provide: PrismaService, useValue: prismaMock },
         { provide: InAppNotificationsService, useValue: notificationsMock },
         { provide: ClassCalendarService, useValue: calendarMock },
+        { provide: BillingService, useValue: billingMock },
       ],
     }).compile();
     service = module.get(ClassesService);

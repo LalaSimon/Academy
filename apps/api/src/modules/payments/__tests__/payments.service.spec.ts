@@ -2,6 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PaymentsService } from '../payments.service';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { BillingService } from '../../billing/billing.service';
 import { NotificationsService } from '../../notifications/notifications.service';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
 
@@ -47,6 +48,7 @@ const mockPayment = {
   providerData: null,
   createdAt: new Date(),
   updatedAt: new Date(),
+  items: [],
   student: {
     id: 'stu1',
     firstName: 'Jan',
@@ -65,6 +67,9 @@ const prismaMock = {
     updateMany: jest.fn(),
     delete: jest.fn(),
   },
+  paymentItem: {
+    findMany: jest.fn().mockResolvedValue([]),
+  },
   user: {
     findUnique: jest.fn(),
   },
@@ -72,6 +77,13 @@ const prismaMock = {
     findUnique: jest.fn(),
   },
   $transaction: jest.fn(),
+};
+
+const billingMock = {
+  syncStudents: jest.fn(),
+  withStudentLock: jest.fn((_id: string, work: (tx: unknown) => unknown) =>
+    work(prismaMock),
+  ),
 };
 
 describe('PaymentsService', () => {
@@ -83,6 +95,7 @@ describe('PaymentsService', () => {
         PaymentsService,
         { provide: PrismaService, useValue: prismaMock },
         { provide: NotificationsService, useValue: notificationsMock },
+        { provide: BillingService, useValue: billingMock },
         { provide: ConfigService, useValue: configMock },
       ],
     }).compile();
@@ -101,6 +114,7 @@ describe('PaymentsService', () => {
           PaymentsService,
           { provide: PrismaService, useValue: prismaMock },
           { provide: NotificationsService, useValue: notificationsMock },
+          { provide: BillingService, useValue: billingMock },
           { provide: ConfigService, useValue: { getOrThrow: spy } },
         ],
       }).compile();
@@ -318,9 +332,19 @@ describe('PaymentsService', () => {
 
       expect(prismaMock.payment.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ paidAt: undefined }),
+          data: { status: 'CANCELLED' },
         }),
       );
+    });
+
+    it('rebills the student after a status change', async () => {
+      prismaMock.payment.findUnique.mockResolvedValue(mockPayment);
+      prismaMock.payment.update.mockResolvedValue(mockPayment);
+      await service.updateStatus('pay1', { status: 'PENDING' });
+      expect(prismaMock.payment.update).toHaveBeenCalledWith(
+        expect.objectContaining({ data: { status: 'PENDING', paidAt: null } }),
+      );
+      expect(billingMock.syncStudents).toHaveBeenCalledWith(['stu1']);
     });
   });
 
@@ -423,6 +447,15 @@ describe('PaymentsService', () => {
       expect(prismaMock.payment.delete).toHaveBeenCalledWith({
         where: { id: 'pay1' },
       });
+    });
+
+    it('refuses to delete a payment billed from classes', async () => {
+      prismaMock.payment.findUnique.mockResolvedValue({
+        ...mockPayment,
+        items: [{ id: 'i1' }],
+      });
+      await expect(service.remove('pay1')).rejects.toThrow(BadRequestException);
+      expect(prismaMock.payment.delete).not.toHaveBeenCalled();
     });
 
     it('throws NotFoundException for missing payment', async () => {

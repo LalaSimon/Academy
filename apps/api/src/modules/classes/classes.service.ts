@@ -4,6 +4,7 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { InAppNotificationsService } from '../notifications/in-app-notifications.service';
 import { ClassCalendarService } from '../google/class-calendar.service';
 import { formatPlDateTime } from '../../common/utils/format-date';
+import { BillingService } from '../billing/billing.service';
 import { CreateClassDto } from './dto/create-class.dto';
 import { UpdateClassDto } from './dto/update-class.dto';
 import { ClassQueryDto, MAX_CLASSES_PAGE_SIZE } from './dto/class-query.dto';
@@ -51,6 +52,7 @@ export class ClassesService {
     private prisma: PrismaService,
     private notifications: InAppNotificationsService,
     private calendar: ClassCalendarService,
+    private billing: BillingService,
   ) {}
 
   /**
@@ -162,10 +164,7 @@ export class ClassesService {
     if (dto.groupId) {
       const group = await this.prisma.group.findUnique({
         where: { id: dto.groupId },
-        select: {
-          teacherId: true,
-          students: { where: { isActive: true }, select: { studentId: true } },
-        },
+        select: { teacherId: true },
       });
       if (!teacherId) teacherId = group?.teacherId;
 
@@ -177,34 +176,14 @@ export class ClassesService {
           durationMin: dto.durationMin,
           meetLink: dto.meetLink,
           pricePerClass: dto.pricePerClass,
+          billing: 'SINGLE',
           groupId: dto.groupId,
           teacherId,
         },
         select: CLASS_SELECT,
       });
 
-      if (dto.pricePerClass && group?.students.length) {
-        const dueDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-        const date = new Date(dto.scheduledAt).toLocaleDateString('pl-PL', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        });
-        const description = `${dto.title} — ${date} (${Number(dto.pricePerClass).toFixed(0)} PLN)`;
-        await this.prisma.$transaction(
-          group.students.map((gs) =>
-            this.prisma.payment.create({
-              data: {
-                studentId: gs.studentId,
-                amount: dto.pricePerClass!,
-                currency: 'PLN',
-                description,
-                dueDate,
-              },
-            }),
-          ),
-        );
-      }
+      await this.billing.syncClasses([cls.id]);
 
       // Gałąź grupowa ma własne wyjście z metody — łatwo ją przeoczyć przy
       // zmianach obejmujących „koniec create" (tak powstał brak linków dla
@@ -222,6 +201,7 @@ export class ClassesService {
         durationMin: dto.durationMin,
         meetLink: dto.meetLink,
         pricePerClass: dto.pricePerClass,
+        billing: 'SINGLE',
         studentId: dto.studentId,
         teacherId,
       },
@@ -232,24 +212,7 @@ export class ClassesService {
       await this.prisma.attendance.create({
         data: { classId: cls.id, studentId: dto.studentId, status: 'PRESENT' },
       });
-
-      if (dto.pricePerClass) {
-        const dueDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-        const date = new Date(dto.scheduledAt).toLocaleDateString('pl-PL', {
-          day: 'numeric',
-          month: 'long',
-          year: 'numeric',
-        });
-        await this.prisma.payment.create({
-          data: {
-            studentId: dto.studentId,
-            amount: dto.pricePerClass,
-            currency: 'PLN',
-            description: `${dto.title} — ${date} (${Number(dto.pricePerClass).toFixed(0)} PLN)`,
-            dueDate,
-          },
-        });
-      }
+      await this.billing.syncClasses([cls.id]);
     }
 
     await this.calendar.attach([cls.id]);
@@ -275,6 +238,8 @@ export class ClassesService {
       await this.calendar.sync([id]);
     }
 
+    await this.billing.syncClasses([id]);
+
     // `updated` pochodzi sprzed synchronizacji — odczytujemy ponownie, żeby
     // front dostał świeży link.
     return this.findOne(id);
@@ -286,6 +251,7 @@ export class ClassesService {
     await this.calendar.detach([id]);
     await this.prisma.attendance.deleteMany({ where: { classId: id } });
     await this.prisma.class.delete({ where: { id } });
+    await this.billing.syncClasses([id]);
   }
 
   async updateBatch(batchId: string, dto: UpdateBatchDto) {
@@ -341,6 +307,7 @@ export class ClassesService {
 
     // Przesunięcie dat całej serii — bez tego kalendarz zostaje przy starych.
     await this.calendar.sync(await this.calendar.classIdsInBatch(batchId));
+    await this.billing.syncClasses(classes.map((c) => c.id));
 
     return this.prisma.class.findMany({
       where: { batchId },
@@ -350,10 +317,12 @@ export class ClassesService {
   }
 
   async removeBatch(batchId: string) {
+    const ids = await this.calendar.classIdsInBatch(batchId);
     // PRZED usunięciem — potem nie ma skąd wziąć googleEventId.
-    await this.calendar.detach(await this.calendar.classIdsInBatch(batchId));
+    await this.calendar.detach(ids);
     await this.prisma.attendance.deleteMany({ where: { class: { batchId } } });
     await this.prisma.class.deleteMany({ where: { batchId } });
+    await this.billing.syncClasses(ids);
   }
 
   async updateStatus(id: string, status: ClassStatus, cancelReason?: string) {
@@ -363,6 +332,8 @@ export class ClassesService {
       data: { status, ...(cancelReason && { cancelReason }) },
       select: CLASS_SELECT,
     });
+
+    await this.billing.syncClasses([id]);
 
     if (status === 'CANCELLED') {
       const studentIds = await this.getClassStudentIds(updated);

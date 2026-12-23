@@ -22,6 +22,7 @@ import {
   AccessControlService,
   type RequestUser,
 } from '../../common/access/access-control.service';
+import { EnrolStudentDto } from './dto/enrol-student.dto';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { GroupQueryDto } from './dto/group-query.dto';
@@ -84,8 +85,12 @@ export class GroupsController {
   @Post(':id/students/:studentId')
   @Roles(Role.ADMIN)
   @HttpCode(HttpStatus.CREATED)
-  addStudent(@Param('id') id: string, @Param('studentId') studentId: string) {
-    return this.groupsService.addStudent(id, studentId);
+  addStudent(
+    @Param('id') id: string,
+    @Param('studentId') studentId: string,
+    @Body() dto?: EnrolStudentDto,
+  ) {
+    return this.groupsService.addStudent(id, studentId, dto?.billFrom);
   }
 
   @Delete(':id/students/:studentId')
