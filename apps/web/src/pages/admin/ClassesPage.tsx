@@ -255,7 +255,7 @@ export function ClassesPage() {
                       </span>
                     </div>
                     <p className="text-[12px] text-muted-foreground mt-0.5">
-                      {cls.group?.name ?? cls.student ? `${cls.student?.firstName} ${cls.student?.lastName} (1:1)` : '—'} &middot; {new Date(cls.scheduledAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} &middot; {cls.durationMin} min
+                      {cls.group?.name ?? (cls.student ? `${cls.student.firstName} ${cls.student.lastName} (1:1)` : '—')} &middot; {new Date(cls.scheduledAt).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })} &middot; {cls.durationMin} min
                       {' '}&middot;{' '}{(teacher as { firstName: string | null; lastName: string | null }).firstName} {(teacher as { firstName: string | null; lastName: string | null }).lastName}
                     </p>
                   </div>
