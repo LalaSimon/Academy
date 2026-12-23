@@ -257,3 +257,24 @@ jobs:
           name: playwright-report
           path: playwright-report/
           retention-days: 7
+
+  docker:
+    name: Docker — production stack
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Start production stack
+        run: |
+          sed -E 's/^([A-Z_]+)=$/\1=ci-dummy/; s/^DOMAIN=.*/DOMAIN=localhost/' .env.prod.example > .env
+          docker compose -f docker-compose.prod.yml up -d --build --wait --wait-timeout 180
+
+      # `-k`: dla localhost Caddy wystawia certyfikat z własnego CA.
+      - name: Check API and web through Caddy
+        run: |
+          curl -fsk --retry 10 --retry-all-errors --retry-delay 1 https://localhost/api/v1/health
+          curl -fsk https://localhost/ | grep -q 'id="root"'
+
+      - name: Show logs
+        if: failure()
+        run: docker compose -f docker-compose.prod.yml logs --tail 50

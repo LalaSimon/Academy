@@ -14,6 +14,7 @@ import { PrismaService } from '../src/prisma/prisma.service';
  * tu nie dopisze. Czyj jest zasób, sprawdza `e2e/access-control.spec.ts`.
  */
 const PUBLIC = [
+  'GET /health',
   'POST /auth/login',
   'POST /auth/register',
   'GET /auth/verify-email',

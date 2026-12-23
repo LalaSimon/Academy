@@ -1,22 +1,18 @@
-import { Test, TestingModule } from '@nestjs/testing';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { PrismaService } from './prisma/prisma.service';
 
 describe('AppController', () => {
-  let appController: AppController;
+  it('health: 503 bez szczegółów, gdy baza nie odpowiada', async () => {
+    const $queryRaw = jest.fn().mockResolvedValueOnce([]);
+    const controller = new AppController({
+      $queryRaw,
+    } as unknown as PrismaService);
+    await expect(controller.health()).resolves.toEqual({ status: 'ok' });
 
-  beforeEach(async () => {
-    const app: TestingModule = await Test.createTestingModule({
-      controllers: [AppController],
-      providers: [AppService],
-    }).compile();
-
-    appController = app.get<AppController>(AppController);
-  });
-
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+    $queryRaw.mockRejectedValueOnce(new Error('host=postgres'));
+    await expect(controller.health()).rejects.toMatchObject({
+      status: 503,
+      message: 'Service Unavailable',
     });
   });
 });

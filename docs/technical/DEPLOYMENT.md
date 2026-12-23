@@ -181,26 +181,26 @@ Kluczowe: **żaden port poza 80/443 nie jest mapowany na hosta.** Dziś compose 
 `5432`, `6379`, `9000`, `9001` — w dev wygodne, na produkcji oznacza publicznie dostępną
 bazę.
 
-## Czego brakuje w repo, żeby to postawić
+## Wdrożenie krok po kroku
 
-Stan faktyczny na 2026-08-11 — zweryfikowany w kodzie, nie z pamięci:
+Wymaga serwera z Dockerem, otwartych portów 80 i 443 oraz rekordu A domeny.
 
-| Element | Stan |
-|---|---|
-| `apps/api/Dockerfile` (produkcyjny) | ✗ **nie istnieje** — jest tylko `Dockerfile.dev` |
-| `apps/web/Dockerfile` (produkcyjny) | ✗ **nie istnieje** — jest tylko `Dockerfile.dev` |
-| `docker-compose.prod.yml` | ✗ nie istnieje |
-| `Caddyfile` | ✗ nie istnieje |
-| `.dockerignore` | ✗ nie istnieje |
-| Health check endpoint | ✗ nie istnieje (`/health` nie jest zarejestrowany) |
-| Skrypt tworzący pierwszego admina | ✗ nie istnieje (`e2e/helpers/seed.js` to fixture testowy) |
-| Pipeline deploy | ✗ jest tylko `ci.yml` |
-| Monitoring / error tracking | ✗ brak (żadnego Sentry/pino/OTel) |
+```bash
+git clone https://github.com/LalaSimon/Academy.git && cd Academy
+cp .env.prod.example .env && chmod 600 .env    # uzupełnij wszystkie puste pola
 
-`Dockerfile.dev` obu aplikacji robi `npm install` i uruchamia tryb watch — nie nadaje
-się na produkcję ani rozmiarem, ani sposobem uruchomienia. Potrzebne są obrazy
-wieloetapowe: build → `node:24-alpine` z samym `dist` i produkcyjnymi zależnościami dla
-API, oraz build → statyczne pliki serwowane przez Caddy dla frontendu.
+docker compose -f docker-compose.prod.yml up -d --build --wait
+curl https://TWOJA-DOMENA/api/v1/health        # {"status":"ok"}
+
+# Pierwszy admin; hasło pokazuje się tylko raz
+docker compose -f docker-compose.prod.yml exec api \
+  node dist/cli/create-admin EMAIL IMIĘ NAZWISKO
+```
+
+Aktualizacja: `git pull` i to samo `up -d --build --wait`. Migracje idą same przed startem
+API, a nieudana migracja go zatrzymuje. **Najpierw kopia bazy** (Faza 6.3).
+
+Nadal brakuje: backupów (6.3), monitoringu (6.6) i automatycznego wdrożenia (6.7).
 
 ## Szacunkowy koszt miesięczny
 

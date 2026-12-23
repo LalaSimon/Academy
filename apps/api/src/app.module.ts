@@ -9,6 +9,7 @@ import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { throttlerTiers } from './common/throttling/throttle.config';
+import { AppController } from './app.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { AccessControlModule } from './common/access/access-control.module';
 import { ThrottlingModule } from './common/throttling/throttling.module';
@@ -49,6 +50,7 @@ import { RequestLoggerMiddleware } from './common/middleware/request-logger.midd
     ReportsModule,
     NotificationsModule,
   ],
+  controllers: [AppController],
   providers: [
     // Globalnie, żeby nowa trasa była objęta limitem z automatu — poprzednio
     // ochronę trzeba było pamiętać dodać ręcznie i przy 167 trasach zapomniano.

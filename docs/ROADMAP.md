@@ -623,7 +623,8 @@ SQL injection: brak (40 żądań, zero surowego SQL). Znalezione i zamknięte:
 - [x] **Baza** — API na koncie bez superusera, porty Postgresa i MinIO tylko na `127.0.0.1`,
       Redis usunięty
 - [x] **Zależności** — zero krytycznych. `react-router` załatany w v7 (7.18.8). Zostaje m.in.
-      `minio` (brak poprawki)
+      `minio` (brak poprawki; `npm audit` proponuje cofnięcie do 7.1.3, które nic nie
+      zmienia). Podatne dekodowanie URL-i i strumienie JSON nie są u nas wywoływane
 - [x] **CI** — macierz ról na wszystkich trasach (`test/access-matrix.e2e-spec.ts`),
       `npm audit`, Semgrep
 
@@ -718,31 +719,25 @@ obszar, w którym „później się doda" jest opcją.
 
 ### 6.2 — Blokery techniczne 🔴
 
-Zweryfikowane w kodzie 2026-08-11 — **żadna z tych rzeczy nie istnieje w repo**.
+Kod gotowy 2026-12-23, zostały kroki na serwerze. Instrukcja: `docs/technical/DEPLOYMENT.md`.
 
-- [ ] **`apps/api/Dockerfile` produkcyjny** — dziś jest tylko `Dockerfile.dev`
-      (`npm install` + tryb watch). Potrzebny wieloetapowy: build → `node:24-alpine`
-      z `dist` i zależnościami produkcyjnymi, `npx prisma migrate deploy` przy starcie
-- [ ] **`apps/web/Dockerfile` produkcyjny** — build Vite → statyczne pliki serwowane
-      przez Caddy (nie przez `vite dev`, jak dziś)
-- [ ] **`.dockerignore`** — bez niego `node_modules` i `.env` lądują w kontekście builda
-- [ ] **`docker-compose.prod.yml`** — bez mapowania `5432`/`9000`/`9001` na hosta
-      (dziś baza i storage byłyby **publicznie dostępne**), `restart: always`, bez
-      volume mountów na `src/`
-- [ ] **`Caddyfile` + reverse proxy z TLS** — automatyczny Let's Encrypt, jedyny
-      kontener z portami 80/443
-- [ ] **Health check** (`GET /health`) — nie istnieje; potrzebny dla `restart` policy,
-      monitoringu i deploy-gate
-- [ ] **Skrypt tworzący pierwszego admina** — dziś **nie ma żadnej ścieżki** założenia
-      konta admina na świeżej bazie (`e2e/helpers/seed.js` to fixture testowy).
-      Rejestracja publiczna tworzy wyłącznie STUDENT/PARENT
+- [x] **Obrazy produkcyjne** — `apps/api/Dockerfile` (bez zależności dev, użytkownik `node`)
+      i `apps/web/Dockerfile` (statyczne pliki w Caddy). Migracje uruchamia osobny
+      kontener `migrate` na koncie właściciela bazy, więc API zostaje na koncie bez praw
+      do schematu
+- [x] **`.dockerignore`**
+- [x] **`docker-compose.prod.yml`** — porty na hoście ma tylko Caddy; API nie dostaje
+      hasła właściciela bazy; brak zmiennej zatrzymuje start
+- [x] **Caddy z TLS** — `docker/caddy/Caddyfile`, certyfikat Let's Encrypt automatycznie
+- [x] **Health check** — `GET /api/v1/health`, 503 gdy baza nie odpowiada
+- [x] **Pierwszy admin** — `create-admin` (`apps/api/src/cli/`), losowe hasło pokazane raz
 - [x] **Usunąć Redis** — zrobione w 5.12
-- [ ] **Sekrety produkcyjne** — wygenerować `JWT_SECRET`/`JWT_REFRESH_SECRET` (długie,
-      losowe, **inne niż dev**), hasła bazy i storage; zdecydować gdzie mieszkają
-- [ ] **Domena + DNS** — rekord A na VPS, `FRONTEND_URL` i CORS na prawdziwą domenę
-- [ ] **`TRUST_PROXY_HOPS`** — ustawić na liczbę warstw proxy. Bez tego (dodane w 5.11)
-      limity liczą się po adresie proxy, czyli pierwszy user wyczerpujący limit
-      zablokuje wszystkich
+- [x] **`TRUST_PROXY_HOPS`** — ustawione na 1 w compose; podrobiony `X-Forwarded-For` nie
+      obchodzi limitu logowania (sprawdzone na żywo)
+- [x] **CI stawia stack produkcyjny** na każdym PR-ze (job `docker`)
+- [ ] **Sekrety produkcyjne** — wygenerować na serwerze wg `.env.prod.example`.
+      `JWT_REFRESH_SECRET` nie jest potrzebny, kod go nie używa
+- [ ] **Domena + DNS** — rekord A na VPS, `DOMAIN` w `.env`
 
 ### 6.3 — Backup i odtwarzanie 🔴
 
