@@ -275,6 +275,19 @@ Uczeń niepełnoletni ma **generowany login** (`@academy.pl`), który jest ident
 - Link zapisywany w bazie przy tworzeniu zajęć
 - Alternatywa uproszczona: manualne wklejanie linku przez nauczyciela (faza 1 MVP)
 
+### Naliczanie płatności
+`BillingService` to jedyne miejsce, w którym zajęcia zamieniają się w płatności. Każda zmiana zajęć lub składu
+grupy woła `syncClasses` / `syncStudents` / `syncGroup`, a nocny przebieg (00:05) nadrabia pominięte.
+
+- `Class.billing`: `MONTHLY` (z harmonogramu, jedna płatność na grupę i miesiąc, od 1. dnia miesiąca, termin 14.,
+  ale nie krótszy niż 7 dni), `SINGLE` (dodane ręcznie, osobna płatność od razu, 7 dni), `NULL` (sprzed zmiany, pomijane).
+- `GroupStudent.billFrom`: od kiedy naliczać; domyślnie chwila zapisu.
+- Rozliczonej płatności nie zmieniamy. Różnica to pozycja ujemna (nadpłata), która obniża następną płatność,
+  a do tego czasu czeka bez `paymentId`. Zwrot pieniędzy robi administrator i zapisuje go w profilu ucznia.
+- Płatności anulowanej lub zwróconej nie wystawiamy ponownie. Płatności bez pozycji (ręczne, stare) nie ruszamy.
+- Nieobecność ucznia nie zmienia kwoty.
+- Wszystko, co zmienia płatności ucznia, idzie przez `withStudentLock` (blokada doradcza Postgresa).
+
 ### Bramka płatności
 - **Przelewy24** — popularne w Polsce, obsługuje przelewy, BLIK, karty
 - **Stripe** — globalne, lepsze API, wymaga konta zagraniczne

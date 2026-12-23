@@ -95,6 +95,13 @@ export class PaymentsController {
     return this.paymentsService.createBulk(dto);
   }
 
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Post('credit/:studentId/refund')
+  @Roles('ADMIN')
+  refundCredit(@Param('studentId') studentId: string) {
+    return this.paymentsService.refundCredit(studentId);
+  }
+
   // TEACHER usunięty: nauczyciel nie ma powodu oglądać finansów szkoły,
   // a lista i tak filtrowała tylko ucznia i rodzica — więc widział wszystko.
   @UseGuards(JwtAuthGuard, RolesGuard)

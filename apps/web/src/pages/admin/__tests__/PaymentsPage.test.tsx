@@ -81,6 +81,7 @@ function makePayment(over: Partial<Payment> = {}): Payment {
     amount: '150.00',
     currency: 'PLN',
     description: 'Kurs angielskiego',
+    items: [],
     status: 'PENDING',
     dueDate: '2026-08-10T00:00:00.000Z',
     paidAt: null,

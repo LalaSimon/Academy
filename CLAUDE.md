@@ -6,6 +6,7 @@
 - TanStack Query + custom hooks dla CAŁEJ komunikacji z API (zero bezpośredniego axios w komponentach).
 - ROADMAP (`docs/ROADMAP.md`) zawsze aktualizowana po zakończeniu etapu.
 - `docker compose up -d` startuje cały stack.
+- **Kod i komentarze piszemy po angielsku** (także nazwy testów i logi). Teksty w aplikacji i `docs/` po polsku.
 - **Kod piszemy od razu bezpieczny** — patrz sekcja „Bezpieczeństwo" niżej. Nie zostawiamy tego na późniejszy audyt.
 
 ## Bezpieczeństwo — obowiązkowe przy KAŻDYM nowym endpoincie
@@ -161,4 +162,6 @@ gh api -X DELETE repos/LalaSimon/Academy/branches/main/protection/enforce_admins
 - **`vi.mock` jest hoistowany ponad deklaracje** — wszystko, czego używa fabryka, musi powstać w `vi.hoisted()`. Objaw: `Cannot access 'mockX' before initialization`.
 - **`npm test` w `apps/web` to `vitest run`** (nie watch) — watch jest pod `test:watch`. Zmiana z 2026-07-31; wcześniej `npm test` wieszał terminal.
 - **`timeout` nie istnieje na macOS** — w skryptach używaj `until … do sleep … done` albo uruchamiania w tle.
+- **Płatności nalicza tylko `BillingService`** — kod zmieniający zajęcia lub skład grupy ma wołać `syncClasses`/`syncStudents`, nigdy `payment.create`. Nowe `prisma.class.create` musi ustawić `billing`, inaczej zajęcia nie zostaną naliczone.
+- **Migracje: `docker compose run --rm migrate`** — konto aplikacji (`docker compose exec api`) nie ma prawa zmieniać struktury i zostawia migrację oznaczoną jako nieudaną.
 - **Zajęcia 1:1 nie mają `groupId`** — filtrowanie po samych grupach je gubi. Pytając o zajęcia użytkownika, korzystaj ze scoped `GET /classes` (backend sam zawęża) zamiast `useQueries` per grupa.

@@ -859,15 +859,23 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
   zajęcia 1:1, a rodzic dostawał 403 przy pobieraniu pliku. Stare adresy przekierowują.
 - [ ] **7.4 Logowanie i strona główna** — bez zmyślonych opinii i liczb
 
+
+## Faza 8 — Naliczanie płatności z zajęć
+
+- [x] **8.1 Pozycje płatności** — jedna pozycja na ucznia i zajęcia (`PaymentItem`), jedna funkcja licząca
+  (`modules/billing/billing.plan.ts`) zamiast trzech niezależnych miejsc. Opis zasad: `docs/ARCHITECTURE.md`.
+  Naprawione: zapis w trakcie miesiąca, zajęcia utworzone po 1. dniu, odwołanie i wypisanie po naliczeniu.
+  Stare płatności nietknięte; nowe zasady obejmują zajęcia od miesiąca po wdrożeniu migracji.
+
 ---
 
 ## Stan testów (2026-12-23)
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (20 suite'ów) | 257 | `cd apps/api && npm test` | ✅ | ✅ |
-| API — integracyjne (6 spec) | 50 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
-| Web — jednostkowe (13 plików, Vitest) | 86 | `cd apps/web && npm test` | ✅ | ✅ |
+| API — jednostkowe (21 suite'ów) | 280 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — integracyjne (7 spec) | 59 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
+| Web — jednostkowe (13 plików, Vitest) | 87 | `cd apps/web && npm test` | ✅ | ✅ |
 | E2E — Playwright (9 spec) | 58 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 451 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 484 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

@@ -150,6 +150,8 @@ async function main() {
               scheduleId: created.schedules[0].id,
               scheduledAt: at(group.day, group.time, week),
               pricePerClass: group.price,
+              // The payments below cover this month, billing takes over from the next one
+              billing: at(group.day, group.time, week) >= new Date(now.getFullYear(), now.getMonth() + 1, 1) ? 'MONTHLY' : null,
               students: group.students,
               ...(cancelled && { status: 'CANCELLED', cancelReason: 'Choroba lektora' }),
             },

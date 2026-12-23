@@ -81,6 +81,7 @@ export function GroupDetailPage() {
   const [scheduleModalOpen, setScheduleModalOpen] = useState(false);
   const [generateModalOpen, setGenerateModalOpen] = useState(false);
   const [studentSearch, setStudentSearch] = useState("");
+  const [billFrom, setBillFrom] = useState("");
   const debouncedStudentSearch = useDebouncedValue(studentSearch.trim());
   const [selectedClassId, setSelectedClassId] = useState<string | null>(null);
   const rowLink = useRowLink();
@@ -287,6 +288,10 @@ export function GroupDetailPage() {
               }
               className="rounded-xl"
             />
+            <div className="space-y-1">
+              <Label htmlFor="bill-from">Naliczaj płatności od</Label>
+              <DatePicker id="bill-from" value={billFrom} onChange={setBillFrom} placeholder="Od dziś" />
+            </div>
             <div className="max-h-72 overflow-y-auto space-y-1">
               {availableStudents.length === 0 && (
                 <p className="text-center text-sm text-muted-foreground py-6">
@@ -299,9 +304,10 @@ export function GroupDetailPage() {
                 <button
                   key={s.id}
                   onClick={() => {
-                    addStudent.mutate({ groupId: id!, studentId: s.id });
+                    addStudent.mutate({ groupId: id!, studentId: s.id, billFrom: billFrom || undefined });
                     setAddModalOpen(false);
                     setStudentSearch("");
+                    setBillFrom("");
                   }}
                   className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-primary/10 transition-colors text-left group"
                 >

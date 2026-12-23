@@ -30,6 +30,12 @@ enum ClassStatus {
   CANCELLED
 }
 
+/// MONTHLY: one payment per group and month, SINGLE: one per class
+enum ClassBilling {
+  MONTHLY
+  SINGLE
+}
+
 enum PaymentStatus {
   PENDING
   PAID
@@ -92,6 +98,7 @@ model User {
   attendances       Attendance[]
   uploadedMaterials Material[]
   payments          Payment[]
+  paymentItems      PaymentItem[]
   asParent          ParentStudent[] @relation("Parent")
   asStudent         ParentStudent[] @relation("Student")
   refreshTokens     RefreshToken[]
@@ -138,6 +145,8 @@ model GroupStudent {
   id        String  @id @default(cuid())
   isActive  Boolean @default(true)
   joinedAt  DateTime @default(now())
+  // When charging starts; later than joining e.g. after trial classes
+  billFrom  DateTime @default(now())
 
   groupId   String
   studentId String
@@ -162,6 +171,8 @@ model Class {
   status        ClassStatus @default(SCHEDULED)
   cancelReason  String?
   pricePerClass Decimal?    @db.Decimal(10, 2)
+  // Null = predates item billing and was charged the old way
+  billing       ClassBilling?
 
   // Znacznik wysłania przypomnienia ~30 min przed zajęciami (idempotencja crona)
   reminderSentAt DateTime?
@@ -266,6 +277,31 @@ model Payment {
   student   User   @relation(fields: [studentId], references: [id])
 
   groupId String?
+
+  // Empty = entered by hand or predates item billing
+  items PaymentItem[]
+}
+
+/// One item = one class of one student. Negative = credit,
+/// without a payment = credit waiting for the next payment.
+model PaymentItem {
+  id          String    @id @default(cuid())
+  // `Class.id` or `stripe:<session>`. No foreign key: what the student paid for
+  // must stay on record after the class is deleted.
+  sourceId    String
+  description String
+  classDate   DateTime?
+  amount      Decimal   @db.Decimal(10, 2)
+  createdAt   DateTime  @default(now())
+
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  paymentId String?
+  payment   Payment? @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([studentId])
+  @@index([paymentId])
+  @@index([sourceId])
 }
 
 model ParentStudent {

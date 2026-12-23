@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCheckoutPayment, useDeletePayment, useUpdatePaymentStatus, type Payment } from '@/hooks/usePayments';
 import { useRowLink } from '@/hooks/useRowLink';
+import { PaymentItems } from './PaymentItems';
 import { formatMoney, PAYMENT_STATUS } from '@/lib/payments';
 import { cn } from '@/lib/utils';
 
@@ -51,7 +52,10 @@ export function PaymentsTable({ payments, showStudent = true, empty }: { payment
                     <span className="line-clamp-2 font-normal text-muted-foreground sm:hidden">{p.description}</span>
                   </td>
                 )}
-                <td className={cn('truncate px-4 py-3', showStudent && 'hidden sm:table-cell')} title={p.description}>{p.description}</td>
+                <td className={cn('px-4 py-3', showStudent && 'hidden truncate sm:table-cell')} title={p.description}>
+                  {p.description}
+                  {!showStudent && <PaymentItems payment={p} />}
+                </td>
                 <td className="hidden px-4 py-3 text-muted-foreground tabular-nums sm:table-cell">{new Date(p.dueDate).toLocaleDateString('pl-PL')}</td>
                 <td className="px-2 py-3 text-right font-medium sm:px-4 tabular-nums">{formatMoney(p.amount, p.currency)}</td>
                 <td className="px-2 py-2 sm:px-4">
@@ -69,7 +73,10 @@ export function PaymentsTable({ payments, showStudent = true, empty }: { payment
                     {p.status === 'PENDING' && (
                       <Button variant="ghost" size="icon-sm" title="Płać przez Przelewy24" onClick={() => void pay(p)}><ExternalLink /></Button>
                     )}
-                    <Button variant="ghost" size="icon-sm" title="Usuń" onClick={() => confirm('Usunąć tę płatność?') && deletePayment.mutate(p.id)}><Trash2 /></Button>
+                    {/* Billed from classes: deleting would only bring it back, cancelling does not */}
+                    {p.items.length === 0 && (
+                      <Button variant="ghost" size="icon-sm" title="Usuń" onClick={() => confirm('Usunąć tę płatność?') && deletePayment.mutate(p.id)}><Trash2 /></Button>
+                    )}
                   </div>
                 </td>
               </tr>

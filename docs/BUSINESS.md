@@ -35,7 +35,7 @@
 ## Wymagania biznesowe
 
 ### Płatności
-- Miesięczny abonament za grupy/kursy
+- Miesięczna płatność za zajęcia grupy, pozycja po pozycji; odwołane opłacone zajęcia obniżają następną płatność
 - Śledzenie statusu płatności: opłacone / oczekujące / zaległe
 - Integracja z bramką płatności (zalecane: **Przelewy24** lub **Stripe**)
 - Potwierdzenia przelewów (webhook od bramki)

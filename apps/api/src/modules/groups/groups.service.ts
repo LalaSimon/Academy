@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ClassCalendarService } from '../google/class-calendar.service';
+import { BillingService } from '../billing/billing.service';
 import { CreateGroupDto } from './dto/create-group.dto';
 import { UpdateGroupDto } from './dto/update-group.dto';
 import { GroupQueryDto } from './dto/group-query.dto';
@@ -41,6 +42,7 @@ export class GroupsService {
   constructor(
     private prisma: PrismaService,
     private calendar: ClassCalendarService,
+    private billing: BillingService,
   ) {}
 
   async findAll(query: GroupQueryDto) {
@@ -153,17 +155,29 @@ export class GroupsService {
 
   async remove(id: string) {
     await this.assertExists(id);
+    const members = await this.prisma.groupStudent.findMany({
+      where: { groupId: id, isActive: true },
+      select: { studentId: true },
+    });
     await this.prisma.groupStudent.deleteMany({ where: { groupId: id } });
     await this.prisma.group.delete({ where: { id } });
+    await this.billing.syncStudents(members.map((m) => m.studentId));
   }
 
-  async addStudent(groupId: string, studentId: string) {
+  /** `billFrom`: a `YYYY-MM-DD` day; by default the student is charged from now on. */
+  async addStudent(groupId: string, studentId: string, billFrom?: string) {
     await this.assertExists(groupId);
-    return this.prisma.groupStudent.upsert({
-      where: { groupId_studentId: { groupId, studentId } },
-      create: { groupId, studentId, isActive: true },
-      update: { isActive: true },
+    const where = { groupId_studentId: { groupId, studentId } };
+    const current = await this.prisma.groupStudent.findUnique({ where });
+    const chosen = billFrom ? new Date(`${billFrom}T00:00:00`) : undefined;
+    const from = chosen ?? (current?.isActive ? undefined : new Date());
+    const membership = await this.prisma.groupStudent.upsert({
+      where,
+      create: { groupId, studentId, isActive: true, billFrom: from },
+      update: { isActive: true, billFrom: from },
     });
+    await this.billing.syncStudents([studentId]);
+    return membership;
   }
 
   async removeStudent(groupId: string, studentId: string) {
@@ -172,6 +186,7 @@ export class GroupsService {
       where: { groupId_studentId: { groupId, studentId } },
       data: { isActive: false },
     });
+    await this.billing.syncStudents([studentId]);
   }
 
   // ── Harmonogram ──────────────────────────────────────────────────────────────
@@ -212,7 +227,6 @@ export class GroupsService {
       where: { id: groupId },
       include: {
         schedules: { orderBy: { effectiveFrom: 'asc' } },
-        students: { where: { isActive: true }, select: { studentId: true } },
       },
     });
     if (!group) throw new NotFoundException(`Group ${groupId} not found`);
@@ -261,6 +275,7 @@ export class GroupsService {
             scheduledAt,
             durationMin: schedule.durationMin,
             pricePerClass: schedule.pricePerClass,
+            billing: 'MONTHLY',
             scheduleId: schedule.id,
             teacherId: group.teacherId,
           },
@@ -269,86 +284,13 @@ export class GroupsService {
       }
     }
 
-    // Mid-month supplement payment logic
-    if (created.length > 0 && group.students.length > 0) {
-      await this.createSupplementPaymentsIfNeeded(group, created, year, month);
-    }
+    if (created.length) await this.billing.syncGroup(groupId);
 
     // Główna ścieżka tworzenia zajęć w aplikacji — bez tego zajęcia generowane
     // z harmonogramu (czyli większość) nie dostawały linku Meet.
     await this.calendar.attach(created.map((c) => c.id));
 
     return { created: created.length, classes: created };
-  }
-
-  private async createSupplementPaymentsIfNeeded(
-    group: {
-      id: string;
-      name: string;
-      students: { studentId: string }[];
-    },
-    newClasses: { id: string; scheduledAt: Date }[],
-    year: number,
-    month: number,
-  ) {
-    const today = new Date();
-    const currentMonth = today.getMonth() + 1;
-    const currentYear = today.getFullYear();
-
-    // Only create supplements if we're generating for the current month past the 1st
-    if (year !== currentYear || month !== currentMonth || today.getDate() <= 1)
-      return;
-
-    const startOfMonth = new Date(year, month - 1, 1);
-    const endOfMonth = new Date(year, month, 0, 23, 59, 59, 999);
-
-    for (const { studentId } of group.students) {
-      // Check if monthly payment for this student+group already exists
-      const existing = await this.prisma.payment.findFirst({
-        where: { studentId, groupId: group.id, periodStart: startOfMonth },
-      });
-      if (!existing) continue; // No monthly payment yet — new classes will be included in cron
-
-      // Calculate supplement amount from new classes
-      const newClassDetails = await this.prisma.class.findMany({
-        where: { id: { in: newClasses.map((c) => c.id) } },
-        select: { pricePerClass: true, title: true },
-      });
-
-      const supplementAmount = newClassDetails.reduce(
-        (sum, c) => sum + Number(c.pricePerClass ?? 0),
-        0,
-      );
-      if (supplementAmount === 0) continue;
-
-      // Determine due date based on today
-      let dueDate: Date;
-      if (today.getDate() >= 28) {
-        // Between 28th and end of month → add to next month payment (14th)
-        dueDate = new Date(year, month, 14); // 14th of next month
-      } else {
-        // 14th has passed → supplement due on 28th
-        dueDate = new Date(year, month - 1, 28);
-      }
-
-      const monthName = startOfMonth.toLocaleString('pl', {
-        month: 'long',
-        year: 'numeric',
-      });
-
-      await this.prisma.payment.create({
-        data: {
-          studentId,
-          groupId: group.id,
-          amount: supplementAmount.toFixed(2),
-          currency: 'PLN',
-          description: `${group.name} — dopłata ${monthName} (+${newClassDetails.length} lekcji)`,
-          dueDate,
-          periodStart: startOfMonth,
-          periodEnd: endOfMonth,
-        },
-      });
-    }
   }
 
   private async assertExists(id: string) {
