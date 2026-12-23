@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { PaymentStatus } from '@academy/shared';
+import { BillingHelp } from '@/components/payments/BillingHelp';
 import { PaymentFormModal } from '@/components/payments/PaymentFormModal';
 import { PaymentsTable } from '@/components/payments/PaymentsTable';
 import { ExportButton } from '@/components/reports/ExportButton';
@@ -41,7 +42,7 @@ function PaymentsView({ tabs, tab }: { tabs: PageTab[]; tab: string }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Płatności">
+      <PageHeader title="Płatności" meta={<BillingHelp />}>
         <ExportButton type="payments" params={{ status }} />
         <Button onClick={() => setCreating(true)}><Plus /> Nowa płatność</Button>
       </PageHeader>

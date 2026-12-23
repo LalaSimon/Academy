@@ -286,6 +286,7 @@ grupy woła `syncClasses` / `syncStudents` / `syncGroup`, a nocny przebieg (00:0
   a do tego czasu czeka bez `paymentId`. Zwrot pieniędzy robi administrator i zapisuje go w profilu ucznia.
 - Płatności anulowanej lub zwróconej nie wystawiamy ponownie. Płatności bez pozycji (ręczne, stare) nie ruszamy.
 - Nieobecność ucznia nie zmienia kwoty.
+- Te same zasady opisuje administratorowi `BillingHelp.tsx`; zmiana zasad = zmiana obu.
 - Wszystko, co zmienia płatności ucznia, idzie przez `withStudentLock` (blokada doradcza Postgresa).
 
 ### Bramka płatności

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { PAYMENT_REMINDER_DAYS } from '@academy/shared';
 import { ClassStatus, NotificationType, PaymentStatus } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { MailService } from '../mail/mail.service';
@@ -245,7 +246,9 @@ export class NotificationsService {
   @Cron(CronExpression.EVERY_DAY_AT_9AM)
   async sendUpcomingPaymentReminders(): Promise<void> {
     const now = new Date();
-    const in3days = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
+    const in3days = new Date(
+      now.getTime() + PAYMENT_REMINDER_DAYS * 24 * 60 * 60 * 1000,
+    );
 
     const payments = await this.prisma.payment.findMany({
       where: {

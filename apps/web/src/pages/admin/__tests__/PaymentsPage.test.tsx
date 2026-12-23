@@ -186,4 +186,10 @@ describe('PaymentsPage', () => {
       await waitFor(() => expect(screen.getByTestId('payment-modal')).toBeInTheDocument());
     });
   });
+
+  it('explains the billing rules', async () => {
+    render(<PaymentsPage />, { wrapper: BrowserRouter });
+    fireEvent.click(screen.getByRole('button', { name: 'Jak działa naliczanie?' }));
+    expect(await screen.findByRole('dialog', { name: 'Jak działa naliczanie' })).toHaveTextContent('do 14. dnia miesiąca');
+  });
 });
