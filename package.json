@@ -16,9 +16,9 @@
     "format": "turbo format"
   },
   "devDependencies": {
-    "@playwright/test": "^1.52.0",
+    "@playwright/test": "^1.66.1",
     "serve": "^14.2.4",
-    "turbo": "^2.5.4",
+    "turbo": "^2.11.17",
     "wait-on": "^8.0.3"
   },
   "overrides": {
