@@ -28,7 +28,7 @@ start() { docker compose up -d --build --wait api; }
 admin() { docker compose exec -T api node dist/cli/create-admin "$1@example.com" Test Admin >/dev/null; }
 mc() { docker compose exec -T minio sh -c 'mc alias set drill http://127.0.0.1:9000 "$MINIO_ROOT_USER" "$MINIO_ROOT_PASSWORD" >/dev/null && '"$1"; }
 # Through the API container, so it also proves the restricted account can read.
-emails() { docker compose exec -T api node -e 'const p = new (require("@prisma/client").PrismaClient)(); p.user.findMany({ orderBy: { email: "asc" } }).then((u) => { console.log(u.map((x) => x.email).join()); return p.$disconnect(); })'; }
+emails() { docker compose exec -T api node -e 'const { PrismaClient } = require("@prisma/client"); const { PrismaPg } = require("@prisma/adapter-pg"); const p = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) }); p.user.findMany({ orderBy: { email: "asc" } }).then((u) => { console.log(u.map((x) => x.email).join()); return p.$disconnect(); })'; }
 expect() { [ "$2" = "$3" ] || { echo "FAIL $1: expected '$3', got '$2'" >&2; exit 1; }; echo "OK   $1"; }
 
 start

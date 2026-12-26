@@ -237,7 +237,7 @@ e2e/helpers/
 └── deleteUser.js            # node deleteUser.js <email> [<email2>...] → FK-safe cascade delete
 ```
 
-Uruchamiane przez `execFileSync` z `cwd: apps/api` (Prisma client z apps/api/node_modules).
+Uruchamiane przez `execFileSync` z `cwd: apps/api` (Prisma client z apps/api/node_modules) i `--env-file-if-exists=.env`, bo Prisma 7 sama nie czyta `.env`.
 
 **`deleteUser.js` — kolejność usuwania (FK constraints):**
 1. `parentStudent` (obie strony relacji)

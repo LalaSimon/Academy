@@ -3,11 +3,12 @@
  * Działa tylko na pustej bazie, więc nie nadpisze zmian testera.
  */
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
 const argon2 = require('argon2');
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date();
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
 
 async function main() {
   if (process.env.NODE_ENV !== 'staging') throw new Error('Tylko NODE_ENV=staging');

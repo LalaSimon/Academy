@@ -162,6 +162,7 @@ gh api -X DELETE repos/LalaSimon/Academy/branches/main/protection/enforce_admins
 - **Po zmianie `schema.prisma` kontener wymaga własnego `generate`** — `docker compose exec api npx prisma generate`. Sam rebuild nie wystarczy, bo kontener ma osobne `node_modules`. Objaw: `Property 'x' does not exist on type` mimo poprawnego kodu lokalnie.
 - **`vi.mock` jest hoistowany ponad deklaracje** — wszystko, czego używa fabryka, musi powstać w `vi.hoisted()`. Objaw: `Cannot access 'mockX' before initialization`.
 - **`npm test` w `apps/web` to `vitest run`** (nie watch) — watch jest pod `test:watch`. Zmiana z 2026-07-31; wcześniej `npm test` wieszał terminal.
+- **Prisma 7 nie czyta `.env` i wymaga sterownika** — w skryptach `new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) })`, uruchamiane z `node --env-file-if-exists=.env`. W aplikacji tylko `PrismaService`. `npx prisma` czyta `.env` przez `prisma.config.ts`.
 - **Testy API tylko przez `npm test` / `npm run test:e2e`** — NestJS 12 jest w ESM i Jest wczyta go dopiero z `--experimental-vm-modules`, ustawionym w skryptach. Objaw przy gołym `npx jest`: `Must use import to load ES Module`.
 - **`timeout` nie istnieje na macOS** — w skryptach używaj `until … do sleep … done` albo uruchamiania w tle.
 - **Płatności nalicza tylko `BillingService`** — kod zmieniający zajęcia lub skład grupy ma wołać `syncClasses`/`syncStudents`, nigdy `payment.create`. Nowe `prisma.class.create` musi ustawić `billing`, inaczej zajęcia nie zostaną naliczone.

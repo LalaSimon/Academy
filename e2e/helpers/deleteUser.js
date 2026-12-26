@@ -4,6 +4,7 @@
  * Usage: node helpers/deleteUser.js <email> [<email2> ...]
  */
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
 
 async function main() {
   const emails = process.argv.slice(2);
@@ -12,7 +13,7 @@ async function main() {
     process.exit(1);
   }
 
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     const users = await prisma.user.findMany({
       where: { email: { in: emails } },

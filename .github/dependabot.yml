@@ -17,7 +17,7 @@ updates:
         update-types: [minor, patch]
 
     ignore:
-      # `prisma` and `@prisma/client` have to move together, as a planned migration.
+      # Prisma 8 is a different product: every query and the migrations would need rewriting.
       - dependency-name: prisma
         update-types: [version-update:semver-major]
       - dependency-name: "@prisma/*"
