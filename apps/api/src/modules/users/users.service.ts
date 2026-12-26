@@ -45,36 +45,38 @@ export class UsersService {
     const { role, search, isMinor, unassigned, page = 1, limit = 20 } = query;
     const skip = (page - 1) * limit;
 
-    const where = {
+    // Every condition with its own OR goes here: two on one level overwrite each other
+    const and: Prisma.UserWhereInput[] = [];
+    if (unassigned)
+      and.push({
+        OR: [
+          {
+            role: Role.STUDENT,
+            // Former members count as handled, or everyone who left would wait forever
+            studentGroups: { none: {} },
+            individualClasses: {
+              none: { status: { not: ClassStatus.CANCELLED } },
+            },
+          },
+          { role: Role.PARENT, asParent: { none: {} } },
+        ],
+      });
+    // Word by word, so that a full name matches in any order
+    for (const contains of search?.split(/\s+/).filter(Boolean) ?? [])
+      and.push({
+        OR: [
+          { firstName: { contains, mode: 'insensitive' } },
+          { lastName: { contains, mode: 'insensitive' } },
+          { email: { contains, mode: 'insensitive' } },
+        ],
+      });
+
+    const where: Prisma.UserWhereInput = {
       erasedAt: null,
       ...(role && { role }),
       ...(isMinor !== undefined && { isMinor }),
-      ...(unassigned && {
-        isActive: true,
-        // In AND, because the search below has its own OR
-        AND: [
-          {
-            OR: [
-              {
-                role: Role.STUDENT,
-                // Former members count as handled, or everyone who left would wait forever
-                studentGroups: { none: {} },
-                individualClasses: {
-                  none: { status: { not: ClassStatus.CANCELLED } },
-                },
-              },
-              { role: Role.PARENT, asParent: { none: {} } },
-            ],
-          },
-        ],
-      }),
-      ...(search && {
-        OR: [
-          { firstName: { contains: search, mode: 'insensitive' as const } },
-          { lastName: { contains: search, mode: 'insensitive' as const } },
-          { email: { contains: search, mode: 'insensitive' as const } },
-        ],
-      }),
+      ...(unassigned && { isActive: true }),
+      AND: and,
     };
 
     const [data, total] = await Promise.all([
@@ -165,46 +167,68 @@ export class UsersService {
     if (exists) throw new ConflictException('Email already in use');
 
     const { password, parentData, existingParentId, ...rest } = dto;
+    const parent = dto.isMinor
+      ? await this.parentFor(dto.email, parentData, existingParentId)
+      : undefined;
     const passwordHash = await argon2.hash(password);
 
-    const student = await this.prisma.user.create({
-      data: { ...rest, passwordHash },
-      select: USER_SELECT,
+    // One write: a child must not be left without the parent it was created with
+    const { asStudent, ...student } = await this.prisma.user.create({
+      data: {
+        ...rest,
+        passwordHash,
+        asStudent: parent && { create: { parent } },
+      },
+      select: { ...USER_SELECT, asStudent: { select: { parentId: true } } },
     });
 
-    if (dto.isMinor) {
-      if (existingParentId) {
-        await this.linkParentStudent(existingParentId, student.id);
-      } else if (parentData) {
-        await this.createAndLinkParent(parentData, student.id);
-      }
-    } else {
-      await this.sendConfirmation(student.id);
-    }
+    if (!dto.isMinor) await this.sendConfirmation(student.id);
+    else if (parent?.create) await this.sendConfirmation(asStudent[0].parentId);
 
     return student;
   }
 
-  private async createAndLinkParent(
-    parentData: ParentDataDto,
-    studentId: string,
-  ) {
-    const exists = await this.prisma.user.findUnique({
+  /** The parent to link to a new child. Throws before anything is created. */
+  private async parentFor(
+    email: string,
+    parentData?: ParentDataDto,
+    existingParentId?: string,
+  ): Promise<Prisma.UserCreateNestedOneWithoutAsParentInput | undefined> {
+    if (existingParentId) {
+      const { role } = await this.findOne(existingParentId);
+      if (role !== Role.PARENT)
+        throw new ConflictException('Wybrane konto nie jest kontem rodzica');
+      return { connect: { id: existingParentId } };
+    }
+    if (!parentData) return undefined;
+
+    if (parentData.email === email)
+      throw new ConflictException('Dziecko i rodzic muszą mieć różne e-maile');
+    const taken = await this.prisma.user.findUnique({
       where: { email: parentData.email },
+      select: { id: true, firstName: true, lastName: true, role: true },
     });
-    if (exists)
+    if (taken?.role === Role.PARENT) {
+      const { id, firstName, lastName } = taken;
+      // The admin confirms the name: a typo would show the child to a stranger
+      throw new ConflictException({
+        message: 'PARENT_EXISTS',
+        parent: { id, firstName, lastName },
+      });
+    }
+    if (taken)
       throw new ConflictException(
-        `Email rodzica jest już zajęty: ${parentData.email}`,
+        'Ten e-mail należy do konta, które nie jest kontem rodzica',
       );
 
-    const { password, ...parentRest } = parentData;
-    const passwordHash = await argon2.hash(password);
-    const parent = await this.prisma.user.create({
-      data: { ...parentRest, passwordHash, role: Role.PARENT },
-      select: { id: true },
-    });
-    await this.linkParentStudent(parent.id, studentId);
-    await this.sendConfirmation(parent.id);
+    const { password, ...rest } = parentData;
+    return {
+      create: {
+        ...rest,
+        passwordHash: await argon2.hash(password),
+        role: Role.PARENT,
+      },
+    };
   }
 
   /** The account already exists, so a failed mail must not fail the request. */

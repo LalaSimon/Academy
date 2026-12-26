@@ -246,6 +246,74 @@ describe('Users (e2e)', () => {
         .expect(409);
     });
 
+    it('links a child to an existing parent, and never leaves one without', async () => {
+      const make = (key: string, role: Role) =>
+        prisma.user.create({
+          data: {
+            email: `${key}.family@test.com`,
+            passwordHash: 'x',
+            firstName: key,
+            lastName: 'Family',
+            role,
+          },
+        });
+      const childEmail = 'child.family@test.com';
+      const addChild = (extra: object) =>
+        request(app.getHttpServer())
+          .post('/api/v1/users')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({
+            email: childEmail,
+            password: 'Child1234!',
+            firstName: 'child',
+            lastName: 'Family',
+            role: 'STUDENT',
+            isMinor: true,
+            ...extra,
+          });
+      const parentData = (email: string) => ({
+        parentData: {
+          email,
+          password: 'Parent1234!',
+          firstName: 'typed',
+          lastName: 'Family',
+        },
+      });
+
+      try {
+        const parent = await make('parent', Role.PARENT);
+        const teacher = await make('teacher', Role.TEACHER);
+
+        const res = await addChild(parentData(parent.email)).expect(409);
+        expect(res.body).toEqual({
+          message: 'PARENT_EXISTS',
+          parent: { id: parent.id, firstName: 'parent', lastName: 'Family' },
+        });
+        await addChild(parentData(teacher.email)).expect(409);
+        await addChild(parentData(childEmail)).expect(409);
+        await addChild({ existingParentId: teacher.id }).expect(409);
+        await addChild({ existingParentId: 'missing' }).expect(404);
+        expect(await prisma.user.count({ where: { email: childEmail } })).toBe(
+          0,
+        );
+
+        const child = await addChild({ existingParentId: parent.id });
+        expect(child.status).toBe(201);
+        expect(
+          await prisma.parentStudent.findMany({
+            where: { studentId: child.body.id },
+          }),
+        ).toEqual([
+          expect.objectContaining({ parentId: parent.id, consentAt: null }),
+        ]);
+      } finally {
+        await prisma.parentStudent.deleteMany({
+          where: { student: { lastName: 'Family' } },
+        });
+        await prisma.user.deleteMany({ where: { lastName: 'Family' } });
+      }
+    });
+
     it('should return 400 for invalid payload', async () => {
       await request(app.getHttpServer())
         .post('/api/v1/users')
