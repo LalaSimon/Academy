@@ -401,6 +401,15 @@ describe('AuthService', () => {
       );
     });
 
+    it('keeps the earlier link when the limit stops the mail', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUnverifiedStudent);
+      mockEmailLimit.consume.mockReturnValue(false);
+
+      await service.resendVerification('unverified@example.com');
+
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
     it('silently does nothing for already verified user', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(mockVerifiedStudent);
 

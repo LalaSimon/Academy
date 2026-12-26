@@ -5,6 +5,7 @@ import {
   ForbiddenException,
   BadRequestException,
   ConflictException,
+  NotFoundException,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { JwtService } from '@nestjs/jwt';
@@ -203,15 +204,34 @@ export class AuthService {
   async resendVerification(email: string) {
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.emailVerified) return { message: 'ok' };
+    // Before issuing: a skipped mail must not cancel the link sent earlier
+    if (this.emailLimit.consume(user.email)) await this.sendNewLink(user);
+    return { message: 'ok' };
+  }
 
+  /** For the admin, so it says plainly when nothing was sent. */
+  async resendVerificationTo(userId: string): Promise<void> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId, erasedAt: null },
+    });
+    if (!user) throw new NotFoundException();
+    // A child's address is only a login, there is no mailbox behind it
+    if (user.emailVerified || user.isMinor)
+      throw new ConflictException('NOTHING_TO_CONFIRM');
+    await this.sendNewLink(user);
+  }
+
+  private async sendNewLink(user: {
+    id: string;
+    email: string;
+    firstName: string;
+  }): Promise<void> {
     const verificationToken = randomBytes(32).toString('hex');
-    const verificationExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000);
-
     await this.prisma.user.update({
       where: { id: user.id },
       data: {
         emailVerificationToken: this.hashToken(verificationToken),
-        emailVerificationExpiry: verificationExpiry,
+        emailVerificationExpiry: new Date(Date.now() + 24 * 60 * 60 * 1000),
       },
     });
 
@@ -219,17 +239,11 @@ export class AuthService {
       'FRONTEND_URL',
       'http://localhost:5173',
     );
-    const verifyUrl = `${frontendUrl}/verify-email?token=${verificationToken}`;
-
-    await this.sendIfUnderLimit(user.email, () =>
-      this.mail.sendVerificationEmail({
-        to: user.email,
-        firstName: user.firstName,
-        verifyUrl,
-      }),
-    );
-
-    return { message: 'ok' };
+    await this.mail.sendVerificationEmail({
+      to: user.email,
+      firstName: user.firstName,
+      verifyUrl: `${frontendUrl}/verify-email?token=${verificationToken}`,
+    });
   }
 
   async setupChild(parentId: string, dto: SetupChildDto) {

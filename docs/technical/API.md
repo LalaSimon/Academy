@@ -25,6 +25,7 @@ POST   /api/v1/auth/login                 → logowanie                    [publ
 POST   /api/v1/auth/register              → rejestracja (student|parent) [publiczny, limit 3/min]
 GET    /api/v1/auth/verify-email?token=   → weryfikacja e-maila          [publiczny]
 POST   /api/v1/auth/resend-verification   → ponowna wysyłka              [publiczny, limit 3/min]
+POST   /api/v1/auth/resend-verification/:userId → link dla wskazanej osoby [ADMIN]
 POST   /api/v1/auth/forgot-password       → link resetu hasła            [publiczny, limit 3/min]
 POST   /api/v1/auth/reset-password        → ustawienie nowego hasła      [publiczny, limit 10/min]
 POST   /api/v1/auth/setup-child           → konto dziecka, wymaga `parentConsent: true`  [PARENT]

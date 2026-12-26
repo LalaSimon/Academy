@@ -3,6 +3,7 @@ import {
   Post,
   Get,
   Body,
+  Param,
   Res,
   Req,
   Query,
@@ -79,6 +80,15 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async resendVerification(@Body() dto: ResendVerificationDto) {
     return this.authService.resendVerification(dto.email);
+  }
+
+  // Not @ThrottleMail: the recipient comes from the database, not the request.
+  @Post('resend-verification/:userId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  resendVerificationTo(@Param('userId') userId: string) {
+    return this.authService.resendVerificationTo(userId);
   }
 
   @Post('setup-child')

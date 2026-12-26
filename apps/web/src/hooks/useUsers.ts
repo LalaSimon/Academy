@@ -17,6 +17,7 @@ export interface User {
   role: Role;
   isMinor: boolean;
   isActive: boolean;
+  emailVerified: boolean;
   createdAt: string;
   updatedAt: string;
   // Obecne na liście (findAll) — powiązania rodzic-uczeń; pusta tablica dla nie-uczniów
@@ -80,6 +81,9 @@ export interface UpdateUserPayload {
   isActive?: boolean;
 }
 
+/** Cannot log in until they open the link from the e-mail. Children log in without it. */
+export const isUnconfirmed = (u: User) => !u.emailVerified && !u.isMinor;
+
 const USERS_KEY = 'users';
 
 export function useUsers(query: UserQuery = {}) {
@@ -132,6 +136,12 @@ export function useUpdateUser() {
     mutationFn: ({ id, ...payload }: UpdateUserPayload & { id: string }) =>
       api.patch<User>(`/users/${id}`, payload).then((r) => r.data),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [USERS_KEY] }),
+  });
+}
+
+export function useSendConfirmation() {
+  return useMutation({
+    mutationFn: (id: string) => api.post(`/auth/resend-verification/${id}`),
   });
 }
 

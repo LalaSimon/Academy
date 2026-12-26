@@ -18,6 +18,7 @@ import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { RowList, Section } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
+import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
 import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
@@ -189,6 +190,7 @@ export function StudentProfilePage() {
             {student.phone && <a href={`tel:${student.phone}`} className={linkClass}>{student.phone}</a>}
             {student.isMinor && <span>niepełnoletni</span>}
             {!student.isActive && <span className="font-medium text-warning">konto nieaktywne</span>}
+            <UnconfirmedEmail user={student} />
           </>
         }
       >

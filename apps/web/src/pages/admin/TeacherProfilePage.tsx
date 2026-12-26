@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
+import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClasses } from '@/hooks/useClasses';
 import { useGroups } from '@/hooks/useGroups';
@@ -50,6 +51,7 @@ export function TeacherProfilePage() {
             <a href={`mailto:${teacher.email}`} className="text-foreground underline-offset-4 hover:underline">{teacher.email}</a>
             {teacher.phone && <a href={`tel:${teacher.phone}`} className="text-foreground underline-offset-4 hover:underline">{teacher.phone}</a>}
             {!teacher.isActive && <span className="font-medium text-warning">konto nieaktywne</span>}
+            <UnconfirmedEmail user={teacher} />
           </>
         }
       >

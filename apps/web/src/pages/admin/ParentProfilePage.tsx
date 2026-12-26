@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
+import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useUnlinkParentStudent, useUser } from '@/hooks/useUsers';
 
@@ -32,6 +33,7 @@ export function ParentProfilePage() {
             <a href={`mailto:${parent.email}`} className={linkClass}>{parent.email}</a>
             {parent.phone && <a href={`tel:${parent.phone}`} className={linkClass}>{parent.phone}</a>}
             {!parent.isActive && <span className="font-medium text-warning">konto nieaktywne</span>}
+            <UnconfirmedEmail user={parent} />
           </>
         }
       >
