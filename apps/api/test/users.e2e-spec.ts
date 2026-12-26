@@ -9,6 +9,7 @@ import * as argon2 from 'argon2';
 import { Workbook } from 'exceljs';
 import { Role } from '@prisma/client';
 import { AppModule } from '../src/app.module';
+import { MailService } from '../src/modules/mail/mail.service';
 import { BillingService } from '../src/modules/billing/billing.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
@@ -171,6 +172,48 @@ describe('Users (e2e)', () => {
         });
         await prisma.group.delete({ where: { id: group.id } });
         await prisma.user.deleteMany({ where: { lastName: 'Waiting' } });
+      }
+    });
+  });
+
+  describe('POST /api/v1/auth/resend-verification/:userId', () => {
+    it('sends a working link, but not when there is nothing to confirm', async () => {
+      const send = jest
+        .spyOn(app.get(MailService), 'sendVerificationEmail')
+        .mockResolvedValue();
+      const make = (key: string, extra: object = {}) =>
+        prisma.user.create({
+          data: {
+            email: `${key}.resend@test.com`,
+            passwordHash: 'x',
+            firstName: key,
+            lastName: 'Resend',
+            ...extra,
+          },
+        });
+      const resend = (id: string) =>
+        request(app.getHttpServer())
+          .post(`/api/v1/auth/resend-verification/${id}`)
+          .set('Authorization', `Bearer ${adminToken}`);
+
+      try {
+        const waiting = await make('waiting');
+        await resend(waiting.id).expect(204);
+        const { to, verifyUrl } = send.mock.calls[0][0];
+        expect(to).toBe(waiting.email);
+
+        const token = new URL(verifyUrl).searchParams.get('token');
+        await request(app.getHttpServer())
+          .get(`/api/v1/auth/verify-email?token=${token}`)
+          .expect(200);
+
+        await resend(waiting.id).expect(409);
+        await resend((await make('child', { isMinor: true })).id).expect(409);
+        await resend('missing').expect(404);
+        expect(send).toHaveBeenCalledTimes(1);
+      } finally {
+        send.mockRestore();
+        await prisma.user.deleteMany({ where: { lastName: 'Resend' } });
       }
     });
   });

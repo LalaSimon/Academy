@@ -18,6 +18,7 @@ import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { RowList, Section } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
+import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
 import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
@@ -196,6 +197,7 @@ export function StudentProfilePage() {
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
         <Button onClick={() => setCharging(true)}><Plus /> Nowa płatność</Button>
       </PageHeader>
+      <UnconfirmedEmail user={student} />
       <PageTabs tabs={tabs} active={tab} label="Profil ucznia" />
 
       {tab === 'przeglad' && (

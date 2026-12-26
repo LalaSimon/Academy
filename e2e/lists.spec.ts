@@ -70,6 +70,11 @@ test.describe('Listy admina', () => {
     await expect(page).toHaveURL(/\/admin\/students\/parents\/.+/);
     const parentUrl = page.url();
 
+    // Answered here, so that the test sends no real mail
+    await page.route('**/api/v1/auth/resend-verification/*', (route) => route.fulfill({ status: 204 }));
+    await page.getByRole('button', { name: 'Wyślij link potwierdzający' }).click();
+    await expect(page.getByText(`Link wysłany na e2e.parent.${stamp}@test.academy`)).toBeVisible();
+
     // The child still depends on this account
     await page.getByRole('button', { name: 'Usuń', exact: true }).click();
     await expect(page.getByText(/Najpierw usuń konta dzieci/)).toBeVisible();

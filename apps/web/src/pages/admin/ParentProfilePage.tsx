@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
+import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useUnlinkParentStudent, useUser } from '@/hooks/useUsers';
 
@@ -38,6 +39,7 @@ export function ParentProfilePage() {
         <EraseUserButton user={parent} listPath={BACK.to} />
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
       </PageHeader>
+      <UnconfirmedEmail user={parent} />
 
       <div className="max-w-2xl">
         <Section title="Dzieci">

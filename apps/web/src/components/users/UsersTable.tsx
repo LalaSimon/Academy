@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useEraseUser } from '@/hooks/useEraseUser';
 import { useRowLink } from '@/hooks/useRowLink';
-import { useUsers, type User } from '@/hooks/useUsers';
+import { isUnconfirmed, useUsers, type User } from '@/hooks/useUsers';
 import { formatMoney } from '@/lib/payments';
 import { UserFormModal } from './UserFormModal';
 
@@ -136,6 +136,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
                       {!user.isActive && <span className="ml-2 font-normal text-muted-foreground">(nieaktywne konto)</span>}
                     </p>
                     <p className="truncate text-muted-foreground">{user.email}</p>
+                    {isUnconfirmed(user) && <p className="truncate text-warning">adres niepotwierdzony</p>}
                   </TableCell>
                   {columns.map((c) => <TableCell key={c.title} className={`truncate px-4 py-2.5 ${c.className ?? ''}`}>{c.cell(user)}</TableCell>)}
                   <TableCell className="hidden px-2 py-2.5 sm:table-cell">
