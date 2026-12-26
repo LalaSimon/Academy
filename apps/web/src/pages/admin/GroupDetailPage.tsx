@@ -1,4 +1,4 @@
-import { Role } from "@academy/shared";
+import { courseLabel, Role } from "@academy/shared";
 import { ClassPanel } from "@/components/classes/ClassPanel";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useRowLink } from "@/hooks/useRowLink";
@@ -153,7 +153,7 @@ export function GroupDetailPage() {
         meta={
           <>
             {(group.language || group.level) && (
-              <span>{[group.language, group.level].filter(Boolean).join(", ")}</span>
+              <span>{courseLabel(group)}</span>
             )}
             <span>
               prowadzi{" "}

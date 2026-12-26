@@ -27,7 +27,7 @@ export function classState(cls: Class, now: Date): ClassState {
   return cls._count.attendances === 0 && studentCount(cls) > 0 ? 'unmarked' : 'done';
 }
 
-// Groups made before the fixed list may hold a short form or another language
+// `Language` values, and the names used in the sample week on the home page
 const LANGUAGE_ALIASES = [
   ['angielski', 'english', 'en'],
   ['niemiecki', 'german', 'de'],

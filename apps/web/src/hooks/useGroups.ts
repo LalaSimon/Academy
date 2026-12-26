@@ -19,8 +19,8 @@ export interface Group {
   id: string;
   name: string;
   description: string | null;
-  language: string | null;
-  level: string | null;
+  language: Language | null;
+  level: Level | null;
   maxStudents: number;
   isActive: boolean;
   createdAt: string;
@@ -43,7 +43,7 @@ export interface GroupsResponse {
 
 export interface GroupQuery {
   search?: string;
-  language?: string;
+  language?: Language;
   teacherId?: string;
   isActive?: boolean;
   page?: number;

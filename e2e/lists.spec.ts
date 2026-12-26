@@ -157,7 +157,7 @@ test.describe('Listy admina', () => {
     const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
     const seeded = await (await request.get('/api/v1/groups/e2e-group-1', { headers })).json();
     const name = `Zapis ${Date.now()}`;
-    const created = await request.post('/api/v1/groups', { headers, data: { name, language: 'Angielski', teacherId: seeded.teacher.id } });
+    const created = await request.post('/api/v1/groups', { headers, data: { name, language: 'ENGLISH', teacherId: seeded.teacher.id } });
     expect(created.ok()).toBeTruthy();
     const groupId = (await created.json()).id;
 
@@ -185,7 +185,7 @@ test.describe('Listy admina', () => {
     const seeded = await (await request.get('/api/v1/groups/e2e-group-1', { headers })).json();
     const created = await request.post('/api/v1/groups', {
       headers,
-      data: { name: `Pełna ${Date.now()}`, language: 'Angielski', teacherId: seeded.teacher.id, maxStudents: 1 },
+      data: { name: `Pełna ${Date.now()}`, language: 'ENGLISH', teacherId: seeded.teacher.id, maxStudents: 1 },
     });
     expect(created.ok()).toBeTruthy();
     const groupId = (await created.json()).id;
@@ -252,7 +252,7 @@ test.describe('Listy admina', () => {
     const headers = { Authorization: response.request().headers().authorization };
     await expect(form).toBeHidden();
     expect((await page.request.delete(`/api/v1/groups/${group.id}`, { headers })).ok()).toBe(true);
-    expect(group).toMatchObject({ language: 'Angielski', level: 'B2' });
+    expect(group).toMatchObject({ language: 'ENGLISH', level: 'B2' });
   });
 
   test('klik w zajęcia otwiera panel, a przyciski w wierszu działają osobno', async ({ page }) => {

@@ -65,11 +65,11 @@ async function seed() {
       create: {
         id: 'e2e-group-1',
         name: 'E2E Angielski A1',
-        language: 'Angielski',
+        language: 'ENGLISH',
         level: 'A1',
         teacherId: users.teacher.id,
       },
-      update: { teacherId: users.teacher.id, language: 'Angielski' },
+      update: { teacherId: users.teacher.id, language: 'ENGLISH' },
     });
 
     // Enroll student in the group

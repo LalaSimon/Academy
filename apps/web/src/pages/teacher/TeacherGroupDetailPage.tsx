@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { courseLabel } from '@academy/shared';
 import { startOfDay } from 'date-fns';
 import { ClassList } from '@/components/classes/ClassList';
 import { ClassPanel } from '@/components/classes/ClassPanel';
@@ -40,7 +41,7 @@ export function TeacherGroupDetailPage() {
         title={group.name}
         meta={
           <>
-            <span>{[group.language, group.level].filter(Boolean).join(', ') || 'Bez poziomu'}</span>
+            <span>{courseLabel(group) || 'Bez poziomu'}</span>
             <span>{scheduleLabel(group.schedules) || 'Brak stałych terminów'}</span>
             {group.description && <span>{group.description}</span>}
           </>

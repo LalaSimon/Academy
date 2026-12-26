@@ -15,6 +15,19 @@ enum Role {
   PARENT
 }
 
+enum Language {
+  ENGLISH
+}
+
+enum Level {
+  A1
+  A2
+  B1
+  B2
+  C1
+  C2
+}
+
 enum AttendanceStatus {
   PRESENT
   ABSENT
@@ -108,13 +121,13 @@ model User {
 }
 
 model Group {
-  id          String  @id @default(cuid())
+  id          String    @id @default(cuid())
   name        String
   description String?
-  level       String?
-  language    String?
-  maxStudents Int     @default(10)
-  isActive    Boolean @default(true)
+  level       Level?
+  language    Language?
+  maxStudents Int       @default(10)
+  isActive    Boolean   @default(true)
 
   createdAt DateTime @default(now())
 

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { courseLabel } from '@academy/shared';
 import { PageHeader } from '@/components/ui/page-header';
 import { EmptyState, RowList } from '@/components/ui/section';
 import { useGroups } from '@/hooks/useGroups';
@@ -21,7 +22,7 @@ export function TeacherGroupsPage() {
               <span className="h-9 w-1 rounded-full" style={{ backgroundColor: languageColors(g.language).color }} aria-hidden />
               <span className="min-w-0 flex-1 basis-40">
                 <span className="block truncate font-medium">{g.name}</span>
-                <span className="text-muted-foreground">{[g.language, g.level].filter(Boolean).join(', ')}</span>
+                <span className="text-muted-foreground">{courseLabel(g)}</span>
               </span>
               <span className="w-44">{scheduleLabel(g.schedules) || 'Brak stałych terminów'}</span>
               <span className="w-28 text-muted-foreground">{g._count.students} z {g.maxStudents} uczniów</span>

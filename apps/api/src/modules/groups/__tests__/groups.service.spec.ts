@@ -1,3 +1,4 @@
+import { Language } from '@prisma/client';
 import { NotFoundException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../../../prisma/prisma.service';
@@ -9,7 +10,7 @@ const mockGroup = {
   id: 'group-1',
   name: 'English A1',
   description: null,
-  language: 'English',
+  language: Language.ENGLISH,
   level: 'A1',
   maxStudents: 10,
   isActive: true,
@@ -90,12 +91,12 @@ describe('GroupsService', () => {
       mockPrisma.group.findMany.mockResolvedValue([]);
       mockPrisma.group.count.mockResolvedValue(0);
 
-      await service.findAll({ language: 'English' });
+      await service.findAll({ language: Language.ENGLISH });
 
       const call = mockPrisma.group.findMany.mock.calls[0][0] as {
         where: unknown;
       };
-      expect(call.where).toMatchObject({ language: 'English' });
+      expect(call.where).toMatchObject({ language: Language.ENGLISH });
     });
 
     it('should filter by teacherId', async () => {

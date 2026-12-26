@@ -1,6 +1,6 @@
 import {
   IsArray,
-  IsIn,
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -8,7 +8,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { LANGUAGES, LEVELS, type Language, type Level } from '@academy/shared';
+import { Language, Level } from '@prisma/client';
 import { Type } from 'class-transformer';
 import { GroupScheduleDto } from './group-schedule.dto';
 
@@ -21,11 +21,11 @@ export class CreateGroupDto {
   description?: string;
 
   @IsOptional()
-  @IsIn(LANGUAGES)
+  @IsEnum(Language)
   language?: Language;
 
   @IsOptional()
-  @IsIn(LEVELS)
+  @IsEnum(Level)
   level?: Level;
 
   @IsOptional()

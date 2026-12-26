@@ -1,12 +1,12 @@
-import type { ClassStatus } from '@academy/shared';
+import type { ClassStatus, Language, Level } from '@academy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
 export interface ClassGroup {
   id: string;
   name: string;
-  language: string | null;
-  level: string | null;
+  language: Language | null;
+  level: Level | null;
   teacher: { id: string; firstName: string | null; lastName: string | null };
   _count: { students: number };
 }

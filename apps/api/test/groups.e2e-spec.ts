@@ -106,7 +106,7 @@ describe('Groups (e2e)', () => {
         .set('Authorization', `Bearer ${adminToken}`)
         .send({
           name: 'Test Group A1',
-          language: 'Angielski',
+          language: 'ENGLISH',
           level: 'A1',
           teacherId,
         })
@@ -146,14 +146,27 @@ describe('Groups (e2e)', () => {
       expect(res.body.total).toBeGreaterThanOrEqual(1);
     });
 
+    it('finds a group by the Polish name of its language', async () => {
+      const find = (search: string) =>
+        request(app.getHttpServer())
+          .get(`/api/v1/groups?search=${search}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+
+      const ids = ({ body }: { body: { data: { id: string }[] } }) =>
+        body.data.map((g) => g.id);
+      expect(ids(await find('angiel'))).toContain(groupId);
+      expect(ids(await find('niemiecki'))).not.toContain(groupId);
+    });
+
     it('should filter by language', async () => {
       const res = await request(app.getHttpServer())
-        .get('/api/v1/groups?language=Angielski')
+        .get('/api/v1/groups?language=ENGLISH')
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(200);
 
       res.body.data.forEach((g: { language: string }) =>
-        expect(g.language).toBe('Angielski'),
+        expect(g.language).toBe('ENGLISH'),
       );
     });
   });
