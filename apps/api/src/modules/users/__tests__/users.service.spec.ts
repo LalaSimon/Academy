@@ -123,6 +123,21 @@ describe('UsersService', () => {
   });
 
   describe('create', () => {
+    const minor = {
+      email: 'minor@test.com',
+      password: 'Pass1234!',
+      firstName: 'Maly',
+      lastName: 'Jan',
+      role: Role.STUDENT,
+      isMinor: true,
+    };
+    const parentData = {
+      email: 'rodzic@test.com',
+      password: 'Parent1234!',
+      firstName: 'Tomasz',
+      lastName: 'Rodzic',
+    };
+
     it('should hash password and create user', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
       (argon2.hash as jest.Mock).mockResolvedValue('hashed');
@@ -202,119 +217,64 @@ describe('UsersService', () => {
       expect(mockAuth.resendVerificationTo).not.toHaveBeenCalled();
     });
 
-    it('should link existing parent when isMinor + existingParentId provided', async () => {
-      // findUnique: first call = check email unique, subsequent = findOne for linkParentStudent
+    it('links an existing parent in the same write', async () => {
       mockPrisma.user.findUnique
-        .mockResolvedValueOnce(null) // email check
-        .mockResolvedValue({
-          ...mockUser,
-          studentGroups: [],
-          asParent: [],
-          asStudent: [],
-        });
-      (argon2.hash as jest.Mock).mockResolvedValue('hashed');
+        .mockResolvedValueOnce(null) // child's address is free
+        .mockResolvedValueOnce({ ...mockUser, role: Role.PARENT });
       mockPrisma.user.create.mockResolvedValue({
         ...mockUser,
-        id: 'stu-new',
-        isMinor: true,
-      });
-      mockPrisma.parentStudent.upsert.mockResolvedValue({
-        parentId: 'par-1',
-        studentId: 'stu-new',
+        asStudent: [{ parentId: 'par-1' }],
       });
 
-      await service.create({
-        email: 'minor2@test.com',
-        password: 'Pass1234!',
-        firstName: 'Maly',
-        lastName: 'Jan',
-        role: Role.STUDENT,
-        isMinor: true,
-        existingParentId: 'par-1',
-      });
+      await service.create({ ...minor, existingParentId: 'par-1' });
 
-      expect(mockPrisma.parentStudent.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            parentId_studentId: { parentId: 'par-1', studentId: 'stu-new' },
-          },
-        }),
-      );
-    });
-
-    it('should create new parent account and link when isMinor + parentData provided', async () => {
-      mockPrisma.user.findUnique
-        .mockResolvedValueOnce(null) // student email check
-        .mockResolvedValueOnce(null) // parent email check
-        .mockResolvedValue({
-          ...mockUser,
-          studentGroups: [],
-          asParent: [],
-          asStudent: [],
-        });
-      (argon2.hash as jest.Mock).mockResolvedValue('hashed');
-      mockPrisma.user.create
-        .mockResolvedValueOnce({ ...mockUser, id: 'stu-new', isMinor: true })
-        .mockResolvedValueOnce({ id: 'par-new' });
-      mockPrisma.parentStudent.upsert.mockResolvedValue({});
-
-      await service.create({
-        email: 'minor3@test.com',
-        password: 'Pass1234!',
-        firstName: 'Maly',
-        lastName: 'Jan',
-        role: Role.STUDENT,
-        isMinor: true,
-        parentData: {
-          email: 'rodzic@test.com',
-          password: 'Parent1234!',
-          firstName: 'Tomasz',
-          lastName: 'Rodzic',
-        },
-      });
-
-      // Two user.create calls: student + parent
-      expect(mockPrisma.user.create).toHaveBeenCalledTimes(2);
-      // Parent created with PARENT role
-      expect(mockPrisma.user.create).toHaveBeenNthCalledWith(
-        2,
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.objectContaining({
-            role: 'PARENT',
-            email: 'rodzic@test.com',
+            asStudent: { create: { parent: { connect: { id: 'par-1' } } } },
           }),
         }),
       );
-      expect(mockPrisma.parentStudent.upsert).toHaveBeenCalled();
+      expect(mockAuth.resendVerificationTo).not.toHaveBeenCalled();
     });
 
-    it('should throw ConflictException if parent email already taken', async () => {
-      mockPrisma.user.findUnique
-        .mockResolvedValueOnce(null) // student email ok
-        .mockResolvedValueOnce(mockUser); // parent email taken
+    it('creates a new parent in the same write and sends them the link', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
       (argon2.hash as jest.Mock).mockResolvedValue('hashed');
       mockPrisma.user.create.mockResolvedValue({
         ...mockUser,
-        id: 'stu-new',
-        isMinor: true,
+        asStudent: [{ parentId: 'par-new' }],
       });
 
-      await expect(
-        service.create({
-          email: 'minor4@test.com',
-          password: 'Pass1234!',
-          firstName: 'Maly',
-          lastName: 'Jan',
-          role: Role.STUDENT,
-          isMinor: true,
-          parentData: {
-            email: 'zajety@test.com',
-            password: 'Parent1234!',
-            firstName: 'Tomasz',
-            lastName: 'Rodzic',
-          },
+      await service.create({ ...minor, parentData });
+
+      const { password: _, ...rest } = parentData;
+      expect(mockPrisma.user.create).toHaveBeenCalledTimes(1);
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            asStudent: {
+              create: {
+                parent: {
+                  create: { ...rest, passwordHash: 'hashed', role: 'PARENT' },
+                },
+              },
+            },
+          }),
         }),
-      ).rejects.toThrow(ConflictException);
+      );
+      expect(mockAuth.resendVerificationTo).toHaveBeenCalledWith('par-new');
+    });
+
+    it('creates nothing when the parent address is taken', async () => {
+      mockPrisma.user.findUnique
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(mockUser);
+
+      await expect(service.create({ ...minor, parentData })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
     });
 
     it('should not link parent when isMinor=false even if parentData provided', async () => {
@@ -339,7 +299,11 @@ describe('UsersService', () => {
 
       // Only one user.create call — parent was not created
       expect(mockPrisma.user.create).toHaveBeenCalledTimes(1);
-      expect(mockPrisma.parentStudent.upsert).not.toHaveBeenCalled();
+      expect(mockPrisma.user.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ asStudent: undefined }),
+        }),
+      );
     });
   });
 

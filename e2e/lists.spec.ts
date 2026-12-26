@@ -91,6 +91,56 @@ test.describe('Listy admina', () => {
     expect((await request.get(`/api/v1/users/${parentUrl.split('/').pop()}`, { headers })).status()).toBe(404);
   });
 
+  test('a second child can be added to a parent who already has an account', async ({ page, request }) => {
+    const login = await request.post('/api/v1/auth/login', {
+      data: { email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.academy', password: process.env.TEST_ADMIN_PASSWORD ?? 'Admin1234!' },
+    });
+    const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+    const stamp = Date.now();
+    const parentEmail = `e2e.family.${stamp}@test.academy`;
+    const created = await request.post('/api/v1/users', {
+      headers,
+      data: { email: parentEmail, password: 'Parent1234!', firstName: 'Monika', lastName: `Rodzinna${stamp}`, role: 'PARENT' },
+    });
+    expect(created.status()).toBe(201);
+    const parentId = (await created.json()).id;
+
+    await page.goto('/admin/students');
+    await page.getByRole('button', { name: 'Dodaj ucznia' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('button', { name: 'Uczeń niepełnoletni' }).click();
+    await form.locator('[name=firstName]').fill('Drugie');
+    await form.locator('[name=lastName]').fill(`Rodzinne${stamp}`);
+    await form.locator('[name=email]').fill(`e2e.second.${stamp}@test.academy`);
+    await form.locator('[name=password]').fill('Student1234!');
+    await form.getByRole('button', { name: /Dodaj rodzica/ }).click();
+    await form.locator('[name=parentFirstName]').fill('Monika');
+    await form.locator('[name=parentLastName]').fill('Rodzinna');
+    await form.locator('[name=parentEmail]').fill(parentEmail);
+    await form.locator('[name=parentPassword]').fill('Another1234!');
+    await form.getByRole('button', { name: 'Utwórz' }).click();
+    await expect(form.getByText(`Ten e-mail ma już konto: Monika Rodzinna${stamp}.`)).toBeVisible();
+    await form.getByRole('button', { name: 'Przypisz dziecko' }).click();
+    await expect(form).toBeHidden();
+
+    await page.goto(`/admin/students/parents/${parentId}`);
+    const child = page.getByRole('link', { name: `Drugie Rodzinne${stamp}` });
+    await expect(child).toBeVisible();
+
+    // Editing a child must not turn the account into an adult one
+    const childId = (await child.getAttribute('href'))!.split('/').pop();
+    await child.click();
+    await page.getByRole('button', { name: 'Edytuj' }).click();
+    await form.locator('[name=phone]').fill('500 000 099');
+    await form.getByRole('button', { name: 'Zapisz zmiany' }).click();
+    await expect(form).toBeHidden();
+    const saved = await (await request.get(`/api/v1/users/${childId}`, { headers })).json();
+    expect(saved).toMatchObject({ isMinor: true, phone: '500 000 099' });
+
+    for (const id of [childId, parentId])
+      expect((await request.delete(`/api/v1/users/${id}`, { headers })).ok()).toBe(true);
+  });
+
   test('z profilu ucznia można zapisać go do grupy i wypisać', async ({ page, request }) => {
     const login = await request.post('/api/v1/auth/login', {
       data: { email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.academy', password: process.env.TEST_ADMIN_PASSWORD ?? 'Admin1234!' },

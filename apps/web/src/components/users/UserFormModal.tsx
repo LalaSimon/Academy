@@ -50,10 +50,12 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const [apiError, setApiError] = useState<string | null>(null);
+  const [foundParent, setFoundParent] = useState<Pick<User, 'id' | 'firstName' | 'lastName'> | null>(null);
 
-  const defaultAccountType: AccountType = fixedRole
-    ? fixedRole === Role.STUDENT ? 'STUDENT_ADULT' : (fixedRole as AccountType)
-    : editUser ? accountTypeFromUser(editUser) : 'STUDENT_ADULT';
+  // The edited person first: a child must stay a child when only the phone changes
+  const defaultAccountType: AccountType = editUser
+    ? accountTypeFromUser(editUser)
+    : !fixedRole || fixedRole === Role.STUDENT ? 'STUDENT_ADULT' : fixedRole;
 
   const [accountType, setAccountType] = useState<AccountType>(defaultAccountType);
   const [parentExpanded, setParentExpanded] = useState(false);
@@ -69,10 +71,8 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
 
   useEffect(() => {
     setApiError(null);
-    const type = fixedRole
-      ? fixedRole === Role.STUDENT ? 'STUDENT_ADULT' : (fixedRole as AccountType)
-      : editUser ? accountTypeFromUser(editUser) : 'STUDENT_ADULT';
-    setAccountType(type);
+    setFoundParent(null);
+    setAccountType(defaultAccountType);
     setParentExpanded(false);
 
     if (editUser) {
@@ -100,8 +100,9 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
     return t as User['role'];
   };
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: FormValues, confirmedParentId?: string) => {
     setApiError(null);
+    setFoundParent(null);
     try {
       const role = roleFromType(accountType);
       const isMinor = accountType === 'STUDENT_MINOR';
@@ -127,7 +128,9 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
         };
 
         if (isMinor && parentExpanded) {
-          if (data.parentMode === 'existing' && data.existingParentId) {
+          if (confirmedParentId) {
+            payload.existingParentId = confirmedParentId;
+          } else if (data.parentMode === 'existing' && data.existingParentId) {
             payload.existingParentId = data.existingParentId;
           } else if (data.parentMode === 'new' && data.parentEmail) {
             payload.parentData = {
@@ -144,14 +147,16 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
       }
       onClose();
     } catch (err: unknown) {
-      const msg = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
-      if (Array.isArray(msg)) setApiError(msg.join(', '));
+      const body = (err as { response?: { data?: { message?: string | string[]; parent?: typeof foundParent } } })?.response?.data;
+      const msg = body?.message;
+      if (msg === 'PARENT_EXISTS' && body?.parent) setFoundParent(body.parent);
+      else if (Array.isArray(msg)) setApiError(msg.join(', '));
       else setApiError(msg ?? 'Wystąpił błąd. Spróbuj ponownie.');
     }
   };
 
   const accountTypes: AccountType[] = fixedRole
-    ? [defaultAccountType]
+    ? fixedRole === Role.STUDENT && !isEdit ? ['STUDENT_ADULT', 'STUDENT_MINOR'] : [defaultAccountType]
     : [Role.TEACHER, 'STUDENT_ADULT', 'STUDENT_MINOR', Role.PARENT, Role.ADMIN];
 
   return (
@@ -161,7 +166,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
           <DialogTitle>{isEdit ? 'Edytuj użytkownika' : 'Nowy użytkownik'}</DialogTitle>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 mt-2">
+        <form onSubmit={handleSubmit((data) => onSubmit(data))} className="space-y-4 mt-2">
 
           {/* Account type selector */}
           <div className="space-y-1.5">
@@ -288,7 +293,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                       </div>
                       <div className="space-y-1">
                         <Label>Email rodzica</Label>
-                        <Input type="email" {...register('parentEmail')} placeholder="jan@example.com" />
+                        <Input type="email" {...register('parentEmail', { onChange: () => setFoundParent(null) })} placeholder="jan@example.com" />
                       </div>
                       <div className="space-y-1">
                         <Label>Hasło rodzica</Label>
@@ -303,6 +308,24 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                   )}
                 </div>
               )}
+            </div>
+          )}
+
+          {foundParent && accountType === 'STUDENT_MINOR' && parentExpanded && parentMode === 'new' && (
+            <div role="alert" className="space-y-2 rounded-lg bg-warning-subtle px-4 py-3 text-sm">
+              <p className="text-warning">
+                <b className="font-semibold">Ten e-mail ma już konto: {foundParent.firstName} {foundParent.lastName}.</b>{' '}
+                Przypisać do niego dziecko? Rodzic loguje się dotychczasowym hasłem, a dane wpisane tutaj nie zostaną użyte.
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isSubmitting}
+                onClick={handleSubmit((data) => onSubmit(data, foundParent.id))}
+              >
+                Przypisz dziecko
+              </Button>
             </div>
           )}
 

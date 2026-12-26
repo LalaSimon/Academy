@@ -37,7 +37,7 @@ GET    /api/v1/auth/me                    → dane zalogowanego
 ### Users
 ```
 GET    /api/v1/users                      → lista (rola, szukaj, isMinor, unassigned) [ADMIN]
-POST   /api/v1/users                      → tworzenie (+ opcjonalnie rodzic)  [ADMIN]
+POST   /api/v1/users                      → tworzenie (+ opcjonalnie rodzic); 409 `PARENT_EXISTS`, gdy rodzic ma już konto  [ADMIN]
 GET    /api/v1/users/:id                  → profil                            [ADMIN, STUDENT, PARENT — self/dziecko]
 PATCH  /api/v1/users/:id                  → aktualizacja                      [ADMIN]
 DELETE /api/v1/users/:id                  → usunięcie danych; 409 + `blockers`, gdy coś jest otwarte  [ADMIN]
