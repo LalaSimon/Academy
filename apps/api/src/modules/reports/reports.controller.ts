@@ -1,5 +1,5 @@
-import { Controller, Get, Query, Res, UseGuards } from '@nestjs/common';
-import type { Response } from 'express';
+import { Controller, Get, Query, Req, Res, UseGuards } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { Role } from '@prisma/client';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
@@ -39,6 +39,16 @@ export class ReportsController {
   async students(@Query() query: ReportStudentsDto, @Res() res: Response) {
     const report = await this.reportsService.studentsReport(query);
     await this.send(res, report);
+  }
+
+  // No id to pass: whose data it is comes only from the token.
+  @Get('my-data')
+  @Roles(Role.ADMIN, Role.TEACHER, Role.STUDENT, Role.PARENT)
+  async myData(
+    @Req() req: Request & { user: { id: string } },
+    @Res() res: Response,
+  ) {
+    await this.send(res, await this.reportsService.myDataReport(req.user.id));
   }
 
   private async send(res: Response, report: GeneratedReport): Promise<void> {

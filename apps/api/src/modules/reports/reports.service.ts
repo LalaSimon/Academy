@@ -5,7 +5,8 @@ import {
 } from '@academy/shared';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Workbook } from 'exceljs';
-import { AttendanceStatus, PaymentStatus } from '@prisma/client';
+import { AttendanceStatus, ClassStatus, PaymentStatus } from '@prisma/client';
+import { formatPlDate, formatPlDateTime } from '../../common/utils/format-date';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ReportPaymentsDto } from './dto/report-payments.dto';
 import { ReportAttendanceDto } from './dto/report-attendance.dto';
@@ -404,6 +405,232 @@ export class ReportsService {
     );
 
     return { workbook, filename: this.filename('uczniowie') };
+  }
+
+  // ── Copy of one's own data (GDPR art. 15 and 20) ───────────────────
+  /** Everything stored about the user and, for a parent, about their children. */
+  async myDataReport(userId: string): Promise<GeneratedReport> {
+    const children = await this.prisma.parentStudent.findMany({
+      where: { parentId: userId },
+      select: { studentId: true },
+    });
+    const people = await Promise.all(
+      [userId, ...children.map((c) => c.studentId)].map((id) =>
+        this.personalData(id),
+      ),
+    );
+
+    const workbook = new Workbook();
+    const addSheet = (
+      name: string,
+      columns: ReportColumn[],
+      rows: Record<string, unknown>[],
+    ) => {
+      if (!rows.length) return;
+      buildReportSheet(
+        workbook,
+        name,
+        [{ header: 'Osoba', key: 'person' }, ...columns],
+        rows,
+        {
+          title: `Moje dane: ${name.toLowerCase()}`,
+          filters: ['Kopia danych zapisanych w aplikacji'],
+        },
+      );
+    };
+
+    addSheet(
+      'Konto',
+      [
+        { header: 'E-mail lub login', key: 'email' },
+        { header: 'Telefon', key: 'phone' },
+        { header: 'Rola', key: 'role' },
+        { header: 'Niepełnoletni', key: 'isMinor' },
+        { header: 'Rodzic', key: 'parents' },
+        { header: 'Konto utworzono', key: 'createdAt' },
+        { header: 'Otwarte sesje', key: 'sessions', type: 'number' },
+        { header: 'Błędne logowania', key: 'failedLogins', type: 'number' },
+      ],
+      people.map((p) => p.account),
+    );
+    addSheet(
+      'Grupy',
+      [
+        { header: 'Grupa', key: 'group' },
+        { header: 'Od', key: 'joinedAt' },
+        { header: 'Naliczanie od', key: 'billFrom' },
+        { header: 'Należy teraz', key: 'isActive' },
+      ],
+      people.flatMap((p) => p.groups),
+    );
+    addSheet(
+      'Zajęcia',
+      [
+        { header: 'Termin', key: 'scheduledAt' },
+        { header: 'Zajęcia', key: 'title' },
+        { header: 'Minuty', key: 'durationMin', type: 'number' },
+        { header: 'Obecność', key: 'attendance' },
+        { header: 'Notatka do obecności', key: 'note' },
+        { header: 'Opis', key: 'description' },
+        { header: 'Odwołane', key: 'cancelled' },
+        { header: 'Powód odwołania', key: 'cancelReason' },
+      ],
+      people.flatMap((p) => p.classes),
+    );
+    addSheet(
+      'Płatności',
+      [
+        { header: 'Opis', key: 'description' },
+        { header: 'Kwota', key: 'amount', type: 'currency' },
+        { header: 'Status', key: 'status' },
+        { header: 'Termin', key: 'dueDate' },
+        { header: 'Opłacono', key: 'paidAt' },
+      ],
+      people.flatMap((p) => p.payments),
+    );
+    addSheet(
+      'Pozycje płatności',
+      [
+        { header: 'Płatność', key: 'payment' },
+        { header: 'Pozycja', key: 'description' },
+        { header: 'Data zajęć', key: 'classDate' },
+        { header: 'Kwota', key: 'amount', type: 'currency' },
+      ],
+      people.flatMap((p) => p.items),
+    );
+    addSheet(
+      'Powiadomienia',
+      [
+        { header: 'Wysłano', key: 'createdAt' },
+        { header: 'Tytuł', key: 'title' },
+        { header: 'Treść', key: 'body' },
+      ],
+      people.flatMap((p) => p.notifications),
+    );
+    addSheet(
+      'Dodane materiały',
+      [
+        { header: 'Tytuł', key: 'title' },
+        { header: 'Opis', key: 'description' },
+        { header: 'Dodano', key: 'createdAt' },
+      ],
+      people.flatMap((p) => p.materials),
+    );
+
+    const today = new Date().toISOString().slice(0, 10);
+    return { workbook, filename: `moje-dane-${today}.xlsx` };
+  }
+
+  private async personalData(id: string) {
+    const [user, classes] = await Promise.all([
+      this.prisma.user.findUniqueOrThrow({
+        where: { id },
+        include: {
+          _count: { select: { refreshTokens: true } },
+          asStudent: {
+            select: {
+              consentAt: true,
+              parent: { select: { firstName: true, lastName: true } },
+            },
+          },
+          studentGroups: { include: { group: { select: { name: true } } } },
+          payments: { orderBy: { dueDate: 'desc' } },
+          paymentItems: {
+            include: { payment: { select: { description: true } } },
+            orderBy: { createdAt: 'desc' },
+          },
+          notifications: { orderBy: { createdAt: 'desc' } },
+          uploadedMaterials: { orderBy: { createdAt: 'desc' } },
+        },
+      }),
+      this.prisma.class.findMany({
+        where: {
+          OR: [
+            { studentId: id },
+            { attendances: { some: { studentId: id } } },
+            { teacherId: id },
+            { teacherId: null, group: { teacherId: id } },
+          ],
+        },
+        include: {
+          group: { select: { name: true } },
+          attendances: { where: { studentId: id } },
+        },
+        orderBy: { scheduledAt: 'desc' },
+      }),
+    ]);
+
+    const person = `${user.firstName} ${user.lastName}`;
+    const yesNo = (value: boolean) => (value ? 'Tak' : 'Nie');
+    const day = (date: Date | null) => date && formatPlDate(date);
+    return {
+      account: {
+        person,
+        email: user.email,
+        phone: user.phone,
+        role: ROLE_LABEL[user.role],
+        isMinor: yesNo(user.isMinor),
+        parents: user.asStudent
+          .map(
+            ({ parent, consentAt }) =>
+              `${parent.firstName} ${parent.lastName} (${consentAt ? `zgoda na konto: ${formatPlDate(consentAt)}` : 'brak zgody na konto'})`,
+          )
+          .join(', '),
+        createdAt: day(user.createdAt),
+        sessions: user._count.refreshTokens,
+        failedLogins: user.failedLoginAttempts,
+      },
+      groups: user.studentGroups.map((g) => ({
+        person,
+        group: g.group.name,
+        joinedAt: day(g.joinedAt),
+        billFrom: day(g.billFrom),
+        isActive: yesNo(g.isActive),
+      })),
+      classes: classes.map((c) => {
+        const attendance = c.attendances[0];
+        const own = c.studentId === id;
+        return {
+          person,
+          scheduledAt: formatPlDateTime(c.scheduledAt),
+          // Staff may type a student's name here, so a teacher gets a neutral title
+          title: own || attendance ? c.title : (c.group?.name ?? 'Zajęcia 1:1'),
+          durationMin: c.durationMin,
+          attendance: attendance && ATTENDANCE_STATUS_LABEL[attendance.status],
+          note: attendance?.note,
+          description: own ? c.description : null,
+          cancelled: yesNo(c.status === ClassStatus.CANCELLED),
+          cancelReason: own ? c.cancelReason : null,
+        };
+      }),
+      payments: user.payments.map((p) => ({
+        person,
+        description: p.description,
+        amount: Number(p.amount),
+        status: PAYMENT_STATUS_LABEL[p.status],
+        dueDate: day(p.dueDate),
+        paidAt: day(p.paidAt),
+      })),
+      items: user.paymentItems.map((i) => ({
+        person,
+        payment: i.payment?.description ?? 'Do odliczenia od następnej',
+        description: i.description,
+        classDate: day(i.classDate),
+        amount: Number(i.amount),
+      })),
+      notifications: user.notifications.map((n) => ({
+        person,
+        createdAt: formatPlDateTime(n.createdAt),
+        title: n.title,
+        body: n.body,
+      })),
+      materials: user.uploadedMaterials.map((m) => ({
+        person,
+        title: m.title,
+        description: m.description,
+        createdAt: day(m.createdAt),
+      })),
+    };
   }
 
   // ── Pomocnicze ──────────────────────────────────────────────────────
