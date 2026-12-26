@@ -817,8 +817,8 @@ Instrukcja: `docs/technical/MONITORING.md`.
 - [ ] **Smoke test po wdrożeniu** — logowanie każdą rolą, utworzenie zajęć, płatność
       testowa, wysyłka maila
 
-- [ ] **NestJS 11 → 12** — wersja 11 jest już oznaczona jako `legacy`. Paczki `@nestjs/*` 12 są tylko w ESM
-      i testy w obecnej konfiguracji ich nie wczytują. Zrobić razem i wtedy usunąć `ignore` z `.github/dependabot.yml`
+- [x] **NestJS 12 i TypeScript 6** — paczki `@nestjs/*` 12 są tylko w ESM, więc Jest działa z `--experimental-vm-modules`
+      (ustawione w skryptach; gołe `npx jest` nie wczyta Nesta)
 
 - [ ] **Prisma 6 → 8** — `prisma` i `@prisma/client` razem, z próbą migracji na kopii bazy; potem usunąć `ignore`
 

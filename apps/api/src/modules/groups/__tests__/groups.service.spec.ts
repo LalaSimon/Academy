@@ -45,7 +45,7 @@ const mockPrisma = {
     findFirst: jest.fn(),
     delete: jest.fn(),
   },
-  $transaction: jest.fn((fn: (tx: typeof mockPrisma) => unknown) =>
+  $transaction: jest.fn((fn: (tx: unknown) => unknown): unknown =>
     fn(mockPrisma),
   ),
 };
@@ -134,7 +134,7 @@ describe('GroupsService', () => {
         name: 'English A1',
         teacherId: 'teacher-1',
       });
-      expect(result.name).toBe('English A1');
+      expect(result?.name).toBe('English A1');
     });
   });
 
