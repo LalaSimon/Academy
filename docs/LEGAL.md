@@ -24,6 +24,8 @@ Zasady płatności w regulaminie opisują `billing.plan.ts`. Zmiana naliczania w
 
 ## Pytania do prawnika
 
+- Czy po usunięciu danych osoby wystarczy zachować płatności bez nazwiska, czy księgowość wymaga danych płatnika przez 5 lat?
+  Dziś aplikacja usuwa nazwisko od razu, a administrator ma wcześniej zrobić eksport.
 - Czy brak zwrotu za nieobecność na zajęciach grupowych i opłata za późne odwołanie 1:1 są dopuszczalne wobec konsumenta?
 - Czy zawarcie umowy przez odpowiedź na e-mail wystarcza i jak udokumentować żądanie rozpoczęcia zajęć przed upływem 14 dni?
 - Czy szkoła musi już udostępnić funkcję odstąpienia online („przycisk odstąpienia”, dyrektywa 2023/2673, stosowana od

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
-import { Role } from '@academy/shared';
+import { ERASE_BLOCKER_LABEL, Role, type EraseBlocker } from '@academy/shared';
+import { toast } from 'sonner';
 import { ExportButton } from '@/components/reports/ExportButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -84,6 +85,21 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
   const { data, isLoading, isError } = useUsers({ ...query, page, limit: 20 });
   const deleteUser = useDeleteUser();
 
+  const erase = (user: User) => {
+    const name = `${user.firstName} ${user.lastName}`;
+    if (!confirm(`Usunąć dane osoby: ${name}? Tego nie da się cofnąć.\n\nKonto i dane osobowe znikną. Płatności, obecność i odbyte zajęcia zostaną bez nazwiska. Jeśli potrzebujesz ich z nazwiskiem, np. do księgowości, najpierw zrób eksport.`)) return;
+    deleteUser.mutate(user.id, {
+      onSuccess: () => toast.success('Dane usunięte'),
+      onError: (e) => {
+        const blockers = (e as { response?: { data?: { blockers?: EraseBlocker[] } } }).response?.data?.blockers;
+        toast.error(`Nie można jeszcze usunąć: ${name}`, {
+          description: blockers?.map((b) => ERASE_BLOCKER_LABEL[b]).join(' ') ?? 'Spróbuj ponownie.',
+          duration: 10_000,
+        });
+      },
+    });
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader title={title}>
@@ -144,7 +160,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
                   <TableCell className={role === Role.PARENT ? 'px-2 py-2.5' : 'hidden px-2 py-2.5 sm:table-cell'}>
                     <div className="flex justify-end">
                       <Button variant="ghost" size="icon-sm" aria-label={`Edytuj: ${name}`} onClick={() => setForm({ user })}><Pencil /></Button>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${name}`} onClick={() => confirm(`Usunąć konto: ${name}?`) && deleteUser.mutate(user.id)}><Trash2 /></Button>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${name}`} onClick={() => erase(user)}><Trash2 /></Button>
                     </div>
                   </TableCell>
                 </TableRow>

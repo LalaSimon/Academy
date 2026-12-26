@@ -708,9 +708,9 @@ Szkice obu dokumentów są w aplikacji od 2026-12-26, oznaczone jako projekt. De
       hostingu. Wszystkie udostępniają je standardowo; trzeba je zaakceptować i zarchiwizować
 - [ ] **Rejestr czynności przetwarzania** (RODO art. 30)
 - [ ] **Akceptacja regulaminu przy rejestracji** z zapisem daty
-- [ ] **Prawo do usunięcia danych** — dziś konto usuwa wyłącznie admin przez panel, a baza odrzuca usunięcie
-      osoby, która ma grupę, obecność lub płatności (sprawdzone 2026-12-26). Potrzebna anonimizacja;
-      brak ścieżki dla użytkownika i brak eksportu własnych danych (art. 15 i 17)
+- [x] **Prawo do usunięcia danych** — admin usuwa osobę z listy; płatności, obecność i zajęcia zostają bez nazwiska.
+      Najpierw trzeba ją wypisać z grup i rozliczyć (aplikacja mówi, co jeszcze zrobić)
+- [ ] **Eksport własnych danych** (art. 15 i 20) — dziś na prośbę, ręcznie z eksportów XLSX
 - [ ] **Dane identyfikacyjne firmy w stopce** — nazwa, adres, NIP, kontakt (obowiązek
       informacyjny). Zmyślone dane kontaktowe usunięte 2026-12-23, prawdziwych brakuje
 - [x] **Usunąć nieprawdziwe dane z landing page** — „500+ uczniów", „4 lata",
@@ -890,9 +890,9 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (22 suite'y) | 290 | `cd apps/api && npm test` | ✅ | ✅ |
-| API — integracyjne (7 spec) | 59 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
+| API — jednostkowe (22 suite'y) | 289 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — integracyjne (7 spec) | 63 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
 | Web — jednostkowe (14 plików, Vitest) | 93 | `cd apps/web && npm test` | ✅ | ✅ |
 | E2E — Playwright (9 spec) | 59 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 501 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 504 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

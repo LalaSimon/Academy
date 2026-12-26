@@ -99,3 +99,23 @@ export const PAYMENT_DUE_DAY = 14;
 export const MIN_DAYS_TO_PAY = 7;
 /** The reminder quotes the amount, so from then on a payment no longer grows. */
 export const PAYMENT_REMINDER_DAYS = 3;
+
+/** Why a person cannot be erased yet. Sent by `DELETE /users/:id` with 409. */
+export const EraseBlocker = {
+  OWN_ACCOUNT: 'OWN_ACCOUNT',
+  IN_GROUP: 'IN_GROUP',
+  LEADS_GROUP: 'LEADS_GROUP',
+  UPCOMING_CLASSES: 'UPCOMING_CLASSES',
+  UNSETTLED_PAYMENTS: 'UNSETTLED_PAYMENTS',
+  HAS_CHILDREN: 'HAS_CHILDREN',
+} as const;
+export type EraseBlocker = (typeof EraseBlocker)[keyof typeof EraseBlocker];
+
+export const ERASE_BLOCKER_LABEL: Record<EraseBlocker, string> = {
+  OWN_ACCOUNT: 'To Twoje konto.',
+  IN_GROUP: 'Wypisz tę osobę z grup.',
+  LEADS_GROUP: 'Przekaż grupy innemu nauczycielowi.',
+  UPCOMING_CLASSES: 'Odwołaj nadchodzące zajęcia albo zmień ich nauczyciela.',
+  UNSETTLED_PAYMENTS: 'Rozlicz otwarte płatności i kwoty do odliczenia.',
+  HAS_CHILDREN: 'Najpierw usuń konta dzieci albo odłącz je w ich profilach.',
+};

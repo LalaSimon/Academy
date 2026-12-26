@@ -17,6 +17,7 @@ model User {
   phone         String?
   role          Role      @default(STUDENT)
   isActive      Boolean   @default(true)
+  erasedAt      DateTime?     // Dane osobowe usunięte; wiersz trzyma tylko płatności i obecność
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 

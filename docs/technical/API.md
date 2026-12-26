@@ -39,7 +39,7 @@ GET    /api/v1/users                      → lista (rola, szukaj, isMinor)     
 POST   /api/v1/users                      → tworzenie (+ opcjonalnie rodzic)  [ADMIN]
 GET    /api/v1/users/:id                  → profil                            [ADMIN, STUDENT, PARENT — self/dziecko]
 PATCH  /api/v1/users/:id                  → aktualizacja                      [ADMIN]
-DELETE /api/v1/users/:id                  → usunięcie                         [ADMIN]
+DELETE /api/v1/users/:id                  → usunięcie danych; 409 + `blockers`, gdy coś jest otwarte  [ADMIN]
 GET    /api/v1/users/:id/stats            → rozliczenie godzin nauczyciela    [ADMIN, TEACHER — tylko własne]
 POST   /api/v1/users/:parentId/students/:studentId   → powiązanie rodzic-dziecko  [ADMIN]
 DELETE /api/v1/users/:parentId/students/:studentId   → usunięcie powiązania       [ADMIN]
