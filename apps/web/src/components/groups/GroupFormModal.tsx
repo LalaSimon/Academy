@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Plus, Trash2 } from 'lucide-react';
-import { Role } from '@academy/shared';
+import { LANGUAGE_LABEL, Language, Level, Role } from '@academy/shared';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -22,8 +22,8 @@ interface SlotState {
 interface FormValues {
   name: string;
   description: string;
-  language: string;
-  level: string;
+  language: Language | '';
+  level: Level | '';
   maxStudents: number;
   teacherId: string;
 }
@@ -45,7 +45,7 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
   const { data: teachersData } = useUsers({ role: Role.TEACHER, limit: 100 });
 
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    defaultValues: { maxStudents: 10 },
+    defaultValues: { language: '', level: '', maxStudents: 10 },
   });
 
   useEffect(() => {
@@ -61,12 +61,14 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
       });
       setSlots([]); // edycja harmonogramu odbywa się w GroupDetailPage
     } else {
-      reset({ name: '', description: '', language: '', level: '', maxStudents: 10, teacherId: '' });
+      reset({ name: '', description: '', language: Language.ENGLISH, level: '', maxStudents: 10, teacherId: '' });
       setSlots([]);
     }
   }, [editGroup, open, reset]);
 
   const teacherId = watch('teacherId');
+  const language = watch('language');
+  const level = watch('level');
 
   const addSlot = () => setSlots((prev) => [...prev, { ...DEFAULT_SLOT }]);
 
@@ -122,12 +124,26 @@ export function GroupFormModal({ open, onClose, editGroup }: Props) {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="language">Język</Label>
-              <Input id="language" {...register('language')} placeholder="np. Angielski" />
+              <Label>Język</Label>
+              <Select value={language} onValueChange={(v: Language | '' | null) => v && setValue('language', v)}>
+                <SelectTrigger className="w-full" aria-label="Język">
+                  <SelectValue>{(v: Language | '') => v ? LANGUAGE_LABEL[v] : <span className="text-muted-foreground">Wybierz język</span>}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.values(Language).map((v) => <SelectItem key={v} value={v}>{LANGUAGE_LABEL[v]}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="level">Poziom</Label>
-              <Input id="level" {...register('level')} placeholder="np. A1, B2" />
+              <Label>Poziom</Label>
+              <Select value={level} onValueChange={(v: Level | '' | null) => v && setValue('level', v)}>
+                <SelectTrigger className="w-full" aria-label="Poziom">
+                  <SelectValue>{(v: string) => v || <span className="text-muted-foreground">Wybierz poziom</span>}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.values(Level).map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
 

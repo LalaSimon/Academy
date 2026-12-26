@@ -27,8 +27,8 @@ export function classState(cls: Class, now: Date): ClassState {
   return cls._count.attendances === 0 && studentCount(cls) > 0 ? 'unmarked' : 'done';
 }
 
-// Język to w bazie dowolny tekst: szkoły wpisują i nazwę, i skrót
-const LANGUAGES = [
+// `Language` values, and the names used in the sample week on the home page
+const LANGUAGE_ALIASES = [
   ['angielski', 'english', 'en'],
   ['niemiecki', 'german', 'de'],
   ['hiszpański', 'spanish', 'es'],
@@ -39,6 +39,6 @@ const LANGUAGES = [
 /** Stały kolor języka; pozostałe języki i zajęcia 1:1 dostają neutralny. */
 export function languageColors(language: string | null | undefined) {
   const name = language?.trim().toLowerCase() ?? '';
-  const n = LANGUAGES.findIndex((aliases) => aliases.includes(name)) + 1 || 6;
+  const n = LANGUAGE_ALIASES.findIndex((aliases) => aliases.includes(name)) + 1 || 6;
   return { backgroundColor: `var(--lang-${n})`, color: `var(--lang-${n}-foreground)` };
 }

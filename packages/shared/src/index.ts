@@ -91,6 +91,29 @@ export const NotificationType = {
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
+export const Language = {
+  ENGLISH: 'ENGLISH',
+} as const;
+export type Language = (typeof Language)[keyof typeof Language];
+
+export const LANGUAGE_LABEL: Record<Language, string> = {
+  ENGLISH: 'Angielski',
+};
+
+export const Level = {
+  A1: 'A1',
+  A2: 'A2',
+  B1: 'B1',
+  B2: 'B2',
+  C1: 'C1',
+  C2: 'C2',
+} as const;
+export type Level = (typeof Level)[keyof typeof Level];
+
+/** "Angielski, B2"; empty when the group has neither. */
+export const courseLabel = (group: { language: Language | null; level: Level | null }): string =>
+  [group.language && LANGUAGE_LABEL[group.language], group.level].filter(Boolean).join(', ');
+
 export const MAX_UPLOAD_MB = 50;
 
 /** Monthly payments are due on this day of the month… */

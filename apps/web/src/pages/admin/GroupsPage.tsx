@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { courseLabel } from '@academy/shared';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { GroupFormModal } from '@/components/groups/GroupFormModal';
 import { Button } from '@/components/ui/button';
@@ -70,7 +71,7 @@ export function GroupsPage() {
                           <Link to={`/admin/groups/${g.id}`} className="underline-offset-4 hover:underline">{g.name}</Link>
                           {!g.isActive && <span className="ml-2 font-normal text-muted-foreground">(nieaktywna)</span>}
                         </p>
-                        <p className="truncate text-muted-foreground">{[g.language, g.level].filter(Boolean).join(', ')}</p>
+                        <p className="truncate text-muted-foreground">{courseLabel(g)}</p>
                       </div>
                     </div>
                   </TableCell>

@@ -1,4 +1,4 @@
-import type { AttendanceStatus, ClassStatus } from '@academy/shared';
+import type { AttendanceStatus, ClassStatus, Language, Level } from '@academy/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -27,7 +27,7 @@ export interface StudentStats {
     attendanceRate: number;
   };
   byGroup: {
-    group: { id: string; name: string; language: string | null; level: string | null };
+    group: { id: string; name: string; language: Language | null; level: Level | null };
     total: number;
     present: number;
     late: number;

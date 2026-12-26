@@ -86,10 +86,10 @@ async function main() {
       });
 
       const groups = [
-        { name: 'Angielski B1 – dorośli', language: 'EN', level: 'B1', teacher: anna, students: adults.slice(0, 4), day: 0, time: '18:00', price: 60 },
-        { name: 'Angielski A1 – dzieci', language: 'EN', level: 'A1', teacher: anna, students: kids.slice(0, 4), day: 2, time: '16:00', price: 50 },
-        { name: 'Niemiecki A2', language: 'DE', level: 'A2', teacher: marek, students: [...adults.slice(3, 6), kids[4]], day: 1, time: '17:30', price: 65 },
-        { name: 'Hiszpański od podstaw', language: 'ES', level: 'A1', teacher: lucia, students: [adults[0], adults[5], adults[6]], day: 3, time: '19:00', price: 70 },
+        { name: 'Angielski B1 – dorośli', language: 'ENGLISH', level: 'B1', teacher: anna, students: adults.slice(0, 4), day: 0, time: '18:00', price: 60 },
+        { name: 'Angielski A1 – dzieci', language: 'ENGLISH', level: 'A1', teacher: anna, students: kids.slice(0, 4), day: 2, time: '16:00', price: 50 },
+        { name: 'Angielski A2', language: 'ENGLISH', level: 'A2', teacher: marek, students: [...adults.slice(3, 6), kids[4]], day: 1, time: '17:30', price: 65 },
+        { name: 'Angielski od podstaw', language: 'ENGLISH', level: 'A1', teacher: lucia, students: [adults[0], adults[5], adults[6]], day: 3, time: '19:00', price: 70 },
       ];
 
       // Znacznik przypomnienia, żeby cron nie wysyłał maili o zmyślonych zajęciach.

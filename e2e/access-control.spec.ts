@@ -72,7 +72,7 @@ test.describe('Kontrola dostępu — odczyt', () => {
         headers: auth(adminToken),
         data: {
           name: `ACL obca grupa ${Date.now()}`,
-          language: 'EN',
+          language: 'ENGLISH',
           // `teacherId` jest wymagany przez CreateGroupDto.
           teacherId: teacherMe.id,
         },

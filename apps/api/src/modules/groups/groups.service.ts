@@ -3,7 +3,8 @@ import {
   NotFoundException,
   BadRequestException,
 } from '@nestjs/common';
-import { ClassBilling } from '@prisma/client';
+import { LANGUAGE_LABEL } from '@academy/shared';
+import { ClassBilling, Language } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ClassCalendarService } from '../google/class-calendar.service';
 import { BillingService } from '../billing/billing.service';
@@ -38,6 +39,12 @@ const GROUP_SELECT = {
   },
 } as const;
 
+/** People search by the Polish name, the database holds the enum value. */
+const languagesNamed = (text: string) =>
+  Object.values(Language).filter((language) =>
+    LANGUAGE_LABEL[language].toLowerCase().includes(text.trim().toLowerCase()),
+  );
+
 @Injectable()
 export class GroupsService {
   constructor(
@@ -65,7 +72,7 @@ export class GroupsService {
         OR: [
           { name: { contains: search, mode: 'insensitive' as const } },
           { description: { contains: search, mode: 'insensitive' as const } },
-          { language: { contains: search, mode: 'insensitive' as const } },
+          { language: { in: languagesNamed(search) } },
         ],
       }),
     };

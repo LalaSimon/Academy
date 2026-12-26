@@ -44,7 +44,7 @@ function makeGroup(over: Partial<GroupDetail> = {}): GroupDetail {
     id: 'g1',
     name: 'Angielski B2',
     description: null,
-    language: 'EN',
+    language: 'ENGLISH',
     level: 'B2',
     maxStudents: 10,
     isActive: true,

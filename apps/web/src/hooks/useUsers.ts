@@ -1,4 +1,4 @@
-import type { ClassStatus, Role } from '@academy/shared';
+import type { ClassStatus, Role, Language, Level } from '@academy/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -29,7 +29,7 @@ export interface User {
 }
 
 export interface UserDetail extends User {
-  studentGroups: { group: { id: string; name: string; language: string } }[];
+  studentGroups: { group: { id: string; name: string; language: Language | null } }[];
   asParent: { consentAt: string | null; student: { id: string; firstName: string; lastName: string; isMinor: boolean } }[];
   asStudent: { consentAt: string | null; parent: { id: string; firstName: string; lastName: string } }[];
 }
@@ -106,7 +106,7 @@ export function useUser(id: string) {
 export interface TeacherStats {
   overall: { total: number; completed: number; cancelled: number; scheduled: number; hours: number };
   byMonth: { year: number; month: number; total: number; completed: number; hours: number }[];
-  byGroup: { group: { id: string; name: string; language: string | null; level: string | null }; total: number; completed: number; hours: number }[];
+  byGroup: { group: { id: string; name: string; language: Language | null; level: Level | null }; total: number; completed: number; hours: number }[];
   classes: { id: string; title: string; scheduledAt: string; durationMin: number; status: ClassStatus; group: { id: string; name: string } }[];
 }
 

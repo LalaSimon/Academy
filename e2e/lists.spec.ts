@@ -157,7 +157,7 @@ test.describe('Listy admina', () => {
     const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
     const seeded = await (await request.get('/api/v1/groups/e2e-group-1', { headers })).json();
     const name = `Zapis ${Date.now()}`;
-    const created = await request.post('/api/v1/groups', { headers, data: { name, language: 'EN', teacherId: seeded.teacher.id } });
+    const created = await request.post('/api/v1/groups', { headers, data: { name, language: 'ENGLISH', teacherId: seeded.teacher.id } });
     expect(created.ok()).toBeTruthy();
     const groupId = (await created.json()).id;
 
@@ -185,7 +185,7 @@ test.describe('Listy admina', () => {
     const seeded = await (await request.get('/api/v1/groups/e2e-group-1', { headers })).json();
     const created = await request.post('/api/v1/groups', {
       headers,
-      data: { name: `Pełna ${Date.now()}`, language: 'EN', teacherId: seeded.teacher.id, maxStudents: 1 },
+      data: { name: `Pełna ${Date.now()}`, language: 'ENGLISH', teacherId: seeded.teacher.id, maxStudents: 1 },
     });
     expect(created.ok()).toBeTruthy();
     const groupId = (await created.json()).id;
@@ -231,6 +231,28 @@ test.describe('Listy admina', () => {
       await request.delete(`/api/v1/groups/${groupId}`, { headers });
       await request.delete(`/api/v1/users/${second.id}`, { headers });
     }
+  });
+
+  test('a group gets its language and level from a list', async ({ page }) => {
+    await page.goto('/admin/groups');
+    await page.getByRole('button', { name: 'Dodaj grupę' }).click();
+    const form = page.getByRole('dialog', { name: 'Nowa grupa' });
+    await form.getByLabel('Nazwa grupy').fill(`Lista ${Date.now()}`);
+    await expect(form.getByRole('combobox', { name: 'Język' })).toContainText('Angielski');
+    await form.getByRole('combobox', { name: 'Poziom' }).click();
+    await expect(page.getByRole('option')).toHaveText(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']);
+    await page.getByRole('option', { name: 'B2' }).click();
+    await form.getByRole('combobox').nth(2).click();
+    await page.getByRole('option').first().click();
+
+    const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/groups') && r.request().method() === 'POST');
+    await form.getByRole('button', { name: 'Utwórz grupę' }).click();
+    const response = await saved;
+    const group = await response.json();
+    const headers = { Authorization: response.request().headers().authorization };
+    await expect(form).toBeHidden();
+    expect((await page.request.delete(`/api/v1/groups/${group.id}`, { headers })).ok()).toBe(true);
+    expect(group).toMatchObject({ language: 'ENGLISH', level: 'B2' });
   });
 
   test('klik w zajęcia otwiera panel, a przyciski w wierszu działają osobno', async ({ page }) => {

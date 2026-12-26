@@ -1,6 +1,8 @@
+import { Language } from '@prisma/client';
 import { Type } from 'class-transformer';
 import {
   IsBoolean,
+  IsEnum,
   IsInt,
   IsOptional,
   IsString,
@@ -14,8 +16,8 @@ export class GroupQueryDto {
   search?: string;
 
   @IsOptional()
-  @IsString()
-  language?: string;
+  @IsEnum(Language)
+  language?: Language;
 
   @IsOptional()
   @IsString()

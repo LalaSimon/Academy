@@ -1,11 +1,13 @@
 FROM node:24-alpine
 WORKDIR /app
 
-COPY package*.json turbo.json ./
-COPY packages/shared/package*.json ./packages/shared/
-COPY apps/web/package*.json ./apps/web/
+COPY package.json package-lock.json turbo.json ./
+COPY packages/shared/package.json ./packages/shared/
+COPY apps/api/package.json ./apps/api/
+COPY apps/web/package.json ./apps/web/
 
-RUN npm install
+# Exact versions from the lockfile, the same as in production
+RUN npm ci --workspace=apps/web
 
 COPY packages/shared ./packages/shared
 COPY apps/web ./apps/web

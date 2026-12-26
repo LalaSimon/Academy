@@ -31,7 +31,7 @@ test.describe('Uczeń i rodzic', () => {
     studentId = (await (await request.get('/api/v1/auth/me', { headers: student })).json()).id;
 
     const own = await (await request.get(`/api/v1/groups/${OWN_GROUP}`, { headers: admin })).json();
-    const other = await request.post('/api/v1/groups', { headers: admin, data: { name: `Obca ${Date.now()}`, language: 'EN', teacherId: own.teacher.id } });
+    const other = await request.post('/api/v1/groups', { headers: admin, data: { name: `Obca ${Date.now()}`, language: 'ENGLISH', teacherId: own.teacher.id } });
     otherGroupId = (await other.json()).id;
 
     for (const groupId of [OWN_GROUP, otherGroupId]) {

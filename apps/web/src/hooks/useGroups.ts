@@ -1,3 +1,4 @@
+import type { Language, Level } from '@academy/shared';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../lib/api';
 
@@ -18,8 +19,8 @@ export interface Group {
   id: string;
   name: string;
   description: string | null;
-  language: string | null;
-  level: string | null;
+  language: Language | null;
+  level: Level | null;
   maxStudents: number;
   isActive: boolean;
   createdAt: string;
@@ -42,7 +43,7 @@ export interface GroupsResponse {
 
 export interface GroupQuery {
   search?: string;
-  language?: string;
+  language?: Language;
   teacherId?: string;
   isActive?: boolean;
   page?: number;
@@ -69,8 +70,8 @@ export interface GroupSchedulePayload {
 export interface CreateGroupPayload {
   name: string;
   description?: string;
-  language?: string;
-  level?: string;
+  language?: Language;
+  level?: Level;
   maxStudents?: number;
   teacherId: string;
   schedules?: GroupSchedulePayload[];
