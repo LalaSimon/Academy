@@ -64,6 +64,32 @@ test.describe('Płatności', () => {
     await request.dispose();
   });
 
+  test('the admin finds a student by name and adds a payment', async ({ page, request }) => {
+    const headers = { Authorization: `Bearer ${await apiToken(request, ADMIN_EMAIL, ADMIN_PASSWORD)}` };
+    const { data } = await (await request.get(`/api/v1/users?role=STUDENT&search=${STUDENT_EMAIL}`, { headers })).json();
+    const { firstName, lastName } = data[0];
+
+    await loginUi(page, ADMIN_EMAIL, ADMIN_PASSWORD, /\/admin/);
+    await page.goto('/admin/payments');
+    await page.getByRole('button', { name: 'Nowa płatność' }).click();
+    const form = page.getByRole('dialog', { name: 'Nowa płatność' });
+    await form.getByLabel('Kwota (PLN)').fill('123.45');
+    await form.getByLabel('Opis').fill(`E2E formularz ${RUN_ID}`);
+    await form.getByLabel('Termin płatności').click();
+    await page.locator('td[data-day] button:enabled').last().click();
+    await form.getByRole('button', { name: 'Utwórz płatność' }).click();
+    await expect(form.getByText('Wybierz ucznia z listy.')).toBeVisible();
+
+    await form.getByRole('combobox', { name: 'Uczeń' }).fill(`${lastName} ${firstName}`);
+    await page.getByRole('option', { name: STUDENT_EMAIL }).click();
+    const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/payments') && r.request().method() === 'POST');
+    await form.getByRole('button', { name: 'Utwórz płatność' }).click();
+    const payment = await (await saved).json();
+    await expect(form).toBeHidden();
+    expect((await request.delete(`/api/v1/payments/${payment.id}`, { headers })).ok()).toBe(true);
+    expect(payment.student.id).toBe(data[0].id);
+  });
+
   test('admin widzi płatność na liście', async ({ page }) => {
     await loginUi(page, ADMIN_EMAIL, ADMIN_PASSWORD, /\/admin/);
     await page.goto('/admin/payments');

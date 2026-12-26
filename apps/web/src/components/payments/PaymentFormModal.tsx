@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm, Controller } from "react-hook-form";
 import { Role } from "@academy/shared";
 import {
@@ -19,21 +19,21 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCreatePayment, useCreateBulkPayments } from "@/hooks/usePayments";
-import { useUsers } from "@/hooks/useUsers";
+import { PersonPicker, type Person } from "@/components/users/PersonPicker";
 import { useGroups } from "@/hooks/useGroups";
 
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** Uczeń wybrany z góry, gdy płatność dodajemy z jego profilu. */
-  studentId?: string;
+  /** Chosen up front when the payment is added from the student's profile. */
+  student?: Person;
 }
 
 type Mode = "student" | "group";
 
 interface FormValues {
   mode: Mode;
-  targetId: string;
+  groupId: string;
   amount: string;
   description: string;
   dueDate: string;
@@ -41,10 +41,11 @@ interface FormValues {
   periodEnd: string;
 }
 
-export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
+export function PaymentFormModal({ open, onClose, student }: Props) {
   const createPayment = useCreatePayment();
   const createBulk = useCreateBulkPayments();
-  const { data: studentsData } = useUsers({ role: Role.STUDENT, limit: 100 });
+  const [person, setPerson] = useState<Person | null>(student ?? null);
+  const [error, setError] = useState<string | null>(null);
   const { data: groupsData } = useGroups({ limit: 100 });
 
   const {
@@ -58,7 +59,7 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
   } = useForm<FormValues>({
     defaultValues: {
       mode: "student",
-      targetId: studentId,
+      groupId: "",
       amount: "",
       description: "",
       dueDate: "",
@@ -68,13 +69,19 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
   });
 
   const mode = watch("mode");
-  const targetId = watch("targetId");
+  const groupId = watch("groupId");
 
   useEffect(() => {
-    if (!open) reset();
-  }, [open, reset]);
+    if (open) return;
+    reset();
+    setPerson(student ?? null);
+    setError(null);
+  }, [open, reset, student]);
 
   const onSubmit = async (values: FormValues) => {
+    if (values.mode === "student" ? !person : !values.groupId)
+      return setError(values.mode === "student" ? "Wybierz ucznia z listy." : "Wybierz grupę.");
+    setError(null);
     const payload = {
       amount: values.amount,
       description: values.description,
@@ -83,15 +90,14 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
       ...(values.periodEnd && { periodEnd: values.periodEnd }),
     };
 
-    if (values.mode === "student") {
-      await createPayment.mutateAsync({
-        ...payload,
-        studentId: values.targetId,
-      });
-    } else {
-      await createBulk.mutateAsync({ ...payload, groupId: values.targetId });
+    try {
+      if (values.mode === "student" && person)
+        await createPayment.mutateAsync({ ...payload, studentId: person.id });
+      else await createBulk.mutateAsync({ ...payload, groupId: values.groupId });
+      onClose();
+    } catch {
+      setError("Nie udało się utworzyć płatności. Spróbuj ponownie.");
     }
-    onClose();
   };
 
   return (
@@ -108,7 +114,7 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
               type="button"
               onClick={() => {
                 setValue("mode", "student");
-                setValue("targetId", "");
+                setError(null);
               }}
               className={`flex-1 py-2 transition-colors ${mode === "student" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
@@ -118,7 +124,7 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
               type="button"
               onClick={() => {
                 setValue("mode", "group");
-                setValue("targetId", "");
+                setError(null);
               }}
               className={`flex-1 py-2 transition-colors ${mode === "group" ? "bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:bg-accent hover:text-foreground"}`}
             >
@@ -130,36 +136,15 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
           {mode === "student" ? (
             <div className="space-y-1">
               <Label>Uczeń</Label>
-              <Select
-                value={targetId}
-                onValueChange={(v: string | null) =>
-                  v && setValue("targetId", v)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue>
-                    {(v: string) => {
-                      const s = studentsData?.data.find((x) => x.id === v);
-                      return s ? `${s.firstName} ${s.lastName}` : "Wybierz ucznia";
-                    }}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {studentsData?.data.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.firstName} {s.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker role={Role.STUDENT} value={person} onChange={setPerson} />
             </div>
           ) : (
             <div className="space-y-1">
               <Label>Grupa</Label>
               <Select
-                value={targetId}
+                value={groupId}
                 onValueChange={(v: string | null) =>
-                  v && setValue("targetId", v)
+                  v && setValue("groupId", v)
                 }
               >
                 <SelectTrigger>
@@ -250,6 +235,8 @@ export function PaymentFormModal({ open, onClose, studentId = "" }: Props) {
               />
             </div>
           </div>
+
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 
           <div className="flex gap-2 pt-2">
             <Button

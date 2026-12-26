@@ -26,6 +26,7 @@ import {
 } from "@/hooks/useClasses";
 import { useGroups } from "@/hooks/useGroups";
 import { useUsers } from "@/hooks/useUsers";
+import { PersonPicker, type Person } from "@/components/users/PersonPicker";
 
 type Mode = "group" | "student";
 
@@ -36,7 +37,6 @@ interface FormValues {
   durationMin: number;
   meetLink: string;
   groupId: string;
-  studentId: string;
   teacherId: string;
   pricePerClass: string;
 }
@@ -62,10 +62,10 @@ export function ClassFormModal({
   const updateBatch = useUpdateBatch();
   const [editScope, setEditScope] = useState<"single" | "batch">("single");
   const [mode, setMode] = useState<Mode>("group");
+  const [student, setStudent] = useState<Person | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
   const { data: groupsData } = useGroups({ limit: 100 });
   const { data: teachersData } = useUsers({ role: Role.TEACHER, limit: 100 });
-  const { data: studentsData } = useUsers({ role: Role.STUDENT, limit: 100 });
 
   const {
     register,
@@ -79,7 +79,6 @@ export function ClassFormModal({
     defaultValues: {
       durationMin: 60,
       groupId: defaultGroupId ?? "",
-      studentId: "",
       teacherId: "",
     },
   });
@@ -87,6 +86,7 @@ export function ClassFormModal({
   useEffect(() => {
     setApiError(null);
     setEditScope("single");
+    setStudent(null);
     if (editClass) {
       const local = new Date(editClass.scheduledAt);
       const pad = (n: number) => String(n).padStart(2, "0");
@@ -100,7 +100,6 @@ export function ClassFormModal({
         durationMin: editClass.durationMin,
         meetLink: editClass.meetLink ?? "",
         groupId: editClass.group?.id ?? "",
-        studentId: (editClass as any).student?.id ?? "",
         teacherId: editClass.teacher?.id ?? editClass.group?.teacher?.id ?? "",
       });
     } else {
@@ -112,14 +111,12 @@ export function ClassFormModal({
         durationMin: 60,
         meetLink: "",
         groupId: defaultGroupId ?? "",
-        studentId: "",
         teacherId: "",
       });
     }
   }, [editClass, open, reset, defaultGroupId, defaultScheduledAt]); // eslint-disable-line
 
   const groupId = watch("groupId");
-  const studentId = watch("studentId");
   const teacherId = watch("teacherId");
 
   const handleGroupChange = (v: string) => {
@@ -131,7 +128,7 @@ export function ClassFormModal({
   const handleModeChange = (m: Mode) => {
     setMode(m);
     setValue("groupId", "");
-    setValue("studentId", "");
+    setStudent(null);
     setValue("teacherId", "");
   };
 
@@ -163,7 +160,7 @@ export function ClassFormModal({
         const payload =
           mode === "group"
             ? { ...base, groupId: data.groupId }
-            : { ...base, studentId: data.studentId };
+            : { ...base, studentId: student?.id };
         await createClass.mutateAsync(payload);
       }
       onClose();
@@ -178,7 +175,6 @@ export function ClassFormModal({
 
   const selectedTeacher = teachersData?.data.find((t) => t.id === teacherId);
   const selectedGroup = groupsData?.data.find((g) => g.id === groupId);
-  const selectedStudent = studentsData?.data.find((s) => s.id === studentId);
 
   return (
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
@@ -240,8 +236,14 @@ export function ClassFormModal({
             {errors.title && <p className="text-xs text-destructive">Wymagane</p>}
           </div>
 
-          {/* Group or Student selector */}
-          {mode === "group" ? (
+          {/* Whose classes these are cannot be changed later */}
+          {editClass ? (
+            <p className="text-sm text-muted-foreground">
+              {editClass.group
+                ? `Grupa: ${editClass.group.name}`
+                : `Uczeń: ${editClass.student?.firstName ?? ""} ${editClass.student?.lastName ?? ""}`}
+            </p>
+          ) : mode === "group" ? (
             <div className="space-y-1">
               <Label>Grupa</Label>
               <Select
@@ -271,31 +273,7 @@ export function ClassFormModal({
           ) : (
             <div className="space-y-1">
               <Label>Uczeń</Label>
-              <Select
-                value={studentId ?? ""}
-                onValueChange={(v: string | null) =>
-                  v && setValue("studentId", v)
-                }
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue>
-                    {selectedStudent ? (
-                      `${selectedStudent.firstName} ${selectedStudent.lastName}`
-                    ) : (
-                      <span className="text-muted-foreground">
-                        Wybierz ucznia
-                      </span>
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {studentsData?.data.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.firstName} {s.lastName}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <PersonPicker role={Role.STUDENT} value={student} onChange={setStudent} />
             </div>
           )}
 

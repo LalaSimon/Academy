@@ -18,14 +18,14 @@ import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { RowList, Section } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
-import { ParentPicker } from '@/components/users/ParentPicker';
+import { PersonPicker, type Person } from '@/components/users/PersonPicker';
 import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
 import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
 import { useNow } from '@/hooks/useNow';
 import { usePayments, usePaymentStats, useRefundCredit } from '@/hooks/usePayments';
-import { useLinkParentStudent, useUnlinkParentStudent, useUser, type User, type UserDetail } from '@/hooks/useUsers';
+import { useLinkParentStudent, useUnlinkParentStudent, useUser, type UserDetail } from '@/hooks/useUsers';
 import { classEnd } from '@/lib/classes';
 import { scheduleLabel } from '@/lib/groups';
 import { formatMoney } from '@/lib/payments';
@@ -35,7 +35,7 @@ const BACK = { to: '/admin/students', label: 'Uczniowie' };
 const linkClass = 'text-foreground underline-offset-4 hover:underline';
 
 function Guardian({ student }: { student: UserDetail }) {
-  const [chosen, setChosen] = useState<User | null>(null);
+  const [chosen, setChosen] = useState<Person | null>(null);
   const { parent, consentAt } = student.asStudent[0] ?? {};
   const link = useLinkParentStudent();
   const unlink = useUnlinkParentStudent();
@@ -67,7 +67,7 @@ function Guardian({ student }: { student: UserDetail }) {
         {student.isMinor ? 'Uczeń jest niepełnoletni i nie ma przypisanego opiekuna.' : 'Uczeń pełnoletni, opiekun nie jest potrzebny.'}
       </p>
       <div className="flex gap-2">
-        <div className="min-w-0 flex-1"><ParentPicker value={chosen} onChange={setChosen} /></div>
+        <div className="min-w-0 flex-1"><PersonPicker role={Role.PARENT} value={chosen} onChange={setChosen} /></div>
         <Button variant="outline" disabled={!chosen || link.isPending} onClick={() => chosen && link.mutate({ parentId: chosen.id, studentId: student.id }, { onError })}>Przypisz</Button>
       </div>
     </div>
@@ -241,7 +241,7 @@ export function StudentProfilePage() {
       )}
 
       {editing && <UserFormModal open onClose={() => setEditing(false)} editUser={student} fixedRole={Role.STUDENT} />}
-      {charging && <PaymentFormModal open studentId={studentId} onClose={() => setCharging(false)} />}
+      {charging && <PaymentFormModal open student={student} onClose={() => setCharging(false)} />}
       {openClass && <ClassPanel key={openClass.id} cls={openClass} onClose={() => setOpenClassId('')} />}
     </div>
   );
