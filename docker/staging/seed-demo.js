@@ -72,6 +72,7 @@ async function main() {
 
       // Waiting for the school to call and agree on a group
       await user('STUDENT', 'iga.nowa', 'Iga', 'Nowa', { phone: '500000021' });
+      await user('PARENT', 'pawel.nowy', 'Paweł', 'Nowy', { phone: '500000023' });
       await user('STUDENT', 'stas.nowy', 'Stanisław', 'Nowy', {
         isMinor: true,
         asStudent: {
