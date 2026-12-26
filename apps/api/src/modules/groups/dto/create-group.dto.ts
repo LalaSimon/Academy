@@ -1,5 +1,6 @@
 import {
   IsArray,
+  IsIn,
   IsInt,
   IsOptional,
   IsString,
@@ -7,6 +8,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { LANGUAGES, LEVELS, type Language, type Level } from '@academy/shared';
 import { Type } from 'class-transformer';
 import { GroupScheduleDto } from './group-schedule.dto';
 
@@ -19,12 +21,12 @@ export class CreateGroupDto {
   description?: string;
 
   @IsOptional()
-  @IsString()
-  language?: string;
+  @IsIn(LANGUAGES)
+  language?: Language;
 
   @IsOptional()
-  @IsString()
-  level?: string;
+  @IsIn(LEVELS)
+  level?: Level;
 
   @IsOptional()
   @IsInt()

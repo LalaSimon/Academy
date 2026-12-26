@@ -91,6 +91,13 @@ export const NotificationType = {
 } as const;
 export type NotificationType = (typeof NotificationType)[keyof typeof NotificationType];
 
+/** What the school teaches. Saved in the group as it is written here. */
+export const LANGUAGES = ['Angielski'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'] as const;
+export type Level = (typeof LEVELS)[number];
+
 export const MAX_UPLOAD_MB = 50;
 
 /** Monthly payments are due on this day of the month… */
