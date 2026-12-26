@@ -47,7 +47,7 @@ export default function LandingPage() {
         </header>
         <div className="mx-auto grid max-w-6xl items-end gap-12 px-5 pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:pt-16">
           <div className="lg:self-center lg:pb-16">
-            <h1 className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">Języki online, na&nbsp;żywo i&nbsp;według planu.</h1>
+            <h1 className="text-4xl leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">Angielski online, na&nbsp;żywo i&nbsp;według planu.</h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-sidebar-muted">
               Zajęcia w grupie albo jeden na jeden. Terminy, materiały i płatności masz w swoim panelu.
             </p>

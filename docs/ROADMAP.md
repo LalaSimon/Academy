@@ -889,6 +889,7 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
   miejsc, i pokazuje wynik. Limit nie blokuje: o wyjątkach decyduje administrator.
 - [x] **7.10 Język i poziom z listy** — na razie angielski, poziomy A1–C2. Enumy `Language` i `Level` w bazie
   i w `packages/shared`; nowy język to migracja i nazwa w `LANGUAGE_LABEL`.
+  Strona główna mówi o angielskim, a przykładowy tydzień pokazuje różne grupy: dzieci, młodzież, dorośli i 1:1.
 
 
 ## Faza 8 — Naliczanie płatności z zajęć

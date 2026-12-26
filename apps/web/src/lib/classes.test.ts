@@ -31,6 +31,6 @@ describe('classState', () => {
 });
 
 it('język ma ten sam kolor niezależnie od zapisu', () => {
-  expect(languageColors('EN')).toEqual(languageColors(' Angielski '));
+  expect(languageColors('ENGLISH').color).toBe('var(--lang-1-foreground)');
   expect(languageColors(null).color).toBe('var(--lang-6-foreground)');
 });
