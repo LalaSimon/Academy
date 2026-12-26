@@ -20,6 +20,11 @@ updates:
     ignore:
       - dependency-name: "@nestjs/*"
         update-types: [version-update:semver-major]
+      # `prisma` and `@prisma/client` have to move together, as a planned migration.
+      - dependency-name: prisma
+        update-types: [version-update:semver-major]
+      - dependency-name: "@prisma/*"
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
