@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/ui/page-header';
 import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { EmptyState, RowList, Section } from '@/components/ui/section';
+import { EraseUserButton } from '@/components/users/EraseUserButton';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClasses } from '@/hooks/useClasses';
 import { useGroups } from '@/hooks/useGroups';
@@ -52,6 +53,7 @@ export function TeacherProfilePage() {
           </>
         }
       >
+        <EraseUserButton user={teacher} listPath={BACK.to} />
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
       </PageHeader>
       <PageTabs tabs={TABS} active={tab} label="Profil nauczyciela" />

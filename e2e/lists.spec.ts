@@ -46,6 +46,46 @@ test.describe('Listy admina', () => {
     await expect(page).toHaveURL(/\/admin\/students\/.+/);
   });
 
+  test('a parent and a child can be erased from their profiles', async ({ page, request }) => {
+    const login = await request.post('/api/v1/auth/login', {
+      data: { email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.academy', password: process.env.TEST_ADMIN_PASSWORD ?? 'Admin1234!' },
+    });
+    const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+    const stamp = Date.now();
+    const password = 'Student1234!';
+    const created = await request.post('/api/v1/users', {
+      headers,
+      data: {
+        email: `e2e.child.${stamp}@test.academy`, password, firstName: 'Dziecko', lastName: `Usuwane${stamp}`, role: 'STUDENT', isMinor: true,
+        parentData: { email: `e2e.parent.${stamp}@test.academy`, password, firstName: 'Rodzic', lastName: `Usuwany${stamp}` },
+      },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+    page.on('dialog', (dialog) => dialog.accept());
+
+    await page.goto('/admin/students?widok=rodzice');
+    await page.getByRole('searchbox', { name: 'Szukaj osoby' }).fill(`Usuwany${stamp}`);
+    await page.getByText(`e2e.parent.${stamp}@test.academy`).click();
+    await expect(page).toHaveURL(/\/admin\/students\/parents\/.+/);
+    const parentUrl = page.url();
+
+    // The child still depends on this account
+    await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+    await expect(page.getByText(/Najpierw usuń konta dzieci/)).toBeVisible();
+
+    await page.getByRole('link', { name: `Dziecko Usuwane${stamp}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/admin/students/${id}`));
+    await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+    await expect(page).toHaveURL(/\/admin\/students$/);
+
+    await page.goto(parentUrl);
+    await expect(page.getByText('Nie ma przypisanych dzieci.')).toBeVisible();
+    await page.getByRole('button', { name: 'Usuń', exact: true }).click();
+    await expect(page).toHaveURL(/widok=rodzice/);
+    expect((await request.get(`/api/v1/users/${parentUrl.split('/').pop()}`, { headers })).status()).toBe(404);
+  });
+
   test('z profilu ucznia można zapisać go do grupy i wypisać', async ({ page, request }) => {
     const login = await request.post('/api/v1/auth/login', {
       data: { email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.academy', password: process.env.TEST_ADMIN_PASSWORD ?? 'Admin1234!' },

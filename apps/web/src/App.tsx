@@ -14,6 +14,7 @@ import { StudentsPage } from '@/pages/admin/StudentsPage';
 import { GroupsPage } from '@/pages/admin/GroupsPage';
 import { GroupDetailPage } from '@/pages/admin/GroupDetailPage';
 import { ClassesPage } from '@/pages/admin/ClassesPage';
+import { ParentProfilePage } from '@/pages/admin/ParentProfilePage';
 import { StudentProfilePage } from '@/pages/admin/StudentProfilePage';
 import { TeacherProfilePage } from '@/pages/admin/TeacherProfilePage';
 import MaterialsPage from '@/pages/admin/MaterialsPage';
@@ -63,6 +64,7 @@ function App() {
               <Route path="/admin/groups/:id" element={<GroupDetailPage />} />
               <Route path="/admin/classes" element={<ClassesPage />} />
               <Route path="/admin/teachers/:teacherId" element={<TeacherProfilePage />} />
+              <Route path="/admin/students/parents/:parentId" element={<ParentProfilePage />} />
               <Route path="/admin/students/:studentId" element={<StudentProfilePage />} />
               <Route path="/admin/attendance" element={<Navigate to="/admin/classes?widok=obecnosc" replace />} />
               <Route path="/admin/materials" element={<MaterialsPage />} />
