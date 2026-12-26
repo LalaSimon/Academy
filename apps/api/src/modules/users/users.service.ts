@@ -2,12 +2,14 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { ClassStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
 import { EraseBlocker } from '@academy/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { AuthService } from '../auth/auth.service';
 import { BillingService } from '../billing/billing.service';
 import { ClassCalendarService } from '../google/class-calendar.service';
 import { CreateUserDto, ParentDataDto } from './dto/create-user.dto';
@@ -30,8 +32,11 @@ const USER_SELECT = {
 
 @Injectable()
 export class UsersService {
+  private readonly logger = new Logger(UsersService.name);
+
   constructor(
     private prisma: PrismaService,
+    private auth: AuthService,
     private billing: BillingService,
     private calendar: ClassCalendarService,
   ) {}
@@ -173,6 +178,8 @@ export class UsersService {
       } else if (parentData) {
         await this.createAndLinkParent(parentData, student.id);
       }
+    } else {
+      await this.sendConfirmation(student.id);
     }
 
     return student;
@@ -197,6 +204,16 @@ export class UsersService {
       select: { id: true },
     });
     await this.linkParentStudent(parent.id, studentId);
+    await this.sendConfirmation(parent.id);
+  }
+
+  /** The account already exists, so a failed mail must not fail the request. */
+  private async sendConfirmation(userId: string) {
+    try {
+      await this.auth.resendVerificationTo(userId);
+    } catch (err) {
+      this.logger.error(`Confirmation link not sent to ${userId}`, err);
+    }
   }
 
   async update(id: string, dto: UpdateUserDto) {

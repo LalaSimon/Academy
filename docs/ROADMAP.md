@@ -879,6 +879,7 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 - [x] **7.6 Usuwanie w profilu** — przycisk „Usuń” w profilu ucznia, rodzica i nauczyciela; rodzic dostał własny profil
   (kontakt, dzieci, zgody, odłączanie).
 - [x] **7.7 Niepotwierdzony adres e-mail** — widać go na listach i w profilu, a administrator może wysłać link jeszcze raz.
+  Konto założone przez administratora dostaje link od razu.
 
 
 ## Faza 8 — Naliczanie płatności z zajęć
@@ -898,9 +899,9 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (23 suite'y) | 296 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — jednostkowe (23 suite'y) | 297 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (7 spec) | 68 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
 | Web — jednostkowe (14 plików, Vitest) | 93 | `cd apps/web && npm test` | ✅ | ✅ |
 | E2E — Playwright (9 spec) | 63 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 520 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 521 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
