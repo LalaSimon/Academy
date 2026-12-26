@@ -883,6 +883,7 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 - [x] **7.8 Kolejne dziecko tego samego rodzica** — gdy e-mail rodzica ma już konto, formularz pyta o przypisanie do niego
   dziecka. Dziecko i rodzic powstają w jednym zapisie, więc błąd nie zostawia dziecka bez rodzica.
   Formularz znów pozwala dodać dziecko, a edycja dziecka nie zmienia już konta na pełnoletnie.
+  Rodzica wybiera się z wyszukiwarki, która obejmuje wszystkich, a nie pierwszych stu.
 
 
 ## Faza 8 — Naliczanie płatności z zajęć

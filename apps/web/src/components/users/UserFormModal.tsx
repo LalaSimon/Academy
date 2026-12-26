@@ -5,9 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { useCreateUser, useUpdateUser, useUsers, type User } from '@/hooks/useUsers';
+import { useCreateUser, useUpdateUser, type User } from '@/hooks/useUsers';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ParentPicker } from './ParentPicker';
 
 type AccountType = Exclude<Role, 'STUDENT'> | 'STUDENT_ADULT' | 'STUDENT_MINOR';
 
@@ -19,7 +19,6 @@ interface FormValues {
   phone: string;
   // parent section
   parentMode: 'existing' | 'new';
-  existingParentId: string;
   parentEmail: string;
   parentPassword: string;
   parentFirstName: string;
@@ -51,6 +50,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   const updateUser = useUpdateUser();
   const [apiError, setApiError] = useState<string | null>(null);
   const [foundParent, setFoundParent] = useState<Pick<User, 'id' | 'firstName' | 'lastName'> | null>(null);
+  const [existingParent, setExistingParent] = useState<User | null>(null);
 
   // The edited person first: a child must stay a child when only the phone changes
   const defaultAccountType: AccountType = editUser
@@ -60,11 +60,8 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   const [accountType, setAccountType] = useState<AccountType>(defaultAccountType);
   const [parentExpanded, setParentExpanded] = useState(false);
 
-  const { data: parentsData } = useUsers({ role: Role.PARENT, limit: 100 });
-  const parents = parentsData?.data ?? [];
-
   const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } = useForm<FormValues>({
-    defaultValues: { parentMode: 'new', existingParentId: '' },
+    defaultValues: { parentMode: 'new' },
   });
 
   const parentMode = watch('parentMode');
@@ -72,6 +69,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   useEffect(() => {
     setApiError(null);
     setFoundParent(null);
+    setExistingParent(null);
     setAccountType(defaultAccountType);
     setParentExpanded(false);
 
@@ -83,13 +81,12 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
         phone: editUser.phone ?? '',
         password: '',
         parentMode: 'new',
-        existingParentId: '',
         parentEmail: '', parentPassword: '', parentFirstName: '', parentLastName: '', parentPhone: '',
       });
     } else {
       reset({
         email: '', firstName: '', lastName: '', phone: '', password: '',
-        parentMode: 'new', existingParentId: '',
+        parentMode: 'new',
         parentEmail: '', parentPassword: '', parentFirstName: '', parentLastName: '', parentPhone: '',
       });
     }
@@ -130,8 +127,9 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
         if (isMinor && parentExpanded) {
           if (confirmedParentId) {
             payload.existingParentId = confirmedParentId;
-          } else if (data.parentMode === 'existing' && data.existingParentId) {
-            payload.existingParentId = data.existingParentId;
+          } else if (data.parentMode === 'existing') {
+            if (!existingParent) return setApiError('Wybierz rodzica z listy albo zwiń sekcję „Dodaj rodzica”.');
+            payload.existingParentId = existingParent.id;
           } else if (data.parentMode === 'new' && data.parentEmail) {
             payload.parentData = {
               email: data.parentEmail,
@@ -263,21 +261,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                   {parentMode === 'existing' ? (
                     <div className="space-y-1">
                       <Label>Rodzic</Label>
-                      <Select
-                        value={watch('existingParentId')}
-                        onValueChange={(v: string | null) => v && setValue('existingParentId', v)}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue placeholder="Wybierz rodzica" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {parents.map((p) => (
-                            <SelectItem key={p.id} value={p.id}>
-                              {p.firstName} {p.lastName} ({p.email})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <ParentPicker value={existingParent} onChange={setExistingParent} />
                     </div>
                   ) : (
                     <div className="space-y-3">

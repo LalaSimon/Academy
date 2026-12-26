@@ -45,36 +45,38 @@ export class UsersService {
     const { role, search, isMinor, unassigned, page = 1, limit = 20 } = query;
     const skip = (page - 1) * limit;
 
-    const where = {
+    // Every condition with its own OR goes here: two on one level overwrite each other
+    const and: Prisma.UserWhereInput[] = [];
+    if (unassigned)
+      and.push({
+        OR: [
+          {
+            role: Role.STUDENT,
+            // Former members count as handled, or everyone who left would wait forever
+            studentGroups: { none: {} },
+            individualClasses: {
+              none: { status: { not: ClassStatus.CANCELLED } },
+            },
+          },
+          { role: Role.PARENT, asParent: { none: {} } },
+        ],
+      });
+    // Word by word, so that a full name matches in any order
+    for (const contains of search?.split(/\s+/).filter(Boolean) ?? [])
+      and.push({
+        OR: [
+          { firstName: { contains, mode: 'insensitive' } },
+          { lastName: { contains, mode: 'insensitive' } },
+          { email: { contains, mode: 'insensitive' } },
+        ],
+      });
+
+    const where: Prisma.UserWhereInput = {
       erasedAt: null,
       ...(role && { role }),
       ...(isMinor !== undefined && { isMinor }),
-      ...(unassigned && {
-        isActive: true,
-        // In AND, because the search below has its own OR
-        AND: [
-          {
-            OR: [
-              {
-                role: Role.STUDENT,
-                // Former members count as handled, or everyone who left would wait forever
-                studentGroups: { none: {} },
-                individualClasses: {
-                  none: { status: { not: ClassStatus.CANCELLED } },
-                },
-              },
-              { role: Role.PARENT, asParent: { none: {} } },
-            ],
-          },
-        ],
-      }),
-      ...(search && {
-        OR: [
-          { firstName: { contains: search, mode: 'insensitive' as const } },
-          { lastName: { contains: search, mode: 'insensitive' as const } },
-          { email: { contains: search, mode: 'insensitive' as const } },
-        ],
-      }),
+      ...(unassigned && { isActive: true }),
+      AND: and,
     };
 
     const [data, total] = await Promise.all([

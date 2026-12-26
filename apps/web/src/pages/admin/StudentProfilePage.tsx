@@ -18,13 +18,14 @@ import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { RowList, Section } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EraseUserButton } from '@/components/users/EraseUserButton';
+import { ParentPicker } from '@/components/users/ParentPicker';
 import { UnconfirmedEmail } from '@/components/users/UnconfirmedEmail';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
 import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
 import { useNow } from '@/hooks/useNow';
 import { usePayments, usePaymentStats, useRefundCredit } from '@/hooks/usePayments';
-import { useLinkParentStudent, useUnlinkParentStudent, useUser, useUsers, type UserDetail } from '@/hooks/useUsers';
+import { useLinkParentStudent, useUnlinkParentStudent, useUser, type User, type UserDetail } from '@/hooks/useUsers';
 import { classEnd } from '@/lib/classes';
 import { scheduleLabel } from '@/lib/groups';
 import { formatMoney } from '@/lib/payments';
@@ -34,9 +35,8 @@ const BACK = { to: '/admin/students', label: 'Uczniowie' };
 const linkClass = 'text-foreground underline-offset-4 hover:underline';
 
 function Guardian({ student }: { student: UserDetail }) {
-  const [parentId, setParentId] = useState('');
+  const [chosen, setChosen] = useState<User | null>(null);
   const { parent, consentAt } = student.asStudent[0] ?? {};
-  const { data: parents } = useUsers({ role: Role.PARENT, limit: 100 });
   const link = useLinkParentStudent();
   const unlink = useUnlinkParentStudent();
   const onError = () => toast.error('Nie udało się zmienić opiekuna');
@@ -67,18 +67,8 @@ function Guardian({ student }: { student: UserDetail }) {
         {student.isMinor ? 'Uczeń jest niepełnoletni i nie ma przypisanego opiekuna.' : 'Uczeń pełnoletni, opiekun nie jest potrzebny.'}
       </p>
       <div className="flex gap-2">
-        <Select value={parentId} onValueChange={(v: string | null) => setParentId(v ?? '')}>
-          <SelectTrigger className="min-w-0 flex-1" aria-label="Rodzic">
-            <SelectValue>{(v: string) => {
-              const p = parents?.data.find((x) => x.id === v);
-              return p ? `${p.firstName} ${p.lastName}` : 'Wybierz rodzica';
-            }}</SelectValue>
-          </SelectTrigger>
-          <SelectContent align="end" className="w-auto max-w-[calc(100vw-2rem)] min-w-(--anchor-width)">
-            {parents?.data.map((p) => <SelectItem key={p.id} value={p.id}>{p.firstName} {p.lastName} ({p.email})</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Button variant="outline" disabled={!parentId || link.isPending} onClick={() => link.mutate({ parentId, studentId: student.id }, { onError })}>Przypisz</Button>
+        <div className="min-w-0 flex-1"><ParentPicker value={chosen} onChange={setChosen} /></div>
+        <Button variant="outline" disabled={!chosen || link.isPending} onClick={() => chosen && link.mutate({ parentId: chosen.id, studentId: student.id }, { onError })}>Przypisz</Button>
       </div>
     </div>
   );

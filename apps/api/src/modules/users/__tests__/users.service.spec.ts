@@ -82,7 +82,7 @@ describe('UsersService', () => {
 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { erasedAt: null, role: Role.TEACHER },
+          where: { role: Role.TEACHER, erasedAt: null, AND: [] },
         }),
       );
     });
@@ -91,12 +91,15 @@ describe('UsersService', () => {
       mockPrisma.user.findMany.mockResolvedValue([]);
       mockPrisma.user.count.mockResolvedValue(0);
 
-      await service.findAll({ search: 'jan' });
+      await service.findAll({ search: ' jan  kowalski' });
 
       const call = mockPrisma.user.findMany.mock.calls[0][0] as {
-        where: unknown;
+        where: { AND: { OR: unknown[] }[] };
       };
-      expect(call.where).toHaveProperty('OR');
+      expect(call.where.AND.map((word) => word.OR[0])).toEqual([
+        { firstName: { contains: 'jan', mode: 'insensitive' } },
+        { firstName: { contains: 'kowalski', mode: 'insensitive' } },
+      ]);
     });
   });
 

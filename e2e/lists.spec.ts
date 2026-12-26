@@ -130,6 +130,15 @@ test.describe('Listy admina', () => {
     // Editing a child must not turn the account into an adult one
     const childId = (await child.getAttribute('href'))!.split('/').pop();
     await child.click();
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Odłącz' }).click();
+    const picker = page.getByRole('combobox', { name: 'Rodzic' });
+    await picker.fill(`Rodzinna${stamp} Monika`);
+    await page.getByRole('option', { name: parentEmail }).click();
+    await expect(picker).toHaveValue(`Monika Rodzinna${stamp}`);
+    await page.getByRole('button', { name: 'Przypisz' }).click();
+    await expect(page.getByRole('link', { name: `Monika Rodzinna${stamp}` })).toBeVisible();
+
     await page.getByRole('button', { name: 'Edytuj' }).click();
     await form.locator('[name=phone]').fill('500 000 099');
     await form.getByRole('button', { name: 'Zapisz zmiany' }).click();
