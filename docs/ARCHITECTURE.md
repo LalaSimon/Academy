@@ -228,7 +228,7 @@ Logowanie HTTP jest globalne i bezdekoratorowe — działa automatycznie na cał
 - Poziom logu dopasowany do statusu: `LOG` (2xx) / `WARN` (4xx) / `ERROR` (5xx).
 - **Dlaczego middleware, nie interceptor:** kolejność warstw NestJS to `middleware → guards → interceptors → controller → exception filters`. Interceptor odpala się PO guardach, więc gubi odrzucenia auth (401/403). Middleware widzi każde żądanie — łącznie z tymi zablokowanymi przez `JwtAuthGuard`.
 - `req.user` jest dostępny w handlerze `finish`, bo cały cykl żądania (w tym guardy) już się wykonał.
-- Rejestracja globalna w `AppModule.configure()` przez `forRoutes({ path: '*path', method: RequestMethod.ALL })` (NestJS 11 wymaga `*path`, nie `*`).
+- Rejestracja globalna w `AppModule.configure()` przez `forRoutes({ path: '*path', method: RequestMethod.ALL })` (NestJS od wersji 11 wymaga `*path`, nie `*`).
 
 ### Logowanie błędów (exception filter)
 - Dla błędów 5xx loguje pełny stack trace ze wskazaniem `plik:linia` źródła.

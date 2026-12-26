@@ -16,10 +16,7 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
-    # Built for NestJS 12; remove together with the move from NestJS 11.
     ignore:
-      - dependency-name: "@nestjs/*"
-        update-types: [version-update:semver-major]
       # `prisma` and `@prisma/client` have to move together, as a planned migration.
       - dependency-name: prisma
         update-types: [version-update:semver-major]
