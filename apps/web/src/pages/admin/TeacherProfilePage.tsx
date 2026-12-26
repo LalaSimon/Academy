@@ -51,13 +51,13 @@ export function TeacherProfilePage() {
             <a href={`mailto:${teacher.email}`} className="text-foreground underline-offset-4 hover:underline">{teacher.email}</a>
             {teacher.phone && <a href={`tel:${teacher.phone}`} className="text-foreground underline-offset-4 hover:underline">{teacher.phone}</a>}
             {!teacher.isActive && <span className="font-medium text-warning">konto nieaktywne</span>}
-            <UnconfirmedEmail user={teacher} />
           </>
         }
       >
         <EraseUserButton user={teacher} listPath={BACK.to} />
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
       </PageHeader>
+      <UnconfirmedEmail user={teacher} />
       <PageTabs tabs={TABS} active={tab} label="Profil nauczyciela" />
 
       {tab === 'godziny' ? <TeacherHours teacherId={teacherId} /> : (

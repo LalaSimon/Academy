@@ -190,7 +190,6 @@ export function StudentProfilePage() {
             {student.phone && <a href={`tel:${student.phone}`} className={linkClass}>{student.phone}</a>}
             {student.isMinor && <span>niepełnoletni</span>}
             {!student.isActive && <span className="font-medium text-warning">konto nieaktywne</span>}
-            <UnconfirmedEmail user={student} />
           </>
         }
       >
@@ -198,6 +197,7 @@ export function StudentProfilePage() {
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
         <Button onClick={() => setCharging(true)}><Plus /> Nowa płatność</Button>
       </PageHeader>
+      <UnconfirmedEmail user={student} />
       <PageTabs tabs={tabs} active={tab} label="Profil ucznia" />
 
       {tab === 'przeglad' && (

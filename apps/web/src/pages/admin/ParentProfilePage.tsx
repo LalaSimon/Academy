@@ -33,13 +33,13 @@ export function ParentProfilePage() {
             <a href={`mailto:${parent.email}`} className={linkClass}>{parent.email}</a>
             {parent.phone && <a href={`tel:${parent.phone}`} className={linkClass}>{parent.phone}</a>}
             {!parent.isActive && <span className="font-medium text-warning">konto nieaktywne</span>}
-            <UnconfirmedEmail user={parent} />
           </>
         }
       >
         <EraseUserButton user={parent} listPath={BACK.to} />
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
       </PageHeader>
+      <UnconfirmedEmail user={parent} />
 
       <div className="max-w-2xl">
         <Section title="Dzieci">
