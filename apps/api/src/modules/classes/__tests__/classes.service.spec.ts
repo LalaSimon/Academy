@@ -298,6 +298,17 @@ describe('ClassesService', () => {
       expect(result.title).toBe('Angielski A1');
     });
 
+    it('refuses a class for nobody', async () => {
+      await expect(
+        service.create({
+          title: 'Angielski A1',
+          scheduledAt: '2025-01-15T10:00:00Z',
+          groupId: '',
+        }),
+      ).rejects.toThrow('Wybierz grupę albo ucznia');
+      expect(prismaMock.class.create).not.toHaveBeenCalled();
+    });
+
     // Regresja: `create` ma DWA wyjścia (grupa i 1:1). Zmiana obejmująca tylko
     // „koniec metody" pominęła gałąź grupową i zajęcia grup nie dostawały
     // linku Meet — mimo że 1:1 i harmonogram działały.

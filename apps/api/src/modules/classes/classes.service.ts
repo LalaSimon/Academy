@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import {
   AttendanceStatus,
   ClassBilling,
@@ -163,6 +167,10 @@ export class ClassesService {
   }
 
   async create(dto: CreateClassDto) {
+    // Otherwise the class would belong to nobody
+    if (!dto.groupId && !dto.studentId)
+      throw new BadRequestException('Wybierz grupę albo ucznia');
+
     let { teacherId } = dto;
 
     // --- group class ---

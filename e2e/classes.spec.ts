@@ -43,6 +43,29 @@ test.describe('Classes — list view', () => {
     await expect(page.getByText(/^E2E Angielski A1 · do /).first()).toBeVisible();
     await expect(page.getByText('undefined')).toHaveCount(0);
   });
+
+  test('creates a 1:1 class for a student found by e-mail', async ({ page }) => {
+    await page.getByRole('button', { name: 'Dodaj zajęcia' }).click();
+    const modal = page.getByRole('dialog', { name: 'Nowe zajęcia' });
+    await modal.getByRole('button', { name: 'Dla ucznia (1:1)' }).click();
+    await modal.getByLabel('Tytuł').fill(`E2E 1:1 ${Date.now()}`);
+    await modal.getByLabel('Data i godzina').click();
+    await page.locator('td[data-day] button:enabled').last().click();
+    await modal.getByRole('button', { name: 'Utwórz zajęcia' }).click();
+    await expect(modal.getByText('Wybierz grupę albo ucznia')).toBeVisible();
+
+    await modal.getByRole('combobox', { name: 'Uczeń' }).fill('student@test.academy');
+    await page.getByRole('option', { name: 'student@test.academy' }).click();
+    const saved = page.waitForResponse((r) => r.url().endsWith('/api/v1/classes') && r.request().method() === 'POST');
+    await modal.getByRole('button', { name: 'Utwórz zajęcia' }).click();
+    const response = await saved;
+    expect(response.status()).toBe(201);
+    const { id, student } = await response.json();
+    await expect(modal).toBeHidden();
+    const removed = await page.request.delete(`/api/v1/classes/${id}`, { headers: { Authorization: response.request().headers().authorization } });
+    expect(removed.ok()).toBe(true);
+    expect(student).toBeTruthy();
+  });
 });
 
 test.describe('Attendance — marking', () => {

@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useCreateUser, useUpdateUser, type User } from '@/hooks/useUsers';
 import { ChevronDown, ChevronUp } from 'lucide-react';
-import { ParentPicker } from './ParentPicker';
+import { PersonPicker, type Person } from './PersonPicker';
 
 type AccountType = Exclude<Role, 'STUDENT'> | 'STUDENT_ADULT' | 'STUDENT_MINOR';
 
@@ -49,8 +49,8 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
   const createUser = useCreateUser();
   const updateUser = useUpdateUser();
   const [apiError, setApiError] = useState<string | null>(null);
-  const [foundParent, setFoundParent] = useState<Pick<User, 'id' | 'firstName' | 'lastName'> | null>(null);
-  const [existingParent, setExistingParent] = useState<User | null>(null);
+  const [foundParent, setFoundParent] = useState<Person | null>(null);
+  const [existingParent, setExistingParent] = useState<Person | null>(null);
 
   // The edited person first: a child must stay a child when only the phone changes
   const defaultAccountType: AccountType = editUser
@@ -261,7 +261,7 @@ export function UserFormModal({ open, onClose, editUser, fixedRole }: Props) {
                   {parentMode === 'existing' ? (
                     <div className="space-y-1">
                       <Label>Rodzic</Label>
-                      <ParentPicker value={existingParent} onChange={setExistingParent} />
+                      <PersonPicker role={Role.PARENT} value={existingParent} onChange={setExistingParent} />
                     </div>
                   ) : (
                     <div className="space-y-3">
