@@ -19,7 +19,7 @@
     "@playwright/test": "^1.66.1",
     "serve": "^14.2.4",
     "turbo": "^2.11.17",
-    "wait-on": "^8.0.3"
+    "wait-on": "^9.5.1"
   },
   "overrides": {
     "exceljs": {

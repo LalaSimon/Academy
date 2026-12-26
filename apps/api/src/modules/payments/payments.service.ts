@@ -44,7 +44,7 @@ export class PaymentsService {
     // Brak konfiguracji ma zatrzymać start aplikacji, a nie po cichu wyłączyć
     // weryfikację (ten sam wzorzec co JWT_SECRET w AuthService).
     this.stripe = new Stripe(config.getOrThrow<string>('STRIPE_SECRET_KEY'), {
-      apiVersion: '2026-06-24.dahlia',
+      apiVersion: '2026-12-16.endive',
     });
     this.webhookSecret = config.getOrThrow<string>('STRIPE_WEBHOOK_SECRET');
   }
@@ -359,7 +359,7 @@ export class PaymentsService {
 
     const session = await this.stripe.checkout.sessions.create({
       mode: 'payment',
-      payment_method_types: ['card'],
+      allowed_payment_method_types: ['card'],
       customer_email: payment.student.email,
       line_items: [
         {
