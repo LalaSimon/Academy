@@ -50,9 +50,7 @@ export class MailService {
     });
 
     if (error) {
-      this.logger.error(
-        `Failed to send email to ${Array.isArray(payload.to) ? payload.to.join(', ') : payload.to}: ${error.message}`,
-      );
+      this.logger.error(`Failed to send email: ${error.message}`);
       if (process.env.NODE_ENV === 'production') {
         throw new Error(error.message);
       }
@@ -300,8 +298,7 @@ function baseLayout(title: string, badge: string, body: string): string {
         <!-- Footer -->
         <tr><td style="padding:16px 32px 24px;border-top:1px solid #f4f4f5;">
           <p style="margin:0;font-size:12px;color:#a1a1aa;line-height:1.7;">
-            To jest automatyczna wiadomość z systemu Academy. Nie odpowiadaj na ten email.<br/>
-            W razie pytań: <a href="mailto:kontakt@academy.pl" style="color:#7c3aed;text-decoration:none;">kontakt@academy.pl</a>
+            To jest automatyczna wiadomość z systemu Academy. Nie odpowiadaj na ten email.
           </p>
         </td></tr>
       </table>

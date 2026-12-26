@@ -1,6 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { google, type calendar_v3 } from 'googleapis';
+// Not 'googleapis': its types for every Google service take over 1 GB to compile.
+import {
+  auth as googleAuth,
+  calendar,
+  type calendar_v3,
+} from 'googleapis/build/src/apis/calendar';
 import { randomUUID } from 'crypto';
 
 export interface MeetLinkRequest {
@@ -52,9 +57,9 @@ export class GoogleCalendarService {
     const clientSecret = config.getOrThrow<string>('GOOGLE_CLIENT_SECRET');
     const refreshToken = config.getOrThrow<string>('GOOGLE_REFRESH_TOKEN');
 
-    const auth = new google.auth.OAuth2(clientId, clientSecret);
+    const auth = new googleAuth.OAuth2(clientId, clientSecret);
     auth.setCredentials({ refresh_token: refreshToken });
-    this.calendar = google.calendar({ version: 'v3', auth });
+    this.calendar = calendar({ version: 'v3', auth });
 
     this.logger.log('Integracja Google Calendar włączona');
   }
@@ -110,7 +115,7 @@ export class GoogleCalendarService {
         return null;
       }
       this.logger.error(
-        `Nie udało się utworzyć spotkania dla „${req.title}"`,
+        'Nie udało się utworzyć spotkania',
         e instanceof Error ? e.stack : undefined,
       );
       return null;

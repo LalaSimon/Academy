@@ -1,3 +1,4 @@
+import './instrument';
 import { NestFactory, HttpAdapterHost } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -8,6 +9,7 @@ const cookieParser = require('cookie-parser') as () => ReturnType<
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
+import { SentryLogger } from './common/sentry/sentry-logger';
 
 /**
  * Liczba warstw proxy przed API. Zero = brak proxy (dev, docker compose).
@@ -30,6 +32,7 @@ function trustProxyHops(): number {
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     rawBody: true,
+    logger: new SentryLogger(),
   });
 
   app.set('trust proxy', trustProxyHops());

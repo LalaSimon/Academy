@@ -48,10 +48,11 @@ export default function PrivacyPage() {
           <li><b>Resend</b>: wysyłka e-maili.</li>
           <li><b>Stripe</b>: płatności kartą. W części spraw, np. przy zapobieganiu oszustwom, Stripe sam jest administratorem danych.</li>
           <li><b>Google</b>: spotkania w Google Meet i wydarzenia w kalendarzu szkoły.</li>
+          <li><b>Sentry</b>: zgłoszenia błędów aplikacji, w Unii Europejskiej. Zawierają numer konta, bez imienia, e-maila i adresu IP.</li>
           <li><Gap>biuro rachunkowe, jeśli szkoła z niego korzysta</Gap></li>
         </ul>
         <p>Dane przekazujemy też organom państwa, jeśli wymaga tego prawo. Nie sprzedajemy danych.</p>
-        <p>Resend, Stripe, Google i Backblaze to grupy amerykańskie, więc dane mogą trafić do USA. Podstawą jest decyzja Komisji Europejskiej o ochronie danych (Data Privacy Framework) lub standardowe klauzule umowne. Kopię zabezpieczeń dostaniesz, pisząc do nas. <Gap>potwierdzić podstawę dla każdej firmy przy podpisywaniu umów powierzenia</Gap></p>
+        <p>Resend, Stripe, Google, Backblaze i Sentry to grupy amerykańskie, więc dane mogą trafić do USA. Podstawą jest decyzja Komisji Europejskiej o ochronie danych (Data Privacy Framework) lub standardowe klauzule umowne. Kopię zabezpieczeń dostaniesz, pisząc do nas. <Gap>potwierdzić podstawę dla każdej firmy przy podpisywaniu umów powierzenia</Gap></p>
       </LegalSection>
 
       <LegalSection title="5. Jak długo przechowujemy dane">

@@ -6,17 +6,13 @@ const insertMock = jest.fn();
 const patchMock = jest.fn();
 const deleteMock = jest.fn();
 
-jest.mock('googleapis', () => ({
-  google: {
-    auth: {
-      OAuth2: jest
-        .fn()
-        .mockImplementation(() => ({ setCredentials: jest.fn() })),
-    },
-    calendar: jest.fn(() => ({
-      events: { insert: insertMock, patch: patchMock, delete: deleteMock },
-    })),
+jest.mock('googleapis/build/src/apis/calendar', () => ({
+  auth: {
+    OAuth2: jest.fn().mockImplementation(() => ({ setCredentials: jest.fn() })),
   },
+  calendar: jest.fn(() => ({
+    events: { insert: insertMock, patch: patchMock, delete: deleteMock },
+  })),
 }));
 
 /** ConfigService z podanym zestawem zmiennych; `getOrThrow` zachowuje się jak prawdziwy. */

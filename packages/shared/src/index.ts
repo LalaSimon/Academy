@@ -119,3 +119,7 @@ export const ERASE_BLOCKER_LABEL: Record<EraseBlocker, string> = {
   UNSETTLED_PAYMENTS: 'Rozlicz otwarte płatności i kwoty do odliczenia.',
   HAS_CHILDREN: 'Najpierw usuń konta dzieci albo odłącz je w ich profilach.',
 };
+
+/** For anything sent to error tracking: addresses are personal data. */
+export const maskEmails = (text: string): string =>
+  text.replace(/[^\s@"'<>(),;:]+@[^\s@"'<>(),;:]+/g, '[email]');

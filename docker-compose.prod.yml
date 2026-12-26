@@ -4,10 +4,18 @@
 # Własna nazwa projektu, żeby uruchomienie obok dev nie użyło tej samej bazy.
 name: academy-prod
 
+# Bez limitu logi zapełniłyby dysk serwera.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   postgres:
     image: postgres:16-alpine
     restart: always
+    logging: *logging
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?wymagane}
       POSTGRES_USER: ${POSTGRES_USER:?wymagane}
@@ -56,6 +64,7 @@ services:
     # Fork MinIO: oficjalny obraz zniknął z Docker Huba (2026-09).
     image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
     restart: always
+    logging: *logging
     command: server /data
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?wymagane}
@@ -74,6 +83,7 @@ services:
       context: .
       dockerfile: apps/api/Dockerfile
     restart: always
+    logging: *logging
     init: true
     # Lista zamiast `env_file`: API nie ma dostawać hasła właściciela bazy.
     environment:
@@ -93,6 +103,7 @@ services:
       CHILD_EMAIL_DOMAIN: ${CHILD_EMAIL_DOMAIN:-academy.pl}
       STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:?wymagane}
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?wymagane}
+      SENTRY_DSN: ${SENTRY_DSN:-}
       GOOGLE_CALENDAR_ENABLED: ${GOOGLE_CALENDAR_ENABLED:-false}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
@@ -114,7 +125,10 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_SENTRY_DSN: ${SENTRY_DSN_WEB:-}
     restart: always
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"
