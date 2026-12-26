@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import * as argon2 from 'argon2';
 import { Role } from '@prisma/client';
 import { AppModule } from '../src/app.module';
+import { BillingService } from '../src/modules/billing/billing.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 
 describe('Users (e2e)', () => {
@@ -205,6 +206,192 @@ describe('Users (e2e)', () => {
         .delete(`/api/v1/users/${tmp.id}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(204);
+      expect(await prisma.user.count({ where: { id: tmp.id } })).toBe(0);
+    });
+
+    describe('with history', () => {
+      const ids: Record<string, string> = {};
+      let groupId: string;
+      const erase = (id: string) =>
+        request(app.getHttpServer())
+          .delete(`/api/v1/users/${id}`)
+          .set('Authorization', `Bearer ${adminToken}`);
+      const blockersOf = async (id: string) => {
+        const res = await erase(id);
+        expect(res.status).toBe(409);
+        return (res.body as { blockers: string[] }).blockers;
+      };
+
+      beforeAll(async () => {
+        for (const [key, role] of [
+          ['teacher', Role.TEACHER],
+          ['parent', Role.PARENT],
+          ['child', Role.STUDENT],
+        ] as const) {
+          const user = await prisma.user.create({
+            data: {
+              email: `${key}.erase@test.com`,
+              passwordHash: 'x',
+              firstName: 'Zuzanna',
+              lastName: 'Kasowalna',
+              phone: '500600700',
+              role,
+            },
+          });
+          ids[key] = user.id;
+        }
+        const group = await prisma.group.create({
+          data: {
+            name: 'Erase group',
+            teacherId: ids.teacher,
+            students: { create: { studentId: ids.child } },
+          },
+        });
+        groupId = group.id;
+        await prisma.parentStudent.create({
+          data: { parentId: ids.parent, studentId: ids.child },
+        });
+        const past = await prisma.class.create({
+          data: {
+            title: 'Angielski z Zuzanna',
+            description: 'Trudności z wymową',
+            studentId: ids.child,
+            teacherId: ids.teacher,
+            scheduledAt: new Date(Date.now() - 86_400_000),
+          },
+        });
+        await prisma.attendance.create({
+          data: { classId: past.id, studentId: ids.child, note: 'Chora' },
+        });
+        await prisma.class.create({
+          data: {
+            title: 'Upcoming',
+            studentId: ids.child,
+            teacherId: ids.teacher,
+            scheduledAt: new Date(Date.now() + 86_400_000),
+          },
+        });
+        await prisma.payment.create({
+          data: {
+            studentId: ids.child,
+            amount: 60,
+            description: 'Lekcja: Kasowalna',
+            dueDate: new Date(),
+            items: {
+              create: {
+                studentId: ids.child,
+                sourceId: past.id,
+                description: 'Angielski z Zuzanna',
+                amount: 60,
+              },
+            },
+          },
+        });
+        await prisma.notification.create({
+          data: { userId: ids.child, type: 'GENERAL', title: 'x', body: 'x' },
+        });
+      });
+
+      afterAll(async () => {
+        const people = { in: Object.values(ids) };
+        await prisma.payment.deleteMany({ where: { studentId: people } });
+        await prisma.attendance.deleteMany({ where: { studentId: people } });
+        await prisma.class.deleteMany({ where: { teacherId: people } });
+        await prisma.notification.deleteMany({ where: { userId: people } });
+        await prisma.parentStudent.deleteMany({ where: { parentId: people } });
+        await prisma.groupStudent.deleteMany({ where: { groupId } });
+        await prisma.group.delete({ where: { id: groupId } });
+        await prisma.user.deleteMany({ where: { id: people } });
+      });
+
+      it('refuses while something is still open and changes nothing', async () => {
+        expect(await blockersOf(ids.child)).toEqual([
+          'IN_GROUP',
+          'UPCOMING_CLASSES',
+          'UNSETTLED_PAYMENTS',
+        ]);
+        expect(await blockersOf(ids.teacher)).toEqual([
+          'LEADS_GROUP',
+          'UPCOMING_CLASSES',
+        ]);
+        expect(await blockersOf(ids.parent)).toEqual(['HAS_CHILDREN']);
+        const me = await prisma.user.findUniqueOrThrow({
+          where: { email: admin.email },
+        });
+        expect(await blockersOf(me.id)).toEqual(['OWN_ACCOUNT']);
+
+        const child = await prisma.user.findUniqueOrThrow({
+          where: { id: ids.child },
+          include: { notifications: true, asStudent: true },
+        });
+        expect(child.firstName).toBe('Zuzanna');
+        expect(child.notifications).toHaveLength(1);
+        expect(child.asStudent).toHaveLength(1);
+      });
+
+      it('removes personal data and keeps payments and attendance', async () => {
+        await prisma.groupStudent.updateMany({
+          where: { studentId: ids.child },
+          data: { isActive: false },
+        });
+        await prisma.class.updateMany({
+          where: { title: 'Upcoming' },
+          data: { status: 'CANCELLED' },
+        });
+        await prisma.payment.updateMany({
+          where: { studentId: ids.child },
+          data: { status: 'PAID', paidAt: new Date() },
+        });
+        await erase(ids.child).expect(204);
+
+        const child = await prisma.user.findUniqueOrThrow({
+          where: { id: ids.child },
+          include: {
+            payments: { include: { items: true } },
+            attendances: true,
+            individualClasses: true,
+            notifications: true,
+            asStudent: true,
+            studentGroups: true,
+          },
+        });
+        expect(JSON.stringify(child)).not.toMatch(
+          /Zuzanna|Kasowalna|child\.erase|500600700|Chora|wymową/i,
+        );
+        expect(Number(child.payments[0].amount)).toBe(60);
+        expect(child.payments[0].items).toHaveLength(1);
+        expect(child.attendances).toHaveLength(1);
+        expect(child.isActive).toBe(false);
+        expect([
+          ...child.notifications,
+          ...child.asStudent,
+          ...child.studentGroups,
+        ]).toEqual([]);
+      });
+
+      it('hides an erased person and frees the parent', async () => {
+        const get = (path: string) =>
+          request(app.getHttpServer())
+            .get(`/api/v1${path}`)
+            .set('Authorization', `Bearer ${adminToken}`);
+        await get(`/users/${ids.child}`).expect(404);
+        const list = await get('/users?search=erased').expect(200);
+        expect((list.body as { total: number }).total).toBe(0);
+        // No history of their own, so the row goes too
+        await erase(ids.parent).expect(204);
+        expect(await prisma.user.count({ where: { id: ids.parent } })).toBe(0);
+      });
+
+      it('does not bill an erased person again', async () => {
+        await prisma.class.updateMany({
+          where: { studentId: ids.child },
+          data: { billing: 'SINGLE', pricePerClass: 90, status: 'SCHEDULED' },
+        });
+        await app.get(BillingService).syncStudents([ids.child]);
+        expect(
+          await prisma.payment.count({ where: { studentId: ids.child } }),
+        ).toBe(1);
+      });
     });
   });
 

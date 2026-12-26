@@ -3,6 +3,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { BillingService } from '../../billing/billing.service';
+import { ClassCalendarService } from '../../google/class-calendar.service';
 import { UsersService } from '../users.service';
 
 jest.mock('argon2', () => ({ hash: jest.fn() }));
@@ -46,6 +48,9 @@ describe('UsersService', () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
+        // Erasing is covered on a real database in test/users.e2e-spec.ts
+        { provide: BillingService, useValue: {} },
+        { provide: ClassCalendarService, useValue: {} },
       ],
     }).compile();
 
@@ -72,7 +77,9 @@ describe('UsersService', () => {
       await service.findAll({ role: Role.TEACHER });
 
       expect(mockPrisma.user.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { role: Role.TEACHER } }),
+        expect.objectContaining({
+          where: { erasedAt: null, role: Role.TEACHER },
+        }),
       );
     });
 
@@ -340,24 +347,11 @@ describe('UsersService', () => {
   });
 
   describe('remove', () => {
-    it('should delete existing user', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({
-        ...mockUser,
-        studentGroups: [],
-        asParent: [],
-        asStudent: [],
-      });
-      mockPrisma.user.delete.mockResolvedValue(mockUser);
-
-      await service.remove('user-1');
-      expect(mockPrisma.user.delete).toHaveBeenCalledWith({
-        where: { id: 'user-1' },
-      });
-    });
-
     it('should throw NotFoundException for unknown user', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
-      await expect(service.remove('bad')).rejects.toThrow(NotFoundException);
+      await expect(service.remove('bad', 'admin')).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 

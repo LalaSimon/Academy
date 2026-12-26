@@ -4,8 +4,11 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
-import { ClassStatus, PaymentStatus, Role } from '@prisma/client';
+import { ClassStatus, PaymentStatus, Prisma, Role } from '@prisma/client';
+import { EraseBlocker } from '@academy/shared';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BillingService } from '../billing/billing.service';
+import { ClassCalendarService } from '../google/class-calendar.service';
 import { CreateUserDto, ParentDataDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserQueryDto } from './dto/user-query.dto';
@@ -25,13 +28,18 @@ const USER_SELECT = {
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private billing: BillingService,
+    private calendar: ClassCalendarService,
+  ) {}
 
   async findAll(query: UserQueryDto) {
     const { role, search, isMinor, page = 1, limit = 20 } = query;
     const skip = (page - 1) * limit;
 
     const where = {
+      erasedAt: null,
       ...(role && { role }),
       ...(isMinor !== undefined && { isMinor }),
       ...(search && {
@@ -81,7 +89,7 @@ export class UsersService {
 
   async findOne(id: string) {
     const user = await this.prisma.user.findUnique({
-      where: { id },
+      where: { id, erasedAt: null },
       select: {
         ...USER_SELECT,
         studentGroups: {
@@ -161,9 +169,137 @@ export class UsersService {
     });
   }
 
-  async remove(id: string) {
-    await this.findOne(id);
-    await this.prisma.user.delete({ where: { id } });
+  /**
+   * Removes a person's data. The row itself goes only when nothing depends on it;
+   * otherwise it stays without personal data, because payments have to be kept
+   * for tax and attendance belongs to classes other people took part in.
+   */
+  async remove(id: string, actorId: string) {
+    const { firstName, lastName } = await this.findOne(id);
+
+    const individualIds = await this.billing.withStudentLock(id, async (tx) => {
+      const blockers = await this.eraseBlockers(tx, id, actorId);
+      if (blockers.length)
+        throw new ConflictException({ message: 'ERASE_BLOCKED', blockers });
+
+      await tx.notification.deleteMany({ where: { userId: id } });
+      await tx.refreshToken.deleteMany({ where: { userId: id } });
+      await tx.parentStudent.deleteMany({ where: { studentId: id } });
+      await tx.groupStudent.deleteMany({ where: { studentId: id } });
+
+      const { _count: kept } = await tx.user.findUniqueOrThrow({
+        where: { id },
+        select: {
+          _count: {
+            select: {
+              payments: true,
+              attendances: true,
+              individualClasses: true,
+              taughtClasses: true,
+              teacherGroups: true,
+              uploadedMaterials: true,
+            },
+          },
+        },
+      });
+      if (Object.values(kept).every((n) => n === 0)) {
+        await tx.user.delete({ where: { id } });
+        return [];
+      }
+
+      await tx.user.update({
+        where: { id },
+        data: {
+          email: `erased-${id}@erased.invalid`,
+          firstName: 'Usunięta',
+          lastName: 'osoba',
+          phone: null,
+          passwordHash: '',
+          isMinor: false,
+          isActive: false,
+          emailVerified: false,
+          emailVerificationToken: null,
+          emailVerificationExpiry: null,
+          passwordResetToken: null,
+          passwordResetExpiry: null,
+          erasedAt: new Date(),
+        },
+      });
+
+      // Free text where staff may have typed the name
+      const named = [firstName, lastName].map((name) => ({
+        contains: name,
+        mode: 'insensitive' as const,
+      }));
+      const inDescription = named.map((description) => ({ description }));
+      await tx.attendance.updateMany({
+        where: { studentId: id },
+        data: { note: null },
+      });
+      await tx.class.updateMany({
+        where: { studentId: id },
+        data: { description: null, cancelReason: null },
+      });
+      await tx.class.updateMany({
+        where: { studentId: id, OR: named.map((title) => ({ title })) },
+        data: { title: 'Zajęcia 1:1' },
+      });
+      await tx.payment.updateMany({
+        where: { studentId: id, OR: inDescription },
+        data: { description: 'Płatność za zajęcia' },
+      });
+      await tx.paymentItem.updateMany({
+        where: { studentId: id, OR: inDescription },
+        data: { description: 'Zajęcia 1:1' },
+      });
+      const individual = await tx.class.findMany({
+        where: { studentId: id, googleEventId: { not: null } },
+        select: { id: true },
+      });
+      return individual.map((c) => c.id);
+    });
+
+    // The calendar event repeats the class title and description
+    await this.calendar.detach(individualIds);
+  }
+
+  private async eraseBlockers(
+    tx: Prisma.TransactionClient,
+    id: string,
+    actorId: string,
+  ): Promise<EraseBlocker[]> {
+    const [inGroup, leadsGroup, upcoming, unpaid, credit, children] =
+      await Promise.all([
+        tx.groupStudent.count({ where: { studentId: id, isActive: true } }),
+        tx.group.count({ where: { teacherId: id, isActive: true } }),
+        tx.class.count({
+          where: {
+            scheduledAt: { gt: new Date() },
+            status: { not: ClassStatus.CANCELLED },
+            OR: [
+              { studentId: id },
+              { teacherId: id },
+              { teacherId: null, group: { teacherId: id } },
+            ],
+          },
+        }),
+        tx.payment.count({
+          where: {
+            studentId: id,
+            status: { in: [PaymentStatus.PENDING, PaymentStatus.OVERDUE] },
+          },
+        }),
+        tx.paymentItem.count({ where: { studentId: id, paymentId: null } }),
+        tx.parentStudent.count({ where: { parentId: id } }),
+      ]);
+    return [
+      ...(id === actorId ? [EraseBlocker.OWN_ACCOUNT] : []),
+      ...(inGroup ? [EraseBlocker.IN_GROUP] : []),
+      ...(leadsGroup ? [EraseBlocker.LEADS_GROUP] : []),
+      ...(upcoming ? [EraseBlocker.UPCOMING_CLASSES] : []),
+      ...(unpaid || credit ? [EraseBlocker.UNSETTLED_PAYMENTS] : []),
+      ...(children ? [EraseBlocker.HAS_CHILDREN] : []),
+    ];
   }
 
   async getChildIds(parentId: string): Promise<string[]> {

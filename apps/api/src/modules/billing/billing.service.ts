@@ -136,6 +136,12 @@ export class BillingService {
     studentId: string,
     now: Date,
   ) {
+    // Settled before erasing; a later change must not bill or name them again
+    const erased = await tx.user.count({
+      where: { id: studentId, erasedAt: { not: null } },
+    });
+    if (erased) return;
+
     const { classes, payments, credit } = await this.load(tx, studentId, now);
     const plan = planBilling(classes, payments, now);
 

@@ -323,7 +323,7 @@ export class ReportsService {
   async studentsReport(query: ReportStudentsDto): Promise<GeneratedReport> {
     const { role, search, isMinor } = query;
 
-    const where: Record<string, unknown> = {};
+    const where: Record<string, unknown> = { erasedAt: null };
     if (role) where.role = role;
     if (isMinor !== undefined) where.isMinor = isMinor;
     if (search) {
