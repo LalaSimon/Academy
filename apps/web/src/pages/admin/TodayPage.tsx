@@ -13,6 +13,7 @@ import { useAttention } from '@/hooks/useAttention';
 import { useClasses, type Class } from '@/hooks/useClasses';
 import { usePaymentStats, useUpdatePaymentStatus, type Payment } from '@/hooks/usePayments';
 import { classStart, formatTime } from '@/lib/classes';
+import type { User } from '@/hooks/useUsers';
 import { cn } from '@/lib/utils';
 
 const LOW_ATTENDANCE = 70;
@@ -56,6 +57,41 @@ function Task({ title, detail, amount, children }: { title: ReactNode; detail: s
       {amount && <span className="font-semibold">{amount}</span>}
       {children}
     </li>
+  );
+}
+
+function TaskList({ children }: { children: ReactNode[] }) {
+  const [showAll, setShowAll] = useState(false);
+  return (
+    <>
+      <ul className="border-t border-border">{showAll ? children : children.slice(0, VISIBLE_TASKS)}</ul>
+      {!showAll && children.length > VISIBLE_TASKS && (
+        <Button variant="ghost" className="mt-2" onClick={() => setShowAll(true)}>Pokaż wszystkie ({children.length})</Button>
+      )}
+    </>
+  );
+}
+
+function WaitingTask({ student }: { student: User }) {
+  const parent = student.asStudent?.[0]?.parent;
+  // A child's address is only a login, nobody reads mail there
+  const contact = student.isMinor ? parent : student;
+  const since = `Konto od ${format(new Date(student.createdAt), 'd MMMM', { locale: pl })}`;
+  const guardian = parent ? `rodzic: ${parent.firstName} ${parent.lastName}` : 'brak opiekuna';
+  const linkClass = 'underline-offset-4 hover:underline';
+
+  return (
+    <Task
+      title={<Link to={`/admin/students/${student.id}`} className={linkClass}>{student.firstName} {student.lastName}</Link>}
+      detail={student.isMinor ? `${since}, ${guardian}` : since}
+    >
+      {contact && (
+        <div className="min-w-0 text-sm sm:text-right">
+          {contact.phone && <a href={`tel:${contact.phone}`} className={cn('block font-medium', linkClass)}>{contact.phone}</a>}
+          <a href={`mailto:${contact.email}`} className={cn('block truncate', linkClass)}>{contact.email}</a>
+        </div>
+      )}
+    </Task>
   );
 }
 
@@ -173,10 +209,9 @@ function RecentAttendance() {
 }
 
 export function TodayPage() {
-  const { now, classes, todayClasses, unmarked, overdue, count, isLoadingToday, isLoading, isError, refetch } = useAttention();
+  const { now, classes, todayClasses, unmarked, overdue, waiting, isLoadingToday, isLoading, isError, refetch } = useAttention();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const [showAll, setShowAll] = useState(false);
 
   const selected = classes.find((c) => c.id === selectedId);
   const open = (cls: Class) => setSelectedId(cls.id);
@@ -217,21 +252,25 @@ export function TodayPage() {
       )}
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-        <section aria-labelledby="attention">
-          <h2 id="attention" className="mb-3 font-semibold">Wymaga reakcji</h2>
-          {isLoading ? (
-            <Skeleton className="h-40" />
-          ) : tasks.length === 0 ? (
-            !isError && <p className="text-sm text-muted-foreground">Wszystko załatwione: obecności zaznaczone, brak zaległych płatności.</p>
-          ) : (
-            <>
-              <ul className="border-t border-border">{showAll ? tasks : tasks.slice(0, VISIBLE_TASKS)}</ul>
-              {!showAll && tasks.length > VISIBLE_TASKS && (
-                <Button variant="ghost" className="mt-2" onClick={() => setShowAll(true)}>Pokaż wszystkie ({count})</Button>
-              )}
-            </>
+        <div className="space-y-9">
+          <section aria-labelledby="attention">
+            <h2 id="attention" className="mb-3 font-semibold">Wymaga reakcji</h2>
+            {isLoading ? (
+              <Skeleton className="h-40" />
+            ) : tasks.length === 0 ? (
+              !isError && <p className="text-sm text-muted-foreground">Obecności zaznaczone, brak zaległych płatności.</p>
+            ) : (
+              <TaskList>{tasks}</TaskList>
+            )}
+          </section>
+          {waiting.length > 0 && (
+            <section aria-labelledby="waiting">
+              <h2 id="waiting" className="font-semibold">Czekają na ustalenie grupy</h2>
+              <p className="mb-3 text-sm text-muted-foreground">Znikną stąd po zapisaniu do grupy albo dodaniu zajęć 1:1.</p>
+              <TaskList>{waiting.map((s) => <WaitingTask key={s.id} student={s} />)}</TaskList>
+            </section>
           )}
-        </section>
+        </div>
 
         <div className="space-y-9">
           <section aria-labelledby="month-payments">

@@ -51,6 +51,42 @@ test.describe('Ekran „Dziś”', () => {
     }
   });
 
+  test('a new student waits on the list until they join a group', async ({ page, request }) => {
+    const login = await request.post('/api/v1/auth/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } });
+    const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+    const lastName = `Czekająca${Date.now()}`;
+    const created = await request.post('/api/v1/users', {
+      headers,
+      data: { email: `e2e.${Date.now()}@test.academy`, password: 'Student1234!', firstName: 'Ewa', lastName, role: 'STUDENT', phone: '500600700' },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+
+    try {
+      await loginAsAdmin(page);
+      const list = page.getByRole('region', { name: 'Czekają na ustalenie grupy' });
+      await expect(list).toBeVisible();
+      const more = list.getByRole('button', { name: /Pokaż wszystkie/ });
+      if (await more.isVisible()) await more.click();
+      const row = list.getByRole('listitem').filter({ hasText: lastName });
+      await expect(row.getByRole('link', { name: '500600700' })).toHaveAttribute('href', 'tel:500600700');
+      await row.getByRole('link', { name: lastName }).click();
+
+      await page.getByLabel('Grupa', { exact: true }).click();
+      await page.getByRole('option').first().click();
+      await page.getByRole('button', { name: 'Zapisz', exact: true }).click();
+      await expect(page.getByText(/Zapisano do grupy/)).toBeVisible();
+
+      await page.getByRole('link', { name: /^Dziś/ }).click();
+      await expect(page.getByRole('heading', { name: 'Wymaga reakcji' })).toBeVisible();
+      await expect(page.getByText(lastName)).toHaveCount(0);
+    } finally {
+      const { studentGroups } = await (await request.get(`/api/v1/users/${id}`, { headers })).json();
+      for (const { group } of studentGroups) await request.delete(`/api/v1/groups/${group.id}/students/${id}`, { headers });
+      await request.delete(`/api/v1/users/${id}`, { headers });
+    }
+  });
+
   test('na telefonie menu otwiera wszystkie strony', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await loginAsAdmin(page);

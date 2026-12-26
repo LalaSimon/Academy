@@ -26,7 +26,7 @@ export class ParentDataDto {
   lastName: string;
 
   @IsOptional()
-  @IsPhoneNumber()
+  @IsPhoneNumber('PL')
   phone?: string;
 }
 
@@ -52,7 +52,7 @@ export class CreateUserDto {
   isMinor?: boolean;
 
   @IsOptional()
-  @IsPhoneNumber()
+  @IsPhoneNumber('PL')
   phone?: string;
 
   @IsOptional()

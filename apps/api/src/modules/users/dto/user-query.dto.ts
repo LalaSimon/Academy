@@ -10,6 +10,10 @@ import {
   Min,
 } from 'class-validator';
 
+// An invalid value stays a string, so @IsBoolean rejects it with 400
+const toBoolean = ({ value }: { value: unknown }) =>
+  value === 'true' ? true : value === 'false' ? false : value;
+
 export class UserQueryDto {
   @IsOptional()
   @IsEnum(Role)
@@ -20,13 +24,15 @@ export class UserQueryDto {
   search?: string;
 
   @IsOptional()
-  @Transform(({ value }) => {
-    if (value === true || value === 'true') return true;
-    if (value === false || value === 'false') return false;
-    return value; // nieprawidłowa wartość → zostaje stringiem → @IsBoolean odrzuci (400)
-  })
+  @Transform(toBoolean)
   @IsBoolean()
   isMinor?: boolean;
+
+  /** Students the school still has to talk to: never in a group, no 1:1 classes. */
+  @IsOptional()
+  @Transform(toBoolean)
+  @IsBoolean()
+  unassigned?: boolean;
 
   @IsOptional()
   @Type(() => Number)

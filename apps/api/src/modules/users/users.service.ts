@@ -36,13 +36,20 @@ export class UsersService {
   ) {}
 
   async findAll(query: UserQueryDto) {
-    const { role, search, isMinor, page = 1, limit = 20 } = query;
+    const { role, search, isMinor, unassigned, page = 1, limit = 20 } = query;
     const skip = (page - 1) * limit;
 
     const where = {
       erasedAt: null,
       ...(role && { role }),
       ...(isMinor !== undefined && { isMinor }),
+      ...(unassigned && {
+        role: Role.STUDENT,
+        isActive: true,
+        // Former members count as handled, or everyone who left would wait forever
+        studentGroups: { none: {} },
+        individualClasses: { none: { status: { not: ClassStatus.CANCELLED } } },
+      }),
       ...(search && {
         OR: [
           { firstName: { contains: search, mode: 'insensitive' as const } },
@@ -60,7 +67,15 @@ export class UsersService {
           asStudent: {
             select: {
               consentAt: true,
-              parent: { select: { id: true, firstName: true, lastName: true } },
+              parent: {
+                select: {
+                  id: true,
+                  firstName: true,
+                  lastName: true,
+                  email: true,
+                  phone: true,
+                },
+              },
             },
           },
           asParent: {
@@ -81,7 +96,7 @@ export class UsersService {
         },
         skip,
         take: limit,
-        orderBy: { lastName: 'asc' },
+        orderBy: unassigned ? { createdAt: 'asc' } : { lastName: 'asc' },
       }),
       this.prisma.user.count({ where }),
     ]);

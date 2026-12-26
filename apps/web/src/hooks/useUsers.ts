@@ -20,7 +20,7 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   // Obecne na liście (findAll) — powiązania rodzic-uczeń; pusta tablica dla nie-uczniów
-  asStudent?: { consentAt: string | null; parent: ParentRef }[];
+  asStudent?: { consentAt: string | null; parent: ParentRef & { email?: string; phone?: string | null } }[];
   asParent?: { student: ParentRef }[];
   studentGroups?: { group: { id: string; name: string } }[];
   /** Tylko zaległe. */
@@ -45,6 +45,7 @@ export interface UserQuery {
   role?: User['role'];
   search?: string;
   isMinor?: boolean;
+  unassigned?: boolean;
   page?: number;
   limit?: number;
 }
