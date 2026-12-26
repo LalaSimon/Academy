@@ -70,6 +70,20 @@ async function main() {
         })),
       });
 
+      // Waiting for the school to call and agree on a group
+      await user('STUDENT', 'iga.nowa', 'Iga', 'Nowa', { phone: '500000021' });
+      await user('STUDENT', 'stas.nowy', 'Stanisław', 'Nowy', {
+        isMinor: true,
+        asStudent: {
+          create: {
+            consentAt: now,
+            parent: {
+              create: { role: 'PARENT', firstName: 'Marta', lastName: 'Nowa', passwordHash, email: 'marta.nowa@example.com', emailVerified: true, phone: '500000022' },
+            },
+          },
+        },
+      });
+
       const groups = [
         { name: 'Angielski B1 – dorośli', language: 'EN', level: 'B1', teacher: anna, students: adults.slice(0, 4), day: 0, time: '18:00', price: 60 },
         { name: 'Angielski A1 – dzieci', language: 'EN', level: 'A1', teacher: anna, students: kids.slice(0, 4), day: 2, time: '16:00', price: 50 },

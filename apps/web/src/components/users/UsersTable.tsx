@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Pencil, Trash2, UserPlus } from 'lucide-react';
-import { ERASE_BLOCKER_LABEL, Role, type EraseBlocker } from '@academy/shared';
-import { toast } from 'sonner';
+import { Role } from '@academy/shared';
 import { ExportButton } from '@/components/reports/ExportButton';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +9,9 @@ import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDebouncedValue } from '@/hooks/useDebouncedValue';
+import { useEraseUser } from '@/hooks/useEraseUser';
 import { useRowLink } from '@/hooks/useRowLink';
-import { useDeleteUser, useUsers, type User } from '@/hooks/useUsers';
+import { useUsers, type User } from '@/hooks/useUsers';
 import { formatMoney } from '@/lib/payments';
 import { UserFormModal } from './UserFormModal';
 
@@ -41,7 +41,7 @@ const COLUMNS: Record<PeopleRole, { title: string; className?: string; cell: (u:
       className: 'hidden w-[20%] sm:table-cell',
       cell: (u) => {
         const { parent, consentAt } = u.asStudent?.[0] ?? {};
-        if (parent) return <>{parent.firstName} {parent.lastName}{u.isMinor && !consentAt && <span className="block text-sm text-warning">Brak zgody</span>}</>;
+        if (parent) return <><Link to={`/admin/students/parents/${parent.id}`} className={linkClass}>{parent.firstName} {parent.lastName}</Link>{u.isMinor && !consentAt && <span className="block text-sm text-warning">Brak zgody</span>}</>;
         return u.isMinor ? <span className="font-medium text-warning">Brak opiekuna</span> : none;
       },
     },
@@ -67,11 +67,7 @@ const TEXT: Record<PeopleRole, { add: string; empty: string }> = {
   TEACHER: { add: 'Dodaj nauczyciela', empty: 'Brak nauczycieli.' },
 };
 
-function profilePath(user: User) {
-  if (user.role === Role.STUDENT) return `/admin/students/${user.id}`;
-  if (user.role === Role.TEACHER) return `/admin/teachers/${user.id}`;
-  return null;
-}
+const PROFILE_PATH: Record<PeopleRole, string> = { STUDENT: '/admin/students', PARENT: '/admin/students/parents', TEACHER: '/admin/teachers' };
 
 export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: string; tabs?: ReactNode }) {
   const [search, setSearch] = useState('');
@@ -83,22 +79,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
   const columns = COLUMNS[role];
   const query = { role, search: phrase || undefined, isMinor: minorOnly || undefined };
   const { data, isLoading, isError } = useUsers({ ...query, page, limit: 20 });
-  const deleteUser = useDeleteUser();
-
-  const erase = (user: User) => {
-    const name = `${user.firstName} ${user.lastName}`;
-    if (!confirm(`Usunąć dane osoby: ${name}? Tego nie da się cofnąć.\n\nKonto i dane osobowe znikną. Płatności, obecność i odbyte zajęcia zostaną bez nazwiska. Jeśli potrzebujesz ich z nazwiskiem, np. do księgowości, najpierw zrób eksport.`)) return;
-    deleteUser.mutate(user.id, {
-      onSuccess: () => toast.success('Dane usunięte'),
-      onError: (e) => {
-        const blockers = (e as { response?: { data?: { blockers?: EraseBlocker[] } } }).response?.data?.blockers;
-        toast.error(`Nie można jeszcze usunąć: ${name}`, {
-          description: blockers?.map((b) => ERASE_BLOCKER_LABEL[b]).join(' ') ?? 'Spróbuj ponownie.',
-          duration: 10_000,
-        });
-      },
-    });
-  };
+  const { erase } = useEraseUser();
 
   return (
     <div className="space-y-5">
@@ -133,7 +114,7 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
             <TableRow className="hover:bg-transparent">
               <TableHead className="px-4 sm:w-[34%] text-muted-foreground">Imię i nazwisko</TableHead>
               {columns.map((c) => <TableHead key={c.title} className={`px-4 text-muted-foreground ${c.className ?? ''}`}>{c.title}</TableHead>)}
-              <TableHead className={role === Role.PARENT ? 'w-24' : 'hidden w-24 sm:table-cell'}><span className="sr-only">Akcje</span></TableHead>
+              <TableHead className="hidden w-24 sm:table-cell"><span className="sr-only">Akcje</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -145,19 +126,19 @@ export function UsersTable({ role, title, tabs }: { role: PeopleRole; title: str
               </TableRow>
             )}
             {data?.data.map((user) => {
-              const profile = profilePath(user);
+              const profile = `${PROFILE_PATH[role]}/${user.id}`;
               const name = `${user.firstName} ${user.lastName}`;
               return (
-                <TableRow key={user.id} onClick={profile ? rowLink(profile) : undefined} className={profile ? 'cursor-pointer' : undefined}>
+                <TableRow key={user.id} onClick={rowLink(profile)} className="cursor-pointer">
                   <TableCell className="px-4 py-2.5">
                     <p className="truncate font-medium">
-                      {profile ? <Link to={profile} className={linkClass}>{name}</Link> : name}
+                      <Link to={profile} className={linkClass}>{name}</Link>
                       {!user.isActive && <span className="ml-2 font-normal text-muted-foreground">(nieaktywne konto)</span>}
                     </p>
                     <p className="truncate text-muted-foreground">{user.email}</p>
                   </TableCell>
                   {columns.map((c) => <TableCell key={c.title} className={`truncate px-4 py-2.5 ${c.className ?? ''}`}>{c.cell(user)}</TableCell>)}
-                  <TableCell className={role === Role.PARENT ? 'px-2 py-2.5' : 'hidden px-2 py-2.5 sm:table-cell'}>
+                  <TableCell className="hidden px-2 py-2.5 sm:table-cell">
                     <div className="flex justify-end">
                       <Button variant="ghost" size="icon-sm" aria-label={`Edytuj: ${name}`} onClick={() => setForm({ user })}><Pencil /></Button>
                       <Button variant="ghost" size="icon-sm" aria-label={`Usuń: ${name}`} onClick={() => erase(user)}><Trash2 /></Button>

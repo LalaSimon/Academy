@@ -117,7 +117,7 @@ export const ERASE_BLOCKER_LABEL: Record<EraseBlocker, string> = {
   LEADS_GROUP: 'Przekaż grupy innemu nauczycielowi.',
   UPCOMING_CLASSES: 'Odwołaj nadchodzące zajęcia albo zmień ich nauczyciela.',
   UNSETTLED_PAYMENTS: 'Rozlicz otwarte płatności i kwoty do odliczenia.',
-  HAS_CHILDREN: 'Najpierw usuń konta dzieci albo odłącz je w ich profilach.',
+  HAS_CHILDREN: 'Najpierw usuń konta dzieci albo odłącz je w profilu rodzica.',
 };
 
 /** For anything sent to error tracking: addresses are personal data. */

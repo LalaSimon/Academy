@@ -111,6 +111,61 @@ describe('Users (e2e)', () => {
     });
   });
 
+  describe('GET /api/v1/users?unassigned=true', () => {
+    it('lists only students never placed in a group or 1:1 classes', async () => {
+      const make = (key: string, extra: object = {}) =>
+        prisma.user.create({
+          data: {
+            email: `${key}.waiting@test.com`,
+            passwordHash: 'x',
+            firstName: key,
+            lastName: 'Waiting',
+            ...extra,
+          },
+        });
+      const scheduledAt = new Date();
+      const teacher = await make('teacher', { role: Role.TEACHER });
+      const group = await prisma.group.create({
+        data: { name: 'Waiting group', teacherId: teacher.id },
+      });
+      await make('fresh');
+      await make('onlyCancelled', {
+        individualClasses: {
+          create: { title: 'x', scheduledAt, status: 'CANCELLED' },
+        },
+      });
+      await make('individual', {
+        individualClasses: { create: { title: 'x', scheduledAt } },
+      });
+      await make('member', {
+        studentGroups: { create: { groupId: group.id } },
+      });
+      await make('former', {
+        studentGroups: { create: { groupId: group.id, isActive: false } },
+      });
+      await make('inactive', { isActive: false });
+
+      try {
+        const res = await request(app.getHttpServer())
+          .get('/api/v1/users?unassigned=true&search=Waiting')
+          .set('Authorization', `Bearer ${adminToken}`)
+          .expect(200);
+        const { data } = res.body as { data: { firstName: string }[] };
+        expect(data.map((u) => u.firstName)).toEqual([
+          'fresh',
+          'onlyCancelled',
+        ]);
+      } finally {
+        await prisma.class.deleteMany({
+          where: { student: { lastName: 'Waiting' } },
+        });
+        await prisma.groupStudent.deleteMany({ where: { groupId: group.id } });
+        await prisma.group.delete({ where: { id: group.id } });
+        await prisma.user.deleteMany({ where: { lastName: 'Waiting' } });
+      }
+    });
+  });
+
   // ─── POST /users ──────────────────────────────────────────────────────────
   describe('POST /api/v1/users', () => {
     it('should create a new user', async () => {

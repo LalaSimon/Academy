@@ -17,6 +17,7 @@ import { PageHeader } from '@/components/ui/page-header';
 import { PageTabs, usePageTab, type PageTab } from '@/components/ui/page-tabs';
 import { RowList, Section } from '@/components/ui/section';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { EraseUserButton } from '@/components/users/EraseUserButton';
 import { UserFormModal } from '@/components/users/UserFormModal';
 import { useClass, useClasses } from '@/hooks/useClasses';
 import { useAddStudentToGroup, useGroups, useRemoveStudentFromGroup } from '@/hooks/useGroups';
@@ -43,7 +44,7 @@ function Guardian({ student }: { student: UserDetail }) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
         <div>
-          <p className="font-medium">{parent.firstName} {parent.lastName}</p>
+          <Link to={`/admin/students/parents/${parent.id}`} className={`font-medium ${linkClass}`}>{parent.firstName} {parent.lastName}</Link>
           {student.isMinor && (consentAt
             ? <p className="text-muted-foreground">Zgoda na konto: {new Date(consentAt).toLocaleDateString('pl-PL')}</p>
             : <p className="text-warning">Brak zgody na konto. Rodzic zobaczy prośbę po zalogowaniu.</p>)}
@@ -191,6 +192,7 @@ export function StudentProfilePage() {
           </>
         }
       >
+        <EraseUserButton user={student} listPath={BACK.to} />
         <Button variant="outline" onClick={() => setEditing(true)}><Pencil /> Edytuj</Button>
         <Button onClick={() => setCharging(true)}><Plus /> Nowa płatność</Button>
       </PageHeader>
