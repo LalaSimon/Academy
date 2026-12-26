@@ -3,6 +3,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { AuthService } from '../../auth/auth.service';
 import { BillingService } from '../../billing/billing.service';
 import { ClassCalendarService } from '../../google/class-calendar.service';
 import { UsersService } from '../users.service';
@@ -21,6 +22,8 @@ const mockUser = {
   createdAt: new Date(),
   updatedAt: new Date(),
 };
+
+const mockAuth = { resendVerificationTo: jest.fn() };
 
 const mockPrisma = {
   user: {
@@ -48,6 +51,7 @@ describe('UsersService', () => {
       providers: [
         UsersService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: AuthService, useValue: mockAuth },
         // Erasing is covered on a real database in test/users.e2e-spec.ts
         { provide: BillingService, useValue: {} },
         { provide: ClassCalendarService, useValue: {} },
@@ -141,6 +145,23 @@ describe('UsersService', () => {
       expect(result).toEqual(mockUser);
     });
 
+    it('sends the confirmation link, and a failed mail does not undo the account', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+      mockPrisma.user.create.mockResolvedValue(mockUser);
+      mockAuth.resendVerificationTo.mockRejectedValueOnce(new Error('down'));
+
+      await expect(
+        service.create({
+          email: 'new@test.com',
+          password: 'Pass1234!',
+          firstName: 'Anna',
+          lastName: 'Nowak',
+          role: Role.STUDENT,
+        }),
+      ).resolves.toEqual(mockUser);
+      expect(mockAuth.resendVerificationTo).toHaveBeenCalledWith(mockUser.id);
+    });
+
     it('should throw ConflictException if email taken', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(mockUser);
 
@@ -178,6 +199,7 @@ describe('UsersService', () => {
         }),
       );
       expect(result.isMinor).toBe(true);
+      expect(mockAuth.resendVerificationTo).not.toHaveBeenCalled();
     });
 
     it('should link existing parent when isMinor + existingParentId provided', async () => {

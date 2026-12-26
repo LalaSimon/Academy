@@ -17,6 +17,10 @@ describe('Users (e2e)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let adminToken: string;
+  let sendLink: jest.SpyInstance<
+    Promise<void>,
+    Parameters<MailService['sendVerificationEmail']>
+  >;
 
   const admin = {
     email: 'admin.users@test.com',
@@ -56,6 +60,9 @@ describe('Users (e2e)', () => {
     await app.init();
 
     prisma = app.get(PrismaService);
+    sendLink = jest
+      .spyOn(app.get(MailService), 'sendVerificationEmail')
+      .mockResolvedValue();
 
     await prisma.user.deleteMany({
       where: { email: { in: testEmails } },
@@ -178,9 +185,7 @@ describe('Users (e2e)', () => {
 
   describe('POST /api/v1/auth/resend-verification/:userId', () => {
     it('sends a working link, but not when there is nothing to confirm', async () => {
-      const send = jest
-        .spyOn(app.get(MailService), 'sendVerificationEmail')
-        .mockResolvedValue();
+      sendLink.mockClear();
       const make = (key: string, extra: object = {}) =>
         prisma.user.create({
           data: {
@@ -199,7 +204,7 @@ describe('Users (e2e)', () => {
       try {
         const waiting = await make('waiting');
         await resend(waiting.id).expect(204);
-        const { to, verifyUrl } = send.mock.calls[0][0];
+        const { to, verifyUrl } = sendLink.mock.calls[0][0];
         expect(to).toBe(waiting.email);
 
         const token = new URL(verifyUrl).searchParams.get('token');
@@ -210,9 +215,8 @@ describe('Users (e2e)', () => {
         await resend(waiting.id).expect(409);
         await resend((await make('child', { isMinor: true })).id).expect(409);
         await resend('missing').expect(404);
-        expect(send).toHaveBeenCalledTimes(1);
+        expect(sendLink).toHaveBeenCalledTimes(1);
       } finally {
-        send.mockRestore();
         await prisma.user.deleteMany({ where: { lastName: 'Resend' } });
       }
     });
@@ -229,6 +233,9 @@ describe('Users (e2e)', () => {
 
       expect(res.body.email).toBe(student.email);
       expect(res.body.passwordHash).toBeUndefined();
+      expect(sendLink).toHaveBeenCalledWith(
+        expect.objectContaining({ to: student.email }),
+      );
     });
 
     it('should return 409 for duplicate email', async () => {
