@@ -1,4 +1,4 @@
-import { ClassStatus } from '@academy/shared';
+import { ClassStatus, type Language } from '@academy/shared';
 import type { Class } from '@/hooks/useClasses';
 
 export type ClassState = 'cancelled' | 'upcoming' | 'live' | 'unmarked' | 'done';
@@ -27,18 +27,10 @@ export function classState(cls: Class, now: Date): ClassState {
   return cls._count.attendances === 0 && studentCount(cls) > 0 ? 'unmarked' : 'done';
 }
 
-// `Language` values, and the names used in the sample week on the home page
-const LANGUAGE_ALIASES = [
-  ['angielski', 'english', 'en'],
-  ['niemiecki', 'german', 'de'],
-  ['hiszpański', 'spanish', 'es'],
-  ['francuski', 'french', 'fr'],
-  ['włoski', 'italian', 'it'],
-];
+const LANGUAGE_COLOR: Record<Language, number> = { ENGLISH: 1 };
 
-/** Stały kolor języka; pozostałe języki i zajęcia 1:1 dostają neutralny. */
-export function languageColors(language: string | null | undefined) {
-  const name = language?.trim().toLowerCase() ?? '';
-  const n = LANGUAGE_ALIASES.findIndex((aliases) => aliases.includes(name)) + 1 || 6;
+/** Fixed colour of a language; 1:1 classes and groups without one get a neutral colour. */
+export function languageColors(language: Language | null | undefined) {
+  const n = language ? LANGUAGE_COLOR[language] : 6;
   return { backgroundColor: `var(--lang-${n})`, color: `var(--lang-${n}-foreground)` };
 }
