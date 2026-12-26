@@ -5,6 +5,8 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // The repository is public, so the maps reveal nothing and Sentry can read them.
+  build: { sourcemap: true },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

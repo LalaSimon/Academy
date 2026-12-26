@@ -61,7 +61,7 @@ Gdy dokładasz drugie zawężenie, przenieś warunki do `AND: [...]`. Dwa `OR` n
 
 ### 6. Nie loguj danych osobowych
 
-W logach `user.id`, nigdy `user.email`. Logi trafiają dalej niż baza.
+W logach `user.id`, nigdy `user.email`. Logi trafiają dalej niż baza. Każdy `logger.error` i nieobsłużony wyjątek leci do Sentry, więc w ich treści także bez imion i tytułów zajęć (`docs/technical/MONITORING.md`).
 
 ### 7. Każda naprawa dostępu dostaje test E2E
 

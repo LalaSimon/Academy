@@ -27,4 +27,4 @@ COPY --from=build /app/node_modules/.prisma ./node_modules/.prisma
 COPY --from=build /app/apps/api/dist ./apps/api/dist
 WORKDIR /app/apps/api
 USER node
-CMD ["node", "dist/main"]
+CMD ["node", "--enable-source-maps", "dist/main"]

@@ -6,7 +6,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import { BaseExceptionFilter } from '@nestjs/core';
+import * as Sentry from '@sentry/nestjs';
 import { Request } from 'express';
+import type { RequestUser } from '../access/access-control.service';
 import { redactUrl } from '../utils/redact-url';
 
 /**
@@ -23,7 +25,9 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
   private readonly logger = new Logger('Exception');
 
   catch(exception: unknown, host: ArgumentsHost) {
-    const req = host.switchToHttp().getRequest<Request>();
+    const req = host
+      .switchToHttp()
+      .getRequest<Request & { user?: RequestUser }>();
     const status =
       exception instanceof HttpException
         ? exception.getStatus()
@@ -37,6 +41,13 @@ export class AllExceptionsFilter extends BaseExceptionFilter {
         `${req.method} ${redactUrl(req.originalUrl)} → ${status} — ${message}`,
         stack,
       );
+    }
+
+    // An HttpException is thrown on purpose: /health would report every 10 seconds.
+    if (!(exception instanceof HttpException)) {
+      Sentry.captureException(exception, {
+        user: req.user && { id: req.user.id },
+      });
     }
 
     super.catch(exception, host);

@@ -795,13 +795,14 @@ Wyszły przy audycie 2026-08-11 — funkcje, których brak zauważy pierwszy pra
 
 ### 6.6 — Obserwowalność 🟡
 
-Dziś jedyne źródło wiedzy o produkcji to `docker logs`. Przy awarii w nocy to za mało.
+Instrukcja: `docs/technical/MONITORING.md`.
 
-- [ ] **Error tracking** (Sentry albo odpowiednik) — dziś zero bibliotek do tego
-- [ ] **Monitoring dostępności** — zewnętrzny ping na `/health` z alertem
+- [x] **Error tracking** — Sentry (UE) dla API, zadań w tle i przeglądarki, bez danych osobowych;
+      zamiast białej strony użytkownik widzi komunikat. Klucze do wpisania na serwerze
+- [ ] **Monitoring dostępności** — zewnętrzny ping na `/health` z alertem (wymaga domeny)
 - [ ] **Alert o niepowodzeniu backupu** — cichy backup, który przestał działać, jest
       gorszy niż jego brak, bo daje fałszywe poczucie bezpieczeństwa
-- [ ] **Rotacja i retencja logów** — inaczej dysk VPS-a zapełni się access-logiem
+- [x] **Rotacja i retencja logów** — najwyżej 50 MB na kontener
 - [ ] Rozważyć structured logging (pino) zamiast domyślnego loggera Nesta
 
 ### 6.7 — Proces wdrożeniowy 🟢
@@ -890,9 +891,9 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
-| API — jednostkowe (22 suite'y) | 289 | `cd apps/api && npm test` | ✅ | ✅ |
+| API — jednostkowe (23 suite'y) | 295 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (7 spec) | 63 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
 | Web — jednostkowe (14 plików, Vitest) | 93 | `cd apps/web && npm test` | ✅ | ✅ |
 | E2E — Playwright (9 spec) | 59 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 504 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 510 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

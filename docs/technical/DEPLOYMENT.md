@@ -202,7 +202,9 @@ API, a nieudana migracja go zatrzymuje. **Najpierw kopia**: `scripts/backup.sh r
 
 Kopie zapasowe włącz od razu po uruchomieniu: [BACKUP.md](BACKUP.md).
 
-Nadal brakuje: monitoringu (6.6) i automatycznego wdrożenia (6.7).
+Zgłaszanie błędów i sprawdzanie, czy aplikacja działa: [MONITORING.md](MONITORING.md).
+
+Nadal brakuje automatycznego wdrożenia (6.7).
 
 ## Staging na własnym komputerze
 
