@@ -5,6 +5,7 @@ import { useRowLink } from "@/hooks/useRowLink";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Pencil, Plus, Trash2, UserPlus, Zap } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { PageTabs, usePageTab, type PageTab } from "@/components/ui/page-tabs";
@@ -137,6 +138,7 @@ export function GroupDetailPage() {
   const upcoming = (classes?.data ?? []).filter((c) => new Date(c.scheduledAt) >= start);
   const past = (pastClasses?.data ?? []).slice().reverse();
   const seats = `${group._count.students} z ${group.maxStudents}`;
+  const full = group._count.students >= group.maxStudents;
   const tabs: PageTab[] = [
     { id: "zajecia", label: "Zajęcia" },
     { id: "uczniowie", label: "Uczniowie", hint: seats },
@@ -304,11 +306,18 @@ export function GroupDetailPage() {
               {availableStudents.map((s) => (
                 <button
                   key={s.id}
+                  disabled={addStudent.isPending}
                   onClick={() => {
-                    addStudent.mutate({ groupId: id!, studentId: s.id, billFrom: billFrom || undefined });
-                    setAddModalOpen(false);
-                    setStudentSearch("");
-                    setBillFrom("");
+                    if (full && !confirm(`Grupa jest pełna (${seats}). Zapisać mimo to?`)) return;
+                    addStudent.mutate({ groupId: id!, studentId: s.id, billFrom: billFrom || undefined }, {
+                      onError: () => toast.error("Nie udało się zapisać ucznia"),
+                      onSuccess: () => {
+                        toast.success(`Zapisano: ${s.firstName} ${s.lastName}`);
+                        setAddModalOpen(false);
+                        setStudentSearch("");
+                        setBillFrom("");
+                      },
+                    });
                   }}
                   className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-primary/10 transition-colors text-left group"
                 >
