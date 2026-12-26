@@ -177,6 +177,62 @@ test.describe('Listy admina', () => {
     }
   });
 
+  test('the group page warns when the group is full and says when saving fails', async ({ page, request }) => {
+    const login = await request.post('/api/v1/auth/login', {
+      data: { email: process.env.TEST_ADMIN_EMAIL ?? 'admin@test.academy', password: process.env.TEST_ADMIN_PASSWORD ?? 'Admin1234!' },
+    });
+    const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+    const seeded = await (await request.get('/api/v1/groups/e2e-group-1', { headers })).json();
+    const created = await request.post('/api/v1/groups', {
+      headers,
+      data: { name: `Pełna ${Date.now()}`, language: 'EN', teacherId: seeded.teacher.id, maxStudents: 1 },
+    });
+    expect(created.ok()).toBeTruthy();
+    const groupId = (await created.json()).id;
+    const student = await request.post('/api/v1/users', {
+      headers,
+      data: { email: `e2e.full.${Date.now()}@test.academy`, password: 'Student1234!', firstName: 'Drugi', lastName: 'Pełny', role: 'STUDENT', isMinor: true },
+    });
+    expect(student.ok()).toBeTruthy();
+    const second = await student.json();
+
+    try {
+      await page.goto(`/admin/groups/${groupId}`);
+      await page.getByRole('button', { name: 'Dodaj ucznia' }).click();
+      const modal = page.getByRole('dialog', { name: 'Dodaj ucznia do grupy' });
+      const pick = async (email: string) => {
+        await modal.getByPlaceholder('Szukaj ucznia...').fill(email);
+        await modal.getByRole('button', { name: email }).click();
+      };
+
+      const enrolUrl = `**/api/v1/groups/${groupId}/students/*`;
+      await page.route(enrolUrl, (route) => route.fulfill({ status: 500 }));
+      await pick('student@test.academy');
+      await expect(page.getByText('Nie udało się zapisać ucznia')).toBeVisible();
+      await expect(modal).toBeVisible();
+      await page.unroute(enrolUrl);
+      await pick('student@test.academy');
+      await expect(page.getByText(/^Zapisano: /)).toBeVisible();
+      await expect(modal).toBeHidden();
+
+      const members = async () => (await (await request.get(`/api/v1/groups/${groupId}`, { headers })).json()).students.length;
+      const questions: string[] = [];
+      page.once('dialog', (d) => { questions.push(d.message()); void d.dismiss(); });
+      await page.getByRole('button', { name: 'Dodaj ucznia' }).click();
+      await pick(second.email);
+      await expect.poll(() => questions).toEqual(['Grupa jest pełna (1 z 1). Zapisać mimo to?']);
+      expect(await members()).toBe(1);
+
+      page.once('dialog', (d) => void d.accept());
+      await pick(second.email);
+      await expect(modal).toBeHidden();
+      expect(await members()).toBe(2);
+    } finally {
+      await request.delete(`/api/v1/groups/${groupId}`, { headers });
+      await request.delete(`/api/v1/users/${second.id}`, { headers });
+    }
+  });
+
   test('klik w zajęcia otwiera panel, a przyciski w wierszu działają osobno', async ({ page }) => {
     await page.goto('/admin/classes?widok=lista');
     await page.getByRole('button', { name: 'E2E Scheduled Class', exact: true }).first().click();

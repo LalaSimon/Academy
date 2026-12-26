@@ -885,6 +885,8 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
   Formularz znów pozwala dodać dziecko, a edycja dziecka nie zmienia już konta na pełnoletnie.
   Rodzica wybiera się z wyszukiwarki, która obejmuje wszystkich, a nie pierwszych stu. Tak samo ucznia w nowej płatności
   i w zajęciach 1:1.
+- [x] **7.9 Pełna grupa** — przy zapisie ze strony grupy, tak jak z profilu ucznia, aplikacja pyta, czy zapisać mimo braku
+  miejsc, i pokazuje wynik. Limit nie blokuje: o wyjątkach decyduje administrator.
 
 
 ## Faza 8 — Naliczanie płatności z zajęć
@@ -907,6 +909,6 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 | API — jednostkowe (23 suite'y) | 298 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (7 spec) | 69 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
 | Web — jednostkowe (14 plików, Vitest) | 93 | `cd apps/web && npm test` | ✅ | ✅ |
-| E2E — Playwright (9 spec) | 66 | `npx playwright test` | ❌ (Docker) | ✅ |
+| E2E — Playwright (9 spec) | 67 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 526 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 527 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
