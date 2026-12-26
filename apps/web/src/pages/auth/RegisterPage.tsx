@@ -66,7 +66,7 @@ export function RegisterPage() {
         {error && <FormError>{apiError === 'EMAIL_TAKEN' ? 'Ten adres email jest już zajęty.' : 'Coś poszło nie tak. Spróbuj ponownie.'}</FormError>}
         <Button type="submit" size="lg" className="w-full" disabled={isPending}>{isPending ? 'Tworzenie konta…' : 'Załóż konto'}</Button>
       </form>
-      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">Po rejestracji skontaktujemy się w sprawie grupy i terminów.</p>
+      <p className="mt-5 text-sm leading-relaxed text-muted-foreground">Po rejestracji skontaktujemy się w sprawie grupy i terminów. Co robimy z danymi, opisuje <TextLink to="/polityka-prywatnosci" target="_blank">polityka prywatności</TextLink>.</p>
     </AuthLayout>
   );
 }

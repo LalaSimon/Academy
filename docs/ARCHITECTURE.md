@@ -19,7 +19,6 @@
 | Testy (API) | Jest + Supertest | Unit + integracyjne dla NestJS |
 | Testy (Web) | Vitest + Testing Library | Unit testy komponentów i hooków |
 | Testy E2E | Playwright | Krytyczne ścieżki w przeglądarce |
-| Testy API mock | MSW (Mock Service Worker) | Mockowanie API w testach frontendu |
 | Reverse Proxy | Nginx | Routing, SSL termination |
 | Konteneryzacja | Docker + Docker Compose | Wymaganie projektu |
 | CI/CD | GitHub Actions | Automatyczne testy i deploy |
