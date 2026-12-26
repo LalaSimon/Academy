@@ -14,12 +14,7 @@ import { Workbook, Worksheet } from 'exceljs';
  */
 
 export type ColumnType =
-  | 'text'
-  | 'currency'
-  | 'number'
-  | 'percent'
-  | 'date'
-  | 'datetime';
+  'text' | 'currency' | 'number' | 'percent' | 'date' | 'datetime';
 
 export interface ReportColumn {
   header: string;
