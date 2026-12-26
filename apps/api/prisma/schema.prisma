@@ -131,8 +131,8 @@ model Group {
 model GroupSchedule {
   id            String   @id @default(cuid())
   groupId       String
-  dayOfWeek     Int      // 0=Mon, 6=Sun
-  startTime     String   // "HH:MM"
+  dayOfWeek     Int // 0=Mon, 6=Sun
+  startTime     String // "HH:MM"
   durationMin   Int      @default(60)
   pricePerClass Decimal  @db.Decimal(10, 2)
   effectiveFrom DateTime @default(now())
@@ -145,11 +145,11 @@ model GroupSchedule {
 }
 
 model GroupStudent {
-  id        String  @id @default(cuid())
-  isActive  Boolean @default(true)
-  joinedAt  DateTime @default(now())
+  id       String   @id @default(cuid())
+  isActive Boolean  @default(true)
+  joinedAt DateTime @default(now())
   // When charging starts; later than joining e.g. after trial classes
-  billFrom  DateTime @default(now())
+  billFrom DateTime @default(now())
 
   groupId   String
   studentId String
@@ -161,19 +161,19 @@ model GroupStudent {
 }
 
 model Class {
-  id            String      @id @default(cuid())
+  id            String        @id @default(cuid())
   title         String
   description   String?
   scheduledAt   DateTime
-  durationMin   Int         @default(60)
+  durationMin   Int           @default(60)
   meetLink      String?
   // Identyfikator wydarzenia w Kalendarzu Google — pozwala je zaktualizować
   // lub usunąć, gdy zajęcia się zmieniają. Null = brak powiązanego wydarzenia
   // (integracja wyłączona albo link wpisany ręcznie).
   googleEventId String?
-  status        ClassStatus @default(SCHEDULED)
+  status        ClassStatus   @default(SCHEDULED)
   cancelReason  String?
-  pricePerClass Decimal?    @db.Decimal(10, 2)
+  pricePerClass Decimal?      @db.Decimal(10, 2)
   // Null = predates item billing and was charged the old way
   billing       ClassBilling?
 
@@ -189,7 +189,7 @@ model Class {
   student   User?   @relation("ClassStudent", fields: [studentId], references: [id])
 
   teacherId String?
-  teacher   User?  @relation("ClassTeacher", fields: [teacherId], references: [id])
+  teacher   User?   @relation("ClassTeacher", fields: [teacherId], references: [id])
 
   batchId    String?
   scheduleId String?
@@ -308,7 +308,9 @@ model PaymentItem {
 }
 
 model ParentStudent {
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
+  // When the parent agreed to the child's account; null if the school linked them
+  consentAt DateTime?
 
   parentId  String
   studentId String

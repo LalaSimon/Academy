@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
 import type { UserDetail } from './useUsers';
@@ -15,6 +15,14 @@ export function useParentProfile() {
     queryKey: ['users', user?.id],
     queryFn: () => api.get<UserDetail>(`/users/${user!.id}`).then((r) => r.data),
     enabled: !!user?.id,
+  });
+}
+
+export function useGiveConsent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (childId: string) => api.post(`/users/children/${childId}/consent`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
   });
 }
 

@@ -32,5 +32,8 @@ Zasady płatności w regulaminie opisują `billing.plan.ts`. Zmiana naliczania w
   19 czerwca 2026)? Według dostępnych opracowań polska ustawa jest wciąż projektem (UC169), nie sprawdzono tego w źródle urzędowym.
 - Czy nowelizacja ustawy o świadczeniu usług drogą elektroniczną (Dz.U. 2026 poz. 1296) zmienia wymagania wobec regulaminu?
 - Jaka podstawa prawna jest właściwa dla danych dziecka i czy potrzebna jest zgoda rodzica (art. 8 RODO)?
+  Dziś rodzic potwierdza, że jest opiekunem i zgadza się na konto dziecka (`CONSENT_TEXT` w `ParentConsent.tsx`). To nie jest
+  zgoda na przetwarzanie danych: szkic polityki opiera je na umowie z rodzicem.
+- Czy brak tej zgody ma blokować konto dziecka założone przez szkołę? Dziś tylko pokazuje przypomnienie.
 - Jak długo przechowywać dane o nauce po zakończeniu umowy?
 - Czy szkoła podlega obowiązkom ochrony małoletnich (standardy, weryfikacja osób pracujących z dziećmi)?

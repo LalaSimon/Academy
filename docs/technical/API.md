@@ -27,7 +27,7 @@ GET    /api/v1/auth/verify-email?token=   → weryfikacja e-maila          [publ
 POST   /api/v1/auth/resend-verification   → ponowna wysyłka              [publiczny, limit 3/min]
 POST   /api/v1/auth/forgot-password       → link resetu hasła            [publiczny, limit 3/min]
 POST   /api/v1/auth/reset-password        → ustawienie nowego hasła      [publiczny, limit 10/min]
-POST   /api/v1/auth/setup-child           → konto dziecka                [PARENT]
+POST   /api/v1/auth/setup-child           → konto dziecka, wymaga `parentConsent: true`  [PARENT]
 POST   /api/v1/auth/refresh               → rotacja tokenów              [cookie]
 POST   /api/v1/auth/logout                → wylogowanie
 GET    /api/v1/auth/me                    → dane zalogowanego
@@ -42,6 +42,7 @@ PATCH  /api/v1/users/:id                  → aktualizacja                      
 DELETE /api/v1/users/:id                  → usunięcie danych; 409 + `blockers`, gdy coś jest otwarte  [ADMIN]
 GET    /api/v1/users/:id/stats            → rozliczenie godzin nauczyciela    [ADMIN, TEACHER — tylko własne]
 POST   /api/v1/users/:parentId/students/:studentId   → powiązanie rodzic-dziecko  [ADMIN]
+POST   /api/v1/users/children/:studentId/consent     → zgoda na konto dziecka      [PARENT — tylko własne]
 DELETE /api/v1/users/:parentId/students/:studentId   → usunięcie powiązania       [ADMIN]
 ```
 

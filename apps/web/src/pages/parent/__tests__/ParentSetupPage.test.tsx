@@ -80,10 +80,14 @@ describe('ParentSetupPage', () => {
   it('calls setupChild mutation with form data on submit', () => {
     renderPage();
     populateForm();
+    const consent = screen.getByRole('checkbox', { name: /rodzicem lub opiekunem/ });
+    expect(consent).toBeRequired();
+    expect(consent).not.toBeChecked();
+    fireEvent.click(consent);
     fireEvent.submit(screen.getByPlaceholderText('Jan').closest('form')!);
 
     expect(mockMutate).toHaveBeenCalledWith(
-      { firstName: 'Maks', lastName: 'Nowak', password: 'ChildPass1!' },
+      { firstName: 'Maks', lastName: 'Nowak', password: 'ChildPass1!', parentConsent: true },
       expect.any(Object),
     );
   });

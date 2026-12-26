@@ -33,7 +33,7 @@ const linkClass = 'text-foreground underline-offset-4 hover:underline';
 
 function Guardian({ student }: { student: UserDetail }) {
   const [parentId, setParentId] = useState('');
-  const parent = student.asStudent[0]?.parent;
+  const { parent, consentAt } = student.asStudent[0] ?? {};
   const { data: parents } = useUsers({ role: Role.PARENT, limit: 100 });
   const link = useLinkParentStudent();
   const unlink = useUnlinkParentStudent();
@@ -42,7 +42,12 @@ function Guardian({ student }: { student: UserDetail }) {
   if (parent) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
-        <span className="font-medium">{parent.firstName} {parent.lastName}</span>
+        <div>
+          <p className="font-medium">{parent.firstName} {parent.lastName}</p>
+          {student.isMinor && (consentAt
+            ? <p className="text-muted-foreground">Zgoda na konto: {new Date(consentAt).toLocaleDateString('pl-PL')}</p>
+            : <p className="text-warning">Brak zgody na konto. Rodzic zobaczy prośbę po zalogowaniu.</p>)}
+        </div>
         <Button
           variant="ghost"
           size="sm"

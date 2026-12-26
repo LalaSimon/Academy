@@ -426,6 +426,7 @@ describe('AuthService', () => {
       firstName: 'Maks',
       lastName: 'Kowalski',
       password: 'Child1234!',
+      parentConsent: true as const,
     };
 
     const setupParentMocks = (asParent: unknown[] = []) => {
@@ -453,7 +454,9 @@ describe('AuthService', () => {
             isMinor: true,
             emailVerified: true,
             role: Role.STUDENT,
-            asStudent: { create: { parentId: 'parent-1' } },
+            asStudent: {
+              create: { parentId: 'parent-1', consentAt: expect.any(Date) },
+            },
           }),
         }),
       );

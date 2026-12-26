@@ -40,8 +40,8 @@ const COLUMNS: Record<PeopleRole, { title: string; className?: string; cell: (u:
       title: 'Opiekun',
       className: 'hidden w-[20%] sm:table-cell',
       cell: (u) => {
-        const parent = u.asStudent?.[0]?.parent;
-        if (parent) return `${parent.firstName} ${parent.lastName}`;
+        const { parent, consentAt } = u.asStudent?.[0] ?? {};
+        if (parent) return <>{parent.firstName} {parent.lastName}{u.isMinor && !consentAt && <span className="block text-sm text-warning">Brak zgody</span>}</>;
         return u.isMinor ? <span className="font-medium text-warning">Brak opiekuna</span> : none;
       },
     },

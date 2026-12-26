@@ -94,6 +94,17 @@ export class UsersController {
     return this.usersService.remove(id, req.user.id);
   }
 
+  // The parent comes from the token, so nobody can agree on their behalf.
+  @Post('children/:studentId/consent')
+  @Roles(Role.PARENT)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  giveConsent(
+    @Param('studentId') studentId: string,
+    @Req() req: Request & { user: { id: string } },
+  ) {
+    return this.usersService.giveConsent(req.user.id, studentId);
+  }
+
   @Post(':parentId/students/:studentId')
   @HttpCode(HttpStatus.CREATED)
   linkParentStudent(

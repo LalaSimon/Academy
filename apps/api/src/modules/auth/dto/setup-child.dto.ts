@@ -1,4 +1,4 @@
-import { IsString, MinLength, MaxLength } from 'class-validator';
+import { Equals, IsString, MinLength, MaxLength } from 'class-validator';
 
 export class SetupChildDto {
   @IsString()
@@ -15,4 +15,7 @@ export class SetupChildDto {
   @MinLength(8)
   @MaxLength(64)
   password: string;
+
+  @Equals(true)
+  parentConsent: true;
 }
