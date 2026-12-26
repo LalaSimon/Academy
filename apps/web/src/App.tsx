@@ -35,6 +35,8 @@ import StudentClassesPage from '@/pages/student/StudentClassesPage';
 import StudentMaterialsPage from '@/pages/student/StudentMaterialsPage';
 import StudentPaymentsPage from '@/pages/student/StudentPaymentsPage';
 import LandingPage from '@/pages/LandingPage';
+import PrivacyPage from '@/pages/legal/PrivacyPage';
+import TermsPage from '@/pages/legal/TermsPage';
 
 function App() {
   return (
@@ -43,6 +45,8 @@ function App() {
       <AuthInitializer>
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/regulamin" element={<TermsPage />} />
+          <Route path="/polityka-prywatnosci" element={<PrivacyPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />

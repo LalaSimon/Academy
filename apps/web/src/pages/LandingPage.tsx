@@ -102,12 +102,12 @@ export default function LandingPage() {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm">
           <span className="font-semibold">Academy</span>
-          {!user && (
-            <nav aria-label="Konto" className="flex gap-6">
-              <Link to="/register" className="underline-offset-4 hover:underline">Załóż konto</Link>
-              <Link to="/login" className="underline-offset-4 hover:underline">Zaloguj się</Link>
-            </nav>
-          )}
+          <nav aria-label="Stopka" className="flex flex-wrap gap-x-6 gap-y-3">
+            <Link to="/regulamin" className="underline-offset-4 hover:underline">Regulamin</Link>
+            <Link to="/polityka-prywatnosci" className="underline-offset-4 hover:underline">Polityka prywatności</Link>
+            {!user && <Link to="/register" className="underline-offset-4 hover:underline">Załóż konto</Link>}
+            {!user && <Link to="/login" className="underline-offset-4 hover:underline">Zaloguj się</Link>}
+          </nav>
         </div>
       </footer>
     </div>

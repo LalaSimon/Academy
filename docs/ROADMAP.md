@@ -694,19 +694,22 @@ bez nich nie ma czego wdrożyć. Reszta może iść równolegle.
 Aplikacja przetwarza dane osobowe **małoletnich** i przyjmuje płatności. To nie jest
 obszar, w którym „później się doda" jest opcją.
 
+Szkice obu dokumentów są w aplikacji od 2026-12-26, oznaczone jako projekt. Decyzje szkoły i pytania do prawnika: `docs/LEGAL.md`.
+
 - [ ] **Polityka prywatności** (RODO) — administrator danych, podstawa prawna, zakres,
       okres retencji, prawa osoby, odbiorcy (Stripe, Resend, Google, hosting)
 - [ ] **Regulamin świadczenia usług** — ustawa o świadczeniu usług drogą elektroniczną
       + prawa konsumenta (odstąpienie, reklamacje, zasady płatności i odwoływania zajęć)
-- [ ] **Strony `/polityka-prywatnosci` i `/regulamin`** — martwe linki usunięte ze
-      stopki 2026-12-23, dodać po napisaniu treści. Stripe wymaga obu pod publicznym adresem przed
+- [x] **Strony `/polityka-prywatnosci` i `/regulamin`** z linkami w stopce. Stripe wymaga obu pod publicznym adresem przed
       włączeniem trybu live
 - [ ] **Zgoda rodzica dla dzieci poniżej 16 lat** (RODO art. 8) — model ma `isMinor` i
       powiązanie z rodzicem, ale nigdzie nie zbiera ani nie odnotowuje samej zgody
 - [ ] **Umowy powierzenia przetwarzania (DPA)** — Stripe, Resend, Google, dostawca
       hostingu. Wszystkie udostępniają je standardowo; trzeba je zaakceptować i zarchiwizować
 - [ ] **Rejestr czynności przetwarzania** (RODO art. 30)
-- [ ] **Prawo do usunięcia danych** — dziś konto usuwa wyłącznie admin przez panel;
+- [ ] **Akceptacja regulaminu przy rejestracji** z zapisem daty
+- [ ] **Prawo do usunięcia danych** — dziś konto usuwa wyłącznie admin przez panel, a baza odrzuca usunięcie
+      osoby, która ma grupę, obecność lub płatności (sprawdzone 2026-12-26). Potrzebna anonimizacja;
       brak ścieżki dla użytkownika i brak eksportu własnych danych (art. 15 i 17)
 - [ ] **Dane identyfikacyjne firmy w stopce** — nazwa, adres, NIP, kontakt (obowiązek
       informacyjny). Zmyślone dane kontaktowe usunięte 2026-12-23, prawdziwych brakuje
@@ -887,7 +890,7 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 |---|---|---|---|---|
 | API — jednostkowe (22 suite'y) | 290 | `cd apps/api && npm test` | ✅ | ✅ |
 | API — integracyjne (7 spec) | 59 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
-| Web — jednostkowe (13 plików, Vitest) | 91 | `cd apps/web && npm test` | ✅ | ✅ |
+| Web — jednostkowe (14 plików, Vitest) | 93 | `cd apps/web && npm test` | ✅ | ✅ |
 | E2E — Playwright (9 spec) | 59 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 499 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 501 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
