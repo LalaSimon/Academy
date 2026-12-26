@@ -28,7 +28,10 @@ export class UserQueryDto {
   @IsBoolean()
   isMinor?: boolean;
 
-  /** Students the school still has to talk to: never in a group, no 1:1 classes. */
+  /**
+   * People the school still has to talk to: students never in a group and
+   * without 1:1 classes, and parents who have not added a child.
+   */
   @IsOptional()
   @Transform(toBoolean)
   @IsBoolean()

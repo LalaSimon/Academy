@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { addDays, differenceInCalendarDays, endOfMonth, format, startOfDay, startOfMonth } from 'date-fns';
 import { pl } from 'date-fns/locale';
 import { toast } from 'sonner';
-import { ClassStatus, PaymentStatus } from '@academy/shared';
+import { ClassStatus, PaymentStatus, Role } from '@academy/shared';
 import { ClassFormModal } from '@/components/classes/ClassFormModal';
 import { ClassPanel } from '@/components/classes/ClassPanel';
 import { DayTimeline } from '@/components/classes/DayTimeline';
@@ -72,18 +72,20 @@ function TaskList({ children }: { children: ReactNode[] }) {
   );
 }
 
-function WaitingTask({ student }: { student: User }) {
-  const parent = student.asStudent?.[0]?.parent;
+function WaitingTask({ person }: { person: User }) {
+  const isParent = person.role === Role.PARENT;
+  const parent = person.asStudent?.[0]?.parent;
   // A child's address is only a login, nobody reads mail there
-  const contact = student.isMinor ? parent : student;
-  const since = `Konto od ${format(new Date(student.createdAt), 'd MMMM', { locale: pl })}`;
+  const contact = person.isMinor ? parent : person;
+  const since = `Konto od ${format(new Date(person.createdAt), 'd MMMM', { locale: pl })}`;
   const guardian = parent ? `rodzic: ${parent.firstName} ${parent.lastName}` : 'brak opiekuna';
+  const note = isParent ? 'rodzic, nie ma jeszcze dodanego dziecka' : person.isMinor && guardian;
   const linkClass = 'underline-offset-4 hover:underline';
 
   return (
     <Task
-      title={<Link to={`/admin/students/${student.id}`} className={linkClass}>{student.firstName} {student.lastName}</Link>}
-      detail={student.isMinor ? `${since}, ${guardian}` : since}
+      title={<Link to={`/admin/students/${isParent ? 'parents/' : ''}${person.id}`} className={linkClass}>{person.firstName} {person.lastName}</Link>}
+      detail={note ? `${since}, ${note}` : since}
     >
       {contact && (
         <div className="min-w-0 text-sm sm:text-right">
@@ -267,7 +269,7 @@ export function TodayPage() {
             <section aria-labelledby="waiting">
               <h2 id="waiting" className="font-semibold">Czekają na ustalenie grupy</h2>
               <p className="mb-3 text-sm text-muted-foreground">Znikną stąd po zapisaniu do grupy albo dodaniu zajęć 1:1.</p>
-              <TaskList>{waiting.map((s) => <WaitingTask key={s.id} student={s} />)}</TaskList>
+              <TaskList>{waiting.map((p) => <WaitingTask key={p.id} person={p} />)}</TaskList>
             </section>
           )}
         </div>

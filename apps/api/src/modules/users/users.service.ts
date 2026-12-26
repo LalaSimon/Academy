@@ -44,11 +44,23 @@ export class UsersService {
       ...(role && { role }),
       ...(isMinor !== undefined && { isMinor }),
       ...(unassigned && {
-        role: Role.STUDENT,
         isActive: true,
-        // Former members count as handled, or everyone who left would wait forever
-        studentGroups: { none: {} },
-        individualClasses: { none: { status: { not: ClassStatus.CANCELLED } } },
+        // In AND, because the search below has its own OR
+        AND: [
+          {
+            OR: [
+              {
+                role: Role.STUDENT,
+                // Former members count as handled, or everyone who left would wait forever
+                studentGroups: { none: {} },
+                individualClasses: {
+                  none: { status: { not: ClassStatus.CANCELLED } },
+                },
+              },
+              { role: Role.PARENT, asParent: { none: {} } },
+            ],
+          },
+        ],
       }),
       ...(search && {
         OR: [

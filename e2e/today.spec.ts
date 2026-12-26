@@ -87,6 +87,31 @@ test.describe('Ekran „Dziś”', () => {
     }
   });
 
+  test('a parent without a child waits on the list too', async ({ page, request }) => {
+    const login = await request.post('/api/v1/auth/login', { data: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } });
+    const headers = { Authorization: `Bearer ${(await login.json()).accessToken}` };
+    const lastName = `Bezdzietny${Date.now()}`;
+    const created = await request.post('/api/v1/users', {
+      headers,
+      data: { email: `e2e.${Date.now()}@test.academy`, password: 'Parent1234!', firstName: 'Adam', lastName, role: 'PARENT' },
+    });
+    expect(created.status()).toBe(201);
+    const { id } = await created.json();
+
+    try {
+      await loginAsAdmin(page);
+      const list = page.getByRole('region', { name: 'Czekają na ustalenie grupy' });
+      await expect(list).toBeVisible();
+      const more = list.getByRole('button', { name: /Pokaż wszystkie/ });
+      if (await more.isVisible()) await more.click();
+      await list.getByRole('link', { name: lastName }).click();
+      await expect(page).toHaveURL(new RegExp(`/admin/students/parents/${id}`));
+      await expect(page.getByText('Nie ma przypisanych dzieci.')).toBeVisible();
+    } finally {
+      await request.delete(`/api/v1/users/${id}`, { headers });
+    }
+  });
+
   test('na telefonie menu otwiera wszystkie strony', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await loginAsAdmin(page);

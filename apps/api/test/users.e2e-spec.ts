@@ -112,7 +112,7 @@ describe('Users (e2e)', () => {
   });
 
   describe('GET /api/v1/users?unassigned=true', () => {
-    it('lists only students never placed in a group or 1:1 classes', async () => {
+    it('lists students without a group or 1:1 classes and parents without a child', async () => {
       const make = (key: string, extra: object = {}) =>
         prisma.user.create({
           data: {
@@ -137,13 +137,18 @@ describe('Users (e2e)', () => {
       await make('individual', {
         individualClasses: { create: { title: 'x', scheduledAt } },
       });
-      await make('member', {
+      const member = await make('member', {
         studentGroups: { create: { groupId: group.id } },
       });
       await make('former', {
         studentGroups: { create: { groupId: group.id, isActive: false } },
       });
       await make('inactive', { isActive: false });
+      await make('parentAlone', { role: Role.PARENT });
+      await make('parentOfMember', {
+        role: Role.PARENT,
+        asParent: { create: { studentId: member.id } },
+      });
 
       try {
         const res = await request(app.getHttpServer())
@@ -154,12 +159,16 @@ describe('Users (e2e)', () => {
         expect(data.map((u) => u.firstName)).toEqual([
           'fresh',
           'onlyCancelled',
+          'parentAlone',
         ]);
       } finally {
         await prisma.class.deleteMany({
           where: { student: { lastName: 'Waiting' } },
         });
         await prisma.groupStudent.deleteMany({ where: { groupId: group.id } });
+        await prisma.parentStudent.deleteMany({
+          where: { parent: { lastName: 'Waiting' } },
+        });
         await prisma.group.delete({ where: { id: group.id } });
         await prisma.user.deleteMany({ where: { lastName: 'Waiting' } });
       }
