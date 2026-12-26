@@ -6,6 +6,7 @@
  *   node dist/cli/create-admin EMAIL IMIĘ NAZWISKO
  */
 import { randomBytes } from 'crypto';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient, Role } from '@prisma/client';
 import * as argon2 from 'argon2';
 import { isEmail } from 'class-validator';
@@ -18,7 +19,9 @@ async function main() {
 
   // Losowe hasło zamiast argumentu: argumenty zostają w historii powłoki.
   const password = randomBytes(18).toString('base64url');
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({
+    adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+  });
   try {
     await prisma.user.create({
       data: {

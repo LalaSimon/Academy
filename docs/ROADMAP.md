@@ -820,7 +820,8 @@ Instrukcja: `docs/technical/MONITORING.md`.
 - [x] **NestJS 12 i TypeScript 6** — paczki `@nestjs/*` 12 są tylko w ESM, więc Jest działa z `--experimental-vm-modules`
       (ustawione w skryptach; gołe `npx jest` nie wczyta Nesta)
 
-- [ ] **Prisma 6 → 8** — `prisma` i `@prisma/client` razem, z próbą migracji na kopii bazy; potem usunąć `ignore`
+- [x] **Prisma 7** — połączenie przez sterownik `pg`, adres bazy w `prisma.config.ts`.
+      Na 8 świadomie nie przechodzimy: ma inny klient i inny system migracji, trzeba by przepisać każde zapytanie
 
 ### 6.8 — Do rozstrzygnięcia przed startem 🟢
 

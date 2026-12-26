@@ -4,6 +4,7 @@
  * Idempotent — safe to run multiple times.
  */
 const { PrismaClient } = require('@prisma/client');
+const { PrismaPg } = require('@prisma/adapter-pg');
 const argon2 = require('argon2');
 
 const FIXTURES = {
@@ -38,7 +39,7 @@ const FIXTURES = {
 };
 
 async function seed() {
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }) });
   try {
     const users = {};
     for (const [key, fixture] of Object.entries(FIXTURES)) {

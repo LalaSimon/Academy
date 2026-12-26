@@ -8,7 +8,7 @@ const HELPERS = path.resolve(__dirname, 'helpers');
 // ── Test DB helpers ────────────────────────────────────────────────────────
 
 function getVerificationToken(email: string): string {
-  return execFileSync('node', [path.join(HELPERS, 'getVerificationToken.js'), email], {
+  return execFileSync('node', ['--env-file-if-exists=.env', path.join(HELPERS, 'getVerificationToken.js'), email], {
     cwd: API_DIR,
     env: { ...process.env },
   })
@@ -20,7 +20,7 @@ function cleanupUsers(...emails: string[]): void {
   const valid = emails.filter(Boolean);
   if (!valid.length) return;
   try {
-    execFileSync('node', [path.join(HELPERS, 'deleteUser.js'), ...valid], {
+    execFileSync('node', ['--env-file-if-exists=.env', path.join(HELPERS, 'deleteUser.js'), ...valid], {
       cwd: API_DIR,
       env: { ...process.env },
     });
