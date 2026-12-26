@@ -35,7 +35,9 @@ async function main() {
       err instanceof Prisma.PrismaClientKnownRequestError &&
       err.code === 'P2002'
     ) {
-      throw new Error('Konto z tym adresem już istnieje — nic nie zmieniono.');
+      throw new Error('Konto z tym adresem już istnieje — nic nie zmieniono.', {
+        cause: err,
+      });
     }
     throw err;
   } finally {

@@ -816,6 +816,8 @@ Dziś jedyne źródło wiedzy o produkcji to `docker logs`. Przy awarii w nocy t
 - [ ] **NestJS 11 → 12** — wersja 11 jest już oznaczona jako `legacy`. Paczki `@nestjs/*` 12 są tylko w ESM
       i testy w obecnej konfiguracji ich nie wczytują. Zrobić razem i wtedy usunąć `ignore` z `.github/dependabot.yml`
 
+- [ ] **Prisma 6 → 8** — `prisma` i `@prisma/client` razem, z próbą migracji na kopii bazy; potem usunąć `ignore`
+
 ### 6.8 — Do rozstrzygnięcia przed startem 🟢
 
 Pytania, na które trzeba odpowiedzieć świadomie — nie mają jednej poprawnej odpowiedzi:
