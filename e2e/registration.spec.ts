@@ -195,6 +195,7 @@ test.describe('Registration flow — parent with child', () => {
     await page.locator('input[placeholder="Jan"]').fill(childFirstName);
     await page.locator('input[placeholder="Kowalski"]').fill(childLastName);
     await page.locator('input[placeholder="Min. 8 znaków"]').fill('ChildPass1234!');
+    await page.getByRole('checkbox', { name: /rodzicem lub opiekunem/i }).check();
     await page.getByRole('button', { name: /utwórz konto dziecka/i }).click();
 
     // ── Navigated to parent dashboard ─────────────────────────────────────
@@ -232,7 +233,7 @@ test.describe('Registration flow — parent with child', () => {
 
     // Setup child via API
     const childRes = await page.request.post('http://localhost:3000/api/v1/auth/setup-child', {
-      data: { firstName: childFirstName, lastName: childLastName, password: 'ChildPass1234!' },
+      data: { firstName: childFirstName, lastName: childLastName, password: 'ChildPass1234!', parentConsent: true },
       headers: { Authorization: `Bearer ${accessToken}` },
     });
     expect(childRes.ok()).toBeTruthy();

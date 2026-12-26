@@ -3,6 +3,8 @@ import { INestApplication, ValidationPipe } from '@nestjs/common';
 import request from 'supertest';
 import type { App } from 'supertest/types';
 import cookieParser from 'cookie-parser';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { Role } from '@prisma/client';
 import { AppModule } from '../src/app.module';
@@ -428,6 +430,58 @@ describe('Users (e2e)', () => {
         .post(`/api/v1/users/${parentId}/students/${studentId}`)
         .set('Authorization', `Bearer ${adminToken}`)
         .expect(201);
+    });
+
+    it('records consent only from the linked parent, once', async () => {
+      const jwt = app.get(JwtService, { strict: false });
+      const secret = app.get(ConfigService).getOrThrow<string>('JWT_SECRET');
+      const consent = (role: Role, sub: string, child: string) =>
+        request(app.getHttpServer())
+          .post(`/api/v1/users/children/${child}/consent`)
+          .set(
+            'Authorization',
+            `Bearer ${jwt.sign({ sub, email: 'x', role }, { secret })}`,
+          );
+      const date = async () =>
+        (
+          await prisma.parentStudent.findUniqueOrThrow({
+            where: { parentId_studentId: { parentId, studentId } },
+          })
+        ).consentAt;
+
+      await request(app.getHttpServer())
+        .post(`/api/v1/users/children/${studentId}/consent`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(403);
+      await consent(Role.PARENT, parentId, 'someone-elses-child').expect(403);
+      expect(await date()).toBeNull();
+
+      await consent(Role.PARENT, parentId, studentId).expect(204);
+      const first = await date();
+      expect(first).toBeInstanceOf(Date);
+      await consent(Role.PARENT, parentId, studentId).expect(204);
+      expect(await date()).toEqual(first);
+    });
+
+    it('creates no child account without consent', async () => {
+      const token = app.get(JwtService, { strict: false }).sign(
+        { sub: parentId, email: 'x', role: Role.PARENT },
+        {
+          secret: app.get(ConfigService).getOrThrow<string>('JWT_SECRET'),
+        },
+      );
+      for (const parentConsent of [undefined, false, 'true']) {
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/setup-child')
+          .set('Authorization', `Bearer ${token}`)
+          .send({
+            firstName: 'Bez',
+            lastName: 'Zgody',
+            password: 'Child1234!',
+            parentConsent,
+          })
+          .expect(400);
+      }
     });
 
     it('should unlink parent from student', async () => {

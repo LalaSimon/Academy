@@ -256,7 +256,7 @@ export class AuthService {
         role: Role.STUDENT,
         isMinor: true,
         emailVerified: true,
-        asStudent: { create: { parentId } },
+        asStudent: { create: { parentId, consentAt: new Date() } },
       },
     });
 

@@ -1,5 +1,6 @@
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -58,6 +59,7 @@ export class UsersService {
           ...USER_SELECT,
           asStudent: {
             select: {
+              consentAt: true,
               parent: { select: { id: true, firstName: true, lastName: true } },
             },
           },
@@ -100,11 +102,20 @@ export class UsersService {
         },
         asParent: {
           select: {
-            student: { select: { id: true, firstName: true, lastName: true } },
+            consentAt: true,
+            student: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                isMinor: true,
+              },
+            },
           },
         },
         asStudent: {
           select: {
+            consentAt: true,
             parent: { select: { id: true, firstName: true, lastName: true } },
           },
         },
@@ -316,6 +327,17 @@ export class UsersService {
       where: { parentId_studentId: { parentId, studentId } },
       create: { parentId, studentId },
       update: {},
+    });
+  }
+
+  /** Keeps the first date: agreeing again must not move it. */
+  async giveConsent(parentId: string, studentId: string) {
+    if (!(await this.getChildIds(parentId)).includes(studentId)) {
+      throw new ForbiddenException();
+    }
+    await this.prisma.parentStudent.updateMany({
+      where: { parentId, studentId, consentAt: null },
+      data: { consentAt: new Date() },
     });
   }
 

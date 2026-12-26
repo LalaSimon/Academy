@@ -58,7 +58,7 @@ export function useResetPassword() {
 
 export function useSetupChild() {
   return useMutation({
-    mutationFn: (data: { firstName: string; lastName: string; password: string }) =>
+    mutationFn: (data: { firstName: string; lastName: string; password: string; parentConsent: boolean }) =>
       api
         .post<{ id: string; email: string; firstName: string; lastName: string }>(
           '/auth/setup-child',

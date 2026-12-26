@@ -212,6 +212,7 @@ model ParentStudent {
   parentId    String
   studentId   String
   createdAt   DateTime @default(now())
+  consentAt   DateTime? // zgoda rodzica na konto; null = konto założyła szkoła, rodzic jeszcze nie potwierdził
 
   parent      User @relation("Parent", fields: [parentId], references: [id])
   student     User @relation("Student", fields: [studentId], references: [id])

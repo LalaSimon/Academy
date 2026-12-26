@@ -702,8 +702,8 @@ Szkice obu dokumentów są w aplikacji od 2026-12-26, oznaczone jako projekt. De
       + prawa konsumenta (odstąpienie, reklamacje, zasady płatności i odwoływania zajęć)
 - [x] **Strony `/polityka-prywatnosci` i `/regulamin`** z linkami w stopce. Stripe wymaga obu pod publicznym adresem przed
       włączeniem trybu live
-- [ ] **Zgoda rodzica dla dzieci poniżej 16 lat** (RODO art. 8) — model ma `isMinor` i
-      powiązanie z rodzicem, ale nigdzie nie zbiera ani nie odnotowuje samej zgody
+- [x] **Zgoda rodzica na konto dziecka** — obowiązkowa przy zakładaniu, z datą. Gdy konto założyła szkoła, o zgodę
+      prosi panel rodzica, a admin widzi „Brak zgody”. Treść do akceptacji prawnika (`docs/LEGAL.md`)
 - [ ] **Umowy powierzenia przetwarzania (DPA)** — Stripe, Resend, Google, dostawca
       hostingu. Wszystkie udostępniają je standardowo; trzeba je zaakceptować i zarchiwizować
 - [ ] **Rejestr czynności przetwarzania** (RODO art. 30)
@@ -892,8 +892,8 @@ wyłącznie dla akcji głównej i zaznaczenia, kolor zajęć = język, bez gradi
 | Zestaw | Liczba | Komenda | We flow | W CI |
 |---|---|---|---|---|
 | API — jednostkowe (23 suite'y) | 295 | `cd apps/api && npm test` | ✅ | ✅ |
-| API — integracyjne (7 spec) | 63 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
+| API — integracyjne (7 spec) | 65 | `cd apps/api && npm run test:e2e` | ❌ (Docker) | ✅ |
 | Web — jednostkowe (14 plików, Vitest) | 93 | `cd apps/web && npm test` | ✅ | ✅ |
 | E2E — Playwright (9 spec) | 59 | `npx playwright test` | ❌ (Docker) | ✅ |
 
-**Razem 510 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.
+**Razem 512 testów, wszystkie w CI.** Testy integracyjne (`test/*.e2e-spec.ts`) mają osobny config i nie wchodzą w skład `npm test` — wymagają `docker compose -f docker-compose.test.yml up -d` (postgres na 5433, tmpfs) i migracji. Poza flow lokalnym trzymają je wyłącznie wymagania Dockera; w CI biegną przy każdym pushu.

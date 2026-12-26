@@ -56,6 +56,7 @@ const ALLOWED: Record<string, string[]> = {
     ...PAYER,
     'GET /materials/:id/file',
     'POST /auth/setup-child',
+    'POST /users/children/:studentId/consent',
   ],
   TEACHER: [
     ...EVERY_USER,

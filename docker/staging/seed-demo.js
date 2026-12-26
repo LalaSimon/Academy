@@ -64,6 +64,8 @@ async function main() {
         data: [[0, 0], [0, 1], [1, 2], [1, 3], [2, 4]].map(([p, k]) => ({
           parentId: parents[p].id,
           studentId: kids[k].id,
+          // The first parent has not agreed yet, to show the request
+          consentAt: p === 0 ? null : now,
         })),
       });
 

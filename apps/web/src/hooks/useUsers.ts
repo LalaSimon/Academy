@@ -20,7 +20,7 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   // Obecne na liście (findAll) — powiązania rodzic-uczeń; pusta tablica dla nie-uczniów
-  asStudent?: { parent: ParentRef }[];
+  asStudent?: { consentAt: string | null; parent: ParentRef }[];
   asParent?: { student: ParentRef }[];
   studentGroups?: { group: { id: string; name: string } }[];
   /** Tylko zaległe. */
@@ -29,8 +29,8 @@ export interface User {
 
 export interface UserDetail extends User {
   studentGroups: { group: { id: string; name: string; language: string } }[];
-  asParent: { student: { id: string; firstName: string; lastName: string } }[];
-  asStudent: { parent: { id: string; firstName: string; lastName: string } }[];
+  asParent: { consentAt: string | null; student: { id: string; firstName: string; lastName: string; isMinor: boolean } }[];
+  asStudent: { consentAt: string | null; parent: { id: string; firstName: string; lastName: string } }[];
 }
 
 export interface UsersResponse {
