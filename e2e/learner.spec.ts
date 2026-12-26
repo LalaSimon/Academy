@@ -61,6 +61,13 @@ test.describe('Uczeń i rodzic', () => {
     expect((await request.get(`/api/v1/materials/${materials[1]}/file`, { headers })).status()).toBe(403);
   });
 
+  test('a parent downloads a copy of their data from the menu', async ({ page }) => {
+    await login(page, PARENT, /\/parent\/dashboard/);
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Pobierz moje dane' }).click();
+    expect((await download).suggestedFilename()).toMatch(/^moje-dane-.*\.xlsx$/);
+  });
+
   test('rodzic ma wszystko o dziecku na jednej stronie', async ({ page }) => {
     await login(page, PARENT, /\/parent\/dashboard/);
     await page.getByRole('main').getByRole('heading').getByRole('link').first().click();

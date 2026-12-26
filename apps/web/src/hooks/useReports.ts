@@ -17,9 +17,9 @@ function extractFilename(disposition: unknown, fallback: string): string {
  * Puste filtry są pomijane, więc wysyłamy tylko realnie ustawione parametry.
  */
 export function useReportDownload() {
-  const [loading, setLoading] = useState<ReportType | null>(null);
+  const [loading, setLoading] = useState<ReportType | 'my-data' | null>(null);
 
-  const download = async (type: ReportType, params: Params) => {
+  const download = async (type: ReportType | 'my-data', params: Params = {}) => {
     setLoading(type);
     try {
       const clean = Object.fromEntries(
@@ -41,9 +41,9 @@ export function useReportDownload() {
       a.download = filename;
       a.click();
       URL.revokeObjectURL(url);
-      toast.success('Raport wygenerowany');
+      toast.success('Plik pobrany');
     } catch {
-      toast.error('Nie udało się wygenerować raportu');
+      toast.error('Nie udało się przygotować pliku. Spróbuj za chwilę.');
     } finally {
       setLoading(null);
     }

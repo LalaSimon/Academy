@@ -73,7 +73,8 @@ export default function PrivacyPage() {
           <li>przenieść je do innej firmy,</li>
           <li>sprzeciwić się przetwarzaniu, które opiera się na uzasadnionym interesie.</li>
         </ul>
-        <p>Napisz na adres <Company field="email" />. Odpowiemy najpóźniej w ciągu miesiąca. W imieniu dziecka prawa te wykonuje rodzic lub opiekun prawny.</p>
+        <p>Kopię danych pobierzesz od razu w aplikacji: w menu wybierz „Pobierz moje dane”. Rodzic dostaje w niej także dane swoich dzieci.</p>
+        <p>W pozostałych sprawach napisz na adres <Company field="email" />. Odpowiemy najpóźniej w ciągu miesiąca. W imieniu dziecka prawa te wykonuje rodzic lub opiekun prawny.</p>
         <p>Możesz też złożyć skargę do Prezesa Urzędu Ochrony Danych Osobowych: ul. Stanisława Moniuszki 1A, 00-014 Warszawa, <a href="https://uodo.gov.pl" target="_blank" rel="noreferrer">uodo.gov.pl</a>.</p>
       </LegalSection>
 

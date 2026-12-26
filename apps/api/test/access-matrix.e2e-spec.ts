@@ -36,6 +36,7 @@ const EVERY_USER = [
   'GET /notifications/unread-count',
   'PATCH /notifications/read-all',
   'PATCH /notifications/:id/read',
+  'GET /reports/my-data',
 ];
 const MATERIALS_READ = [
   'GET /materials',

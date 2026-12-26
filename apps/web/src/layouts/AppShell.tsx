@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
-import { LogOut, Menu, Moon, Sun, type LucideIcon } from 'lucide-react';
+import { Download, LogOut, Menu, Moon, Sun, type LucideIcon } from 'lucide-react';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 import { Sheet } from '@/components/ui/sheet';
 import { useLogout } from '@/hooks/useAuth';
+import { useReportDownload } from '@/hooks/useReports';
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
 import { useThemeStore } from '@/store/theme.store';
@@ -64,6 +65,7 @@ function NavSections({ sections }: { sections: NavSection[] }) {
 function AccountActions() {
   const user = useAuthStore((s) => s.user);
   const logout = useLogout();
+  const { download, loading } = useReportDownload();
   const { isDark, toggle } = useThemeStore();
 
   return (
@@ -74,6 +76,10 @@ function AccountActions() {
       <button type="button" onClick={toggle} className={rowClass}>
         {isDark ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
         {isDark ? 'Tryb jasny' : 'Tryb ciemny'}
+      </button>
+      <button type="button" disabled={!!loading} onClick={() => void download('my-data')} className={rowClass}>
+        <Download className="size-4" aria-hidden />
+        {loading ? 'Przygotowuję…' : 'Pobierz moje dane'}
       </button>
       <button type="button" onClick={() => logout.mutate()} className={rowClass}>
         <LogOut className="size-4" aria-hidden />

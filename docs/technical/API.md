@@ -137,6 +137,7 @@ PATCH  /api/v1/notifications/read-all     → oznacz wszystkie
 GET    /api/v1/reports/payments?status=&groupId=&from=&to=   → XLSX  [ADMIN, limit 5/min, max 20k wierszy]
 GET    /api/v1/reports/attendance?groupId=&from=&to=         → XLSX  [ADMIN, limit 5/min, max 20k wierszy]
 GET    /api/v1/reports/students?role=&isMinor=&search=       → XLSX  [ADMIN, limit 5/min, max 20k wierszy]
+GET    /api/v1/reports/my-data                               → XLSX  [każda rola, limit 5/min; własne dane, rodzic także dzieci]
 ```
 
 ## Kontrola dostępu

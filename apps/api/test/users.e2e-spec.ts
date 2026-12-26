@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
+import { Workbook } from 'exceljs';
 import { Role } from '@prisma/client';
 import { AppModule } from '../src/app.module';
 import { BillingService } from '../src/modules/billing/billing.service';
@@ -304,6 +305,64 @@ describe('Users (e2e)', () => {
         await prisma.groupStudent.deleteMany({ where: { groupId } });
         await prisma.group.delete({ where: { id: groupId } });
         await prisma.user.deleteMany({ where: { id: people } });
+      });
+
+      it('exports own data and the children, and nobody else', async () => {
+        const me = await prisma.user.findUniqueOrThrow({
+          where: { email: admin.email },
+        });
+        const past = await prisma.class.findFirstOrThrow({
+          where: { title: 'Angielski z Zuzanna' },
+        });
+        await prisma.attendance.create({
+          data: { classId: past.id, studentId: me.id, note: 'Someone else' },
+        });
+        const exportOf = async (id: string) => {
+          const token = app.get(JwtService, { strict: false }).sign(
+            { sub: id },
+            {
+              secret: app.get(ConfigService).getOrThrow<string>('JWT_SECRET'),
+            },
+          );
+          const res = await request(app.getHttpServer())
+            .get('/api/v1/reports/my-data')
+            .set('Authorization', `Bearer ${token}`)
+            .buffer()
+            .parse((stream, done) => {
+              const chunks: Buffer[] = [];
+              stream.on('data', (chunk: Buffer) => chunks.push(chunk));
+              stream.on('end', () => done(null, Buffer.concat(chunks)));
+            })
+            .expect(200);
+          const workbook = new Workbook();
+          await workbook.xlsx.load(res.body as ArrayBuffer);
+          return JSON.stringify(
+            workbook.worksheets.map((ws) => [ws.name, ws.getSheetValues()]),
+          );
+        };
+
+        const [parent, child, teacher] = await Promise.all(
+          [ids.parent, ids.child, ids.teacher].map(exportOf),
+        );
+        await prisma.attendance.deleteMany({ where: { studentId: me.id } });
+
+        for (const file of [parent, child]) {
+          for (const text of [
+            'child.erase@test.com',
+            'Erase group',
+            'Angielski z Zuzanna',
+            'Trudności z wymową',
+            'Chora',
+            'Lekcja: Kasowalna',
+          ])
+            expect(file).toContain(text);
+        }
+        expect(parent).toContain('parent.erase@test.com');
+        expect(child).not.toContain('parent.erase@test.com');
+        expect(teacher).toContain('Zajęcia 1:1');
+        expect(teacher).not.toMatch(/Angielski z|wymową|Chora|child\.erase/);
+        for (const file of [parent, child, teacher])
+          expect(file).not.toMatch(/Someone else|passwordHash/);
       });
 
       it('refuses while something is still open and changes nothing', async () => {
