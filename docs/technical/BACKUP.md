@@ -1,7 +1,7 @@
 # Kopie zapasowe
 
 `scripts/backup.sh` zapisuje **bazę i pliki** w jednej zaszyfrowanej kopii poza serwerem (`restic`).
-Zostaje 7 kopii dziennych i 4 tygodniowe. Kopia **nie zawiera** pliku `.env`.
+Zostają wszystkie kopie z ostatnich 3 dni, 7 dziennych i 4 tygodniowe. Kopia **nie zawiera** pliku `.env`.
 
 ## Odtworzenie po awarii
 
@@ -48,7 +48,7 @@ scripts/backup.sh run
 0 3 * * * cd /opt/Academy && scripts/backup.sh run >> $HOME/academy-backup.log 2>&1 && curl -fsS PING_URL > /dev/null
 ```
 
-Rób kopię także przed każdą aktualizacją aplikacji: `scripts/backup.sh run`.
+Przed każdą aktualizacją aplikacji kopię robi `scripts/deploy.sh`.
 
 ## Sprawdzanie, że kopie działają
 

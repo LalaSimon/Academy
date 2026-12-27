@@ -70,7 +70,7 @@ Academy/
 - **[API Reference](docs/technical/API.md)** — wszystkie endpointy REST
 - **[Schemat bazy](docs/technical/DATABASE.md)** — modele Prisma, relacje
 - **[Docker](docs/technical/DOCKER.md)** — konfiguracja środowisk
-- **[Wdrożenie](docs/technical/DEPLOYMENT.md)** — analiza hostingu, dostawcy, koszty, backupy
+- **[Wdrożenie](docs/technical/DEPLOYMENT.md)** — wybór serwera, koszty, uruchomienie, aktualizacja i powrót
 - **[Audyt bezpieczeństwa 2026-08-11](docs/technical/SECURITY-AUDIT-2026-08-11.md)** — limity żądań, koszty nadużyć, kontrola dostępu
 - **[Testowanie](docs/technical/TESTING.md)** — strategia, konfiguracja, pokrycie
 - **[Backend README](apps/api/README.md)** — moduły NestJS, uruchamianie
