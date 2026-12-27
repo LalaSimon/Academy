@@ -278,6 +278,9 @@ jobs:
       - name: Back up and restore on a throwaway stack
         run: scripts/test-backup.sh
 
+      - name: Deploy an update on a throwaway stack
+        run: scripts/test-deploy.sh
+
       - name: Show logs
         if: failure()
         run: docker compose -f docker-compose.prod.yml logs --tail 50

@@ -750,7 +750,7 @@ Kod gotowy 2026-12-23, zostały kroki na serwerze. Instrukcja: `docs/technical/D
 Skrypt i próba odtworzenia gotowe 2026-12-23, instrukcja: `docs/technical/BACKUP.md`. Zostały kroki,
 które wymagają serwera i konta na dysk zewnętrzny.
 
-- [x] `scripts/backup.sh`: `pg_dump` + pliki w jednej kopii `restic`, szyfrowanie, retencja 7 dziennych + 4 tygodniowe
+- [x] `scripts/backup.sh`: `pg_dump` + pliki w jednej kopii `restic`, szyfrowanie, retencja: wszystkie z 3 dni, 7 dziennych, 4 tygodniowe
 - [ ] Na serwerze: konto B2, wpis w cronie **systemowym**, powiadomienie o nieudanej kopii
 - [x] **Backup bucketu z plikami** — sama baza nie wystarcza; materiały to osobny zasób
 - [x] **Przećwiczone odtworzenie na czystej bazie** — `scripts/test-backup.sh`, biegnie też w CI
@@ -772,9 +772,8 @@ które wymagają serwera i konta na dysk zewnętrzny.
       użytkownik nie wejdzie do aplikacji
 - [ ] **Google Calendar** — credentials produkcyjne, ekran zgody OAuth zweryfikowany
       przez Google (dziś działa na testowych)
-- [ ] **Migracja plików z MinIO na S3** (B2/R2) — jednowęzłowe MinIO dzieli domenę
-      awarii z całą resztą: pada VPS, znikają materiały. `MinioService` jest
-      S3-kompatybilny, więc to zmiana zmiennych — ⚠ wymaga weryfikacji na żywo
+- [x] **Pliki zostają w MinIO na serwerze** (decyzja 2026-12-27) — przed awarią serwera chroni
+      kopia plików w B2. Przeniesienie na S3 wróci, gdy zabraknie miejsca na dysku
 
 ### 6.5 — Braki aplikacji blokujące realne użycie 🟡
 
@@ -807,13 +806,14 @@ Instrukcja: `docs/technical/MONITORING.md`.
 
 ### 6.7 — Proces wdrożeniowy 🟢
 
-- [ ] **Pipeline deploy** — dziś jest tylko `ci.yml` (lint/test/build). Brak czegokolwiek,
-      co wypycha kod na serwer
-- [ ] Sekrety w GitHub Actions (jeśli deploy ma iść z CI)
+- [x] **Wdrożenie jedną komendą** — `scripts/deploy.sh`: kopia, migracje, podmiana. Zła migracja nie zatrzymuje
+      działającej wersji. Ćwiczone w CI (`scripts/test-deploy.sh`)
+- [x] **Przycisk Deploy na GitHubie** — `.github/workflows/deploy.yml`, uruchamiany tylko ręcznie
+- [ ] Na serwerze: klucz i sekrety dla przycisku, pierwsza próba (`DEPLOYMENT.md`, punkt 3)
 - [x] **Staging dla testera** — `scripts/staging.sh up` (lokalnie, przez tunel)
 - [ ] **Stałe środowisko staging** — albo świadoma decyzja, że wdrażamy prosto na produkcję
       (przy jednoosobowej szkole to obronne, ale ma być decyzją, nie przeoczeniem)
-- [ ] Procedura rollbacku — jak cofnąć nieudane wdrożenie **wraz z migracją bazy**
+- [x] **Procedura powrotu** — `DEPLOYMENT.md`, punkt 4, także z migracją bazy
 - [ ] **Smoke test po wdrożeniu** — logowanie każdą rolą, utworzenie zajęć, płatność
       testowa, wysyłka maila
 
@@ -827,8 +827,8 @@ Instrukcja: `docs/technical/MONITORING.md`.
 
 Pytania, na które trzeba odpowiedzieć świadomie — nie mają jednej poprawnej odpowiedzi:
 
-- [ ] **Postgres w kontenerze czy managed?** Kontener jest darmowy, managed zdejmuje
-      największe ryzyko solo-deploymentu (~€30–70/mies.). Analiza w `DEPLOYMENT.md`
+- [x] **Postgres w kontenerze czy managed?** W kontenerze, na jednym VPS w UE (decyzja 2026-12-27).
+      Ceny i powody w `DEPLOYMENT.md`
 - [ ] **Kto odpowiada za dane, gdy właściciel jest na urlopie?** Jednoosobowa
       administracja to pojedynczy punkt awarii również organizacyjny
 - [ ] **Co się dzieje z danymi ucznia po zakończeniu nauki?** Retencja musi być

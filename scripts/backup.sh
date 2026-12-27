@@ -22,7 +22,8 @@ run() {
     restic backup /db /files --exclude /files/.minio.sys/tmp
   ' < "$tmp/academy.dump"
   restic unlock # only locks left by a crashed run
-  restic forget --keep-daily 7 --keep-weekly 4 --prune
+  # Same-day copies are kept too: the one made before a deployment must survive the next run.
+  restic forget --keep-within 3d --keep-daily 7 --keep-weekly 4 --prune
   restic check
   echo "Kopia gotowa: $(date '+%F %T')"
 }
