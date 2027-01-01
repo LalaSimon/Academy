@@ -22,18 +22,18 @@
   },
   "dependencies": {
     "@academy/shared": "*",
-    "@nestjs/common": "^12.7.6",
+    "@nestjs/common": "^12.8.0",
     "@nestjs/config": "^12.1.2",
-    "@nestjs/core": "^12.7.6",
+    "@nestjs/core": "^12.8.0",
     "@nestjs/jwt": "^12.0.6",
     "@nestjs/mapped-types": "^12.0.2",
     "@nestjs/passport": "^12.0.3",
-    "@nestjs/platform-express": "^12.7.6",
+    "@nestjs/platform-express": "^12.8.0",
     "@nestjs/schedule": "^12.0.5",
     "@nestjs/throttler": "^6.8.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
-    "@sentry/nestjs": "^11.29.0",
+    "@sentry/nestjs": "^11.30.0",
     "argon2": "^0.45.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
@@ -55,7 +55,7 @@
     "@eslint/js": "^10.0.0",
     "@nestjs/cli": "^12.1.0",
     "@nestjs/schematics": "^12.1.0",
-    "@nestjs/testing": "^12.7.6",
+    "@nestjs/testing": "^12.8.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
@@ -76,7 +76,7 @@
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^6.0.0",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.79.0"
   },
   "jest": {
     "moduleFileExtensions": [
